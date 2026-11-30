@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { AVATARS, type FriendshipView, type MessageView, type PublicAccount, type RoomView, type UsageStatus } from '@kidsplace/shared';
+import { AVATARS, type ChildProfile, type FriendshipView, type MessageView, type PublicAccount, type RoomView, type ScreenTimeRules, type TimeWindow, type UsageStatus } from '@kidsplace/shared';
 import { api, apiBase, patch, post, wsUrl } from './api';
 import { persistServerUrl, DEFAULT_SERVER_URL } from './server-setting';
 import { currentAutostart, setAutostart } from './autostart';
@@ -8,6 +8,33 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default: module.VoicePanel })));
 
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉', '🔥', '😎', '🙏', '👏', '😢', '😡', '💯'];
+const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+interface ParentOverview {
+  parent: PublicAccount;
+  children: ChildProfile[];
+  friendships: FriendshipView[];
+  rooms: RoomView[];
+}
+
+function ParentChildCard({ child, run }: { child: ChildProfile; run: (action: () => Promise<unknown>) => Promise<void> }) {
+  const [minutes, setMinutes] = useState(child.rules.dailyMinutes);
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="setting-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
+        <div><strong>{child.avatar || '🦊'} {child.displayName}</strong> <span className="muted">@{child.username}</span></div>
+        <button type="button" onClick={() => setOpen(!open)}>{open ? 'Schließen' : 'Verwalten'}</button>
+      </div>
+      {open && (
+        <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
+          <label>Minuten pro Tag<input type="number" min={1} max={1440} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>
+          <button type="button" onClick={() => void run(() => api(`/parent/children/${child.id}/screen-time`, { method: 'PUT', body: JSON.stringify({ dailyMinutes: minutes, windows: child.rules.windows }) }))}>Zeitlimit speichern</button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function App() {
   const [account, setAccount] = useState<PublicAccount | null>(null);
@@ -29,6 +56,8 @@ export function App() {
   const [micLevel, setMicLevel] = useState(0);
   const [speakerLevel, setSpeakerLevel] = useState(0);
   const [kidView, setKidView] = useState(localStorage.getItem('buddybase.kidView') === '1');
+  const [parentOverview, setParentOverview] = useState<ParentOverview | null>(null);
+  const [newChild, setNewChild] = useState({ displayName: '', username: '', pin: '', avatar: '🦊' });
   const [voiceWaiting, setVoiceWaiting] = useState(0);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [usageRemaining, setUsageRemaining] = useState<number | null>(null);
@@ -54,24 +83,31 @@ export function App() {
 
   const load = useCallback(async () => {
     try {
-      const [me, friends, roomList] = await Promise.all([
-        api<{ account: PublicAccount }>('/auth/me'),
-        api<{ friendships: FriendshipView[] }>('/friends'),
-        api<{ rooms: RoomView[] }>('/rooms'),
-      ]);
+      const me = await api<{ account: PublicAccount }>('/auth/me');
       setAccount(me.account);
-      setFriendships(friends.friendships);
-      setRooms(roomList.rooms);
-      setError('');
-      if (me.account.accountType === 'child') {
+      if (me.account.accountType === 'adult') {
+        const overview = await api<ParentOverview>('/parent/overview');
+        setParentOverview(overview);
+        setFriendships([]);
+        setRooms(overview.rooms);
+      } else {
+        const [friends, roomList] = await Promise.all([
+          api<{ friendships: FriendshipView[] }>('/friends'),
+          api<{ rooms: RoomView[] }>('/rooms'),
+        ]);
+        setFriendships(friends.friendships);
+        setRooms(roomList.rooms);
+        setParentOverview(null);
         const key = `buddybase.avatarSetup.${me.account.id}`;
         if (!window.localStorage.getItem(key)) setNeedsAvatarSetup(true);
       }
+      setError('');
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
       if (message.includes('Nicht angemeldet') || message.includes('401')) {
         setAccount(null);
         setUsageBlocked(null);
+        setParentOverview(null);
       } else {
         setError(message || 'Verbindung fehlgeschlagen. Bitte Server-Adresse prüfen.');
       }
@@ -357,13 +393,98 @@ export function App() {
     );
   }
 
+  // --- Parent/adult view ---
+  if (account.accountType === 'adult') {
+    return (
+      <div className="app adult-mode">
+        <aside className="sidebar">
+          <div className="brand">BuddyBase</div>
+          <p className="muted" style={{ padding: '0 12px' }}>Elternbereich</p>
+          <button className={!settingsOpen ? 'active' : ''} onClick={() => setSettingsOpen(false)}>👨‍👩‍👧 Kinder & Familie</button>
+          <button className={settingsOpen ? 'active' : ''} onClick={() => setSettingsOpen(true)}>⚙ Einstellungen</button>
+          <div className="sidebar-footer">
+            <button onClick={() => void run(() => post('/auth/logout')).then(() => { setAccount(null); setUsageBlocked(null); setParentOverview(null); })}>Abmelden</button>
+            <small>{account.displayName}</small>
+          </div>
+        </aside>
+        <main className="main">
+          {settingsOpen ? (
+            <section className="settings">
+              <h2>Einstellungen</h2>
+              <div className="setting-row">
+                <div><strong>Eltern-Dashboard</strong><p className="muted">Vollständiges Dashboard im Browser öffnen.</p></div>
+                <button onClick={() => void openExternal('https://buddy-base.de/dashboard/')}>Eltern-Dashboard öffnen</button>
+              </div>
+              <div className="setting-row">
+                <div><strong>Server-Adresse</strong><p className="muted">Standard: {DEFAULT_SERVER_URL}</p></div>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', minWidth: 260 }}>
+                  <input value={serverUrl} onChange={(e) => setServerUrlState(e.target.value)} placeholder={DEFAULT_SERVER_URL} />
+                  <button onClick={() => { void persistServerUrl(serverUrl).then(() => { setServerUrlState(apiBase()); window.location.reload(); }); }}>Speichern</button>
+                </div>
+              </div>
+              <div className="setting-row">
+                <div><strong>Updates</strong><p className="muted">{updateLabel || 'Version prüfen'}</p></div>
+                <button disabled={updateState.status === 'checking' || updateState.status === 'installing'} onClick={() => void installUpdate(setUpdateState)}>Nach Updates prüfen</button>
+              </div>
+              <div className="setting-row">
+                <div><strong>Mit Windows starten</strong><p className="muted">Optional.</p></div>
+                <label className="switch"><input type="checkbox" checked={autostart} onChange={async (e) => { setAutostartState(await setAutostart(e.target.checked)); }} /></label>
+              </div>
+            </section>
+          ) : (
+            <section className="settings">
+              <h2>Kinder & Familie</h2>
+              <p className="muted">Kinder konfigurieren, Freigaben und Zeitlimits verwalten. Chat-Inhalte sind hier nicht sichtbar.</p>
+              {(parentOverview?.children ?? []).map((child) => (
+                <ParentChildCard key={child.id} child={child} run={run} />
+              ))}
+              <form className="setting-row" style={{ flexDirection: 'column', alignItems: 'stretch' }} onSubmit={(e) => {
+                e.preventDefault();
+                void run(async () => { await post('/parent/children', newChild); setNewChild({ displayName: '', username: '', pin: '', avatar: '🦊' }); });
+              }}>
+                <strong>Kind hinzufügen</strong>
+                <label>Name<input value={newChild.displayName} onChange={(e) => setNewChild({ ...newChild, displayName: e.target.value })} required /></label>
+                <label>Benutzername<input value={newChild.username} onChange={(e) => setNewChild({ ...newChild, username: e.target.value })} required /></label>
+                <label>PIN<input value={newChild.pin} onChange={(e) => setNewChild({ ...newChild, pin: e.target.value })} required pattern="\d{4,10}" /></label>
+                <label>Avatar
+                  <div className="avatar-picker" role="radiogroup" aria-label="Avatar auswählen">
+                    {AVATARS.map((a) => (
+                      <button key={a} type="button" className={newChild.avatar === a ? 'avatar-option active' : 'avatar-option'} onClick={() => setNewChild({ ...newChild, avatar: a })} aria-label={`Avatar ${a}`}>{a}</button>
+                    ))}
+                  </div>
+                </label>
+                <button type="submit">Kind anlegen</button>
+              </form>
+              <div className="setting-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                <strong>Offene Freundschaftsanfragen</strong>
+                {(parentOverview?.friendships ?? []).filter((f) => f.status !== 'approved').map((f) => (
+                  <div key={f.id} style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span>{f.peer.avatar || '🦊'} {f.peer.displayName} <small className="muted">{f.status}</small></span>
+                    <span style={{ display: 'flex', gap: 8 }}>
+                      <button onClick={() => void run(() => post(`/parent/friendships/${f.id}/approve`))}>Freigeben</button>
+                      <button onClick={() => void run(() => post(`/parent/friendships/${f.id}/reject`))}>Ablehnen</button>
+                    </span>
+                  </div>
+                ))}
+                {!(parentOverview?.friendships ?? []).some((f) => f.status !== 'approved') && <p className="muted">Keine offenen Anfragen.</p>}
+              </div>
+            </section>
+          )}
+          {error && <div className="alert floating">{error}</div>}
+        </main>
+      </div>
+    );
+  }
+
+  // --- Child view ---
   return (
-    <div className={`app ${sidebarOpen ? 'nav-open' : ''} ${account.accountType === 'adult' && !kidView ? 'adult-mode' : ''}`}>
+    <div className={`app ${sidebarOpen ? 'nav-open' : ''}`}>
       <aside className="sidebar">
         <div className="brand">BuddyBase</div>
         <button onClick={() => setSettingsOpen(!settingsOpen)}>⚙ Einstellungen</button>
 
-        <h3>Freunde</h3>
+        <h3>Freundesliste</h3>
+        {friendships.length === 0 && <p className="muted" style={{ padding: '0 12px' }}>Noch keine Freunde. Füge einen Benutzernamen hinzu.</p>}
         {friendships.map((friendship) => (
           <div className="friend" key={friendship.id}>
             <span className="dot">{friendship.peer.avatar || '🦊'}</span>
@@ -382,7 +503,7 @@ export function App() {
           void run(() => post('/friends/request', { username: friendName }));
           setFriendName('');
         }}>
-          <input placeholder="Benutzername" value={friendName} onChange={(e) => setFriendName(e.target.value)} required />
+          <input placeholder="Benutzername hinzufügen" value={friendName} onChange={(e) => setFriendName(e.target.value)} required />
           <button type="submit">+</button>
         </form>
 
@@ -395,7 +516,7 @@ export function App() {
 
         <div className="sidebar-footer">
           <button onClick={() => void run(() => post('/auth/logout')).then(() => { setAccount(null); setUsageBlocked(null); })}>Abmelden</button>
-          <small>{account.avatar || '🦊'} {account.displayName} · {account.accountType === 'adult' ? 'Erwachsenenmodus' : 'Kind'}</small>
+          <small>{account.avatar || '🦊'} {account.displayName}</small>
         </div>
       </aside>
 
@@ -427,47 +548,11 @@ export function App() {
                 </div>
                 <div className="setting-row">
                   <div>
-                    <strong>Darstellung</strong>
-                    <p className="muted">Kids-Mode für bunteres, kinderfreundliches Design.</p>
-                  </div>
-                  <label className="switch">
-                    <input type="checkbox" checked={kidView} onChange={(e) => { setKidView(e.target.checked); localStorage.setItem('buddybase.kidView', e.target.checked ? '1' : '0'); }} />
-                  </label>
-                </div>
-                <div className="setting-row">
-                  <div>
-                    <strong>Eltern-Dashboard</strong>
-                    <p className="muted">Konten, Kinder, Freundschaften und Zeitlimits auf der BuddyBase-Webseite verwalten.</p>
-                  </div>
-                  <button onClick={() => void openExternal('https://buddy-base.de/dashboard/')}>Eltern-Dashboard öffnen</button>
-                </div>
-                <div className="setting-row">
-                  <div>
-                    <strong>Updates</strong>
-                    <p className="muted">{updateLabel || 'Version prüfen'} {updateState.status === 'available' && updateState.progress > 0 ? `${updateState.progress}%` : ''}</p>
-                  </div>
-                  <button disabled={updateState.status === 'checking' || updateState.status === 'installing'} onClick={() => void installUpdate(setUpdateState)}>Nach Updates prüfen</button>
-                </div>
-                {(updateState.status === 'installing' || (updateState.status === 'available' && updateState.progress > 0)) && (
-                  <div className="progress"><div style={{ width: `${updateState.progress}%` }} /></div>
-                )}
-                <div className="setting-row">
-                  <div>
-                    <strong>Server-Adresse</strong>
-                    <p className="muted">BuddyBase-Server. Standard: {DEFAULT_SERVER_URL}; Eltern können einen anderen Server hinterlegen.</p>
-                  </div>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', minWidth: 260 }}>
-                    <input value={serverUrl} onChange={(e) => setServerUrlState(e.target.value)} placeholder={DEFAULT_SERVER_URL} />
-                    <button onClick={() => { void persistServerUrl(serverUrl).then(() => { setServerUrlState(apiBase()); window.location.reload(); }); }}>Speichern</button>
-                  </div>
-                </div>
-                <div className="setting-row">
-                  <div>
                     <strong>Mit Windows starten</strong>
                     <p className="muted">Optional; standardmäßig aus.</p>
                   </div>
                   <label className="switch">
-                    <input type="checkbox" checked={autostart} onChange={async (e) => { const result = await setAutostart(e.target.checked); setAutostartState(result); }} />
+                    <input type="checkbox" checked={autostart} onChange={async (e) => { setAutostartState(await setAutostart(e.target.checked)); }} />
                   </label>
                 </div>
               </>
@@ -501,11 +586,7 @@ export function App() {
           </section>
         ) : activeRoom && rooms.find((room) => room.id === activeRoom)?.type === 'voice' ? (
           <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
-            <VoicePanel
-              roomId={activeRoom}
-              roomName={rooms.find((room) => room.id === activeRoom)!.name}
-              waitingCount={voiceWaiting}
-            />
+            <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)!.name} waitingCount={voiceWaiting} />
           </Suspense>
         ) : activeRoom ? (
           <>
@@ -539,7 +620,7 @@ export function App() {
             )}
           </>
         ) : (
-          <div className="empty">Wähle einen Freund oder Raum.</div>
+          <div className="empty">Wähle einen Freund oder Raum aus deiner Freundesliste.</div>
         )}
         {error && <div className="alert floating">{error}</div>}
       </main>

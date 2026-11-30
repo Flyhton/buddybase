@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.1.2 - 2026-11-30
+
+### Geändert
+- Client-Login getrennt: Kinder sehen Freundesliste, Räume und Direktnachrichten; Eltern sehen Kinderverwaltung, Freigaben, Dashboard-Link und Server-Einstellungen.
+- Kind-Einstellungen reduziert auf Avatar, Audio (Mikrofon/Lautsprecher mit Pegel) und Autostart.
+- Eltern-Einstellungen ohne Avatar-Auswahl.
+
 ## 0.1.1 - 2026-11-30
 
 ### Hinzugefügt
