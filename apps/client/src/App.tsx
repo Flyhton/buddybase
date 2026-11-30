@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import type { FriendshipView, MessageView, PublicAccount, RoomView, UsageStatus } from '@kidsplace/shared';
-import { api, apiBase, post, wsUrl } from './api';
+import { AVATARS, type FriendshipView, type MessageView, type PublicAccount, type RoomView, type UsageStatus } from '@kidsplace/shared';
+import { api, apiBase, patch, post, wsUrl } from './api';
 import { persistServerUrl, DEFAULT_SERVER_URL } from './server-setting';
 import { currentAutostart, setAutostart } from './autostart';
 import { checkOnStartup, installUpdate, type UpdateState } from './updater';
@@ -27,6 +27,7 @@ export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [serverUrl, setServerUrlState] = useState(apiBase());
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [needsAvatarSetup, setNeedsAvatarSetup] = useState(false);
   const [login, setLogin] = useState({
     kind: 'child' as 'child' | 'adult',
     username: '',
@@ -49,6 +50,10 @@ export function App() {
       setFriendships(friends.friendships);
       setRooms(roomList.rooms);
       setError('');
+      if (me.account.accountType === 'child') {
+        const key = `buddybase.avatarSetup.${me.account.id}`;
+        if (!window.localStorage.getItem(key)) setNeedsAvatarSetup(true);
+      }
     } catch {
       setAccount(null);
     }
@@ -211,6 +216,23 @@ export function App() {
     : updateState.status === 'unavailable' ? updateState.detail
     : '';
 
+  if (needsAvatarSetup && account.accountType === 'child') {
+    return (
+      <div className="login-page">
+        <div className="login-card setup-card">
+          <h1>Wähle deinen Avatar! 🎨</h1>
+          <p className="muted">So sehen dich deine Freunde in BuddyBase.</p>
+          <div className="avatar-picker large" role="radiogroup" aria-label="Avatar auswählen">
+            {AVATARS.map((a) => (
+              <button key={a} type="button" className={(account.avatar || '🦊') === a ? 'avatar-option active' : 'avatar-option'} onClick={() => void run(async () => { await patch('/me/avatar', { avatar: a }); })} aria-label={`Avatar ${a}`}>{a}</button>
+            ))}
+          </div>
+          <button type="button" onClick={() => { window.localStorage.setItem(`buddybase.avatarSetup.${account.id}`, '1'); setNeedsAvatarSetup(false); }}>Fertig - los geht's!</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`app ${sidebarOpen ? 'nav-open' : ''} ${account.accountType === 'adult' ? 'adult-mode' : ''}`}>
       <aside className="sidebar">
@@ -220,7 +242,7 @@ export function App() {
         <h3>Freunde</h3>
         {friendships.map((friendship) => (
           <div className="friend" key={friendship.id}>
-            <span className="dot" />
+            <span className="dot">{friendship.peer.avatar || '🦊'}</span>
             <span>{friendship.peer.displayName}</span>
             <small>{friendship.status}</small>
             {friendship.status === 'pending_child' && friendship.requesterId !== account.id && (
@@ -249,7 +271,7 @@ export function App() {
 
         <div className="sidebar-footer">
           <button onClick={() => void run(() => post('/auth/logout')).then(() => setAccount(null))}>Abmelden</button>
-          <small>{account.displayName} · {account.accountType === 'adult' ? 'Erwachsenenmodus' : 'Kind'}</small>
+          <small>{account.avatar || '🦊'} {account.displayName} · {account.accountType === 'adult' ? 'Erwachsenenmodus' : 'Kind'}</small>
         </div>
       </aside>
 
@@ -261,6 +283,26 @@ export function App() {
         {settingsOpen ? (
           <section className="settings">
             <h2>Einstellungen</h2>
+            <div className="setting-row">
+              <div>
+                <strong>Mein Avatar</strong>
+                <p className="muted">Wähle dein Profilbild für BuddyBase.</p>
+                <div className="avatar-picker" role="radiogroup" aria-label="Avatar auswählen">
+                  {AVATARS.map((a) => (
+                    <button key={a} type="button" className={(account.avatar || '🦊') === a ? 'avatar-option active' : 'avatar-option'} onClick={() => void run(async () => { await patch('/me/avatar', { avatar: a }); })} aria-label={`Avatar ${a}`}>{a}</button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Eltern-Dashboard</strong>
+                <p className="muted">Konten, Kinder, Freundschaften und Zeitlimits auf der BuddyBase-Webseite verwalten.</p>
+              </div>
+              <button onClick={() => window.open('https://buddy-base.de/eltern', '_blank', 'noopener,noreferrer')}>
+                Eltern-Dashboard öffnen
+              </button>
+            </div>
             <div className="setting-row">
               <div>
                 <strong>Updates</strong>

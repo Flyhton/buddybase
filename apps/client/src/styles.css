@@ -148,3 +148,10 @@ input:focus { outline: 2px solid var(--kp-teal-400); border-color: var(--kp-teal
   .settings, .voice { padding: 14px; }
   .setting-row { flex-direction: column; align-items: flex-start; }
 }
+
+.avatar-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.avatar-picker.large .avatar-option { width: 56px; height: 56px; font-size: 30px; }
+.avatar-option { width: 44px; height: 44px; border-radius: 12px; border: 2px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); font-size: 24px; cursor: pointer; display: grid; place-items: center; padding: 0; color: inherit; }
+.avatar-option.active, .avatar-option:hover { border-color: #00B4A2; background: rgba(0,180,162,.18); }
+.setup-card { max-width: 560px; }
+.friend .dot { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 16px; background: rgba(0,180,162,.12); flex-shrink: 0; }
