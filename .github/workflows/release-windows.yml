@@ -80,12 +80,32 @@ jobs:
           INSTALLER_NAME: ${{ steps.artifacts.outputs.installer_name }}
         run: node apps/client/scripts/create-latest-json.mjs
 
+      - name: Release Notes aus CHANGELOG extrahieren
+        id: notes
+        run: |
+          $version = "${{ steps.artifacts.outputs.version }}"
+          $changelog = "apps/client/CHANGELOG.md"
+          $out = "RELEASE_NOTES.md"
+          if (Test-Path $changelog) {
+            $lines = Get-Content $changelog
+            $start = -1; $end = $lines.Count
+            for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i].StartsWith("## $version")) { $start = $i; break } }
+            if ($start -ge 0) {
+              for ($i = $start + 1; $i -lt $lines.Count; $i++) { if ($lines[$i].StartsWith("## ")) { $end = $i; break } }
+              ($lines[$start..($end-1)] -join "`n") | Set-Content $out -Encoding UTF8
+              "body_path=$out" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+              exit 0
+            }
+          }
+          "body_path=" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
       - name: Release veröffentlichen
         uses: softprops/action-gh-release@v2
         with:
           name: BuddyBase Windows Client ${{ github.ref_name }}
+          body_path: ${{ steps.notes.outputs.body_path != '' && steps.notes.outputs.body_path || '' }}
           files: |
             ${{ steps.artifacts.outputs.installer }}
             ${{ steps.artifacts.outputs.signature_file }}
             ${{ steps.artifacts.outputs.signed == 'true' && 'latest.json' || '' }}
-          generate_release_notes: true
+          generate_release_notes: ${{ steps.notes.outputs.body_path == '' }}

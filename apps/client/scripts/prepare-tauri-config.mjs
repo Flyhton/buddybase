@@ -10,7 +10,8 @@ const owner = process.env.GITHUB_OWNER ?? 'Flyhton';
 const repo = process.env.GITHUB_REPO ?? 'buddybase';
 const endpoint = process.env.UPDATER_ENDPOINT
   ?? `https://github.com/${owner}/${repo}/releases/latest/download/latest.json`;
-const pubkey = process.env.TAURI_SIGNING_PUBLIC_KEY ?? '';
+const pubkey = process.env.TAURI_SIGNING_PUBLIC_KEY
+  ?? 'dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFDNEFGNDlCRjREQjU2NDcKUldSSFZ0djBtL1JLclA2QnlIaFhGeDgzLzl6QmFaaHNrNk8zeGhmRE5UNVZ0UzM0azNGdWdpMEsK';
 
 if (endpoint.includes('OWNER/REPO') && process.env.CI) {
   throw new Error('GITHUB_OWNER/GITHUB_REPO sind in CI nicht gesetzt.');
