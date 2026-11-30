@@ -1,6 +1,6 @@
 [Unit]
 Description=BuddyBase application services
-Wants=buddybase-server.service buddybase-web.service buddybase-client.service
+Wants=buddybase-server.service buddybase-web.service buddybase-client.service buddybase-site.service
 After=docker.service
 
 [Install]

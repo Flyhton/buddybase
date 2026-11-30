@@ -71,7 +71,7 @@ Features sind modular; BuddyBase bleibt **kinder-first**, nicht werbefinanziert 
 ```text
 kidsplace-v2/
   apps/server      Fastify 5 + TypeScript + WebSocket, Drizzle, PostgreSQL 17, Redis 7, LiveKit
-  apps/web         React + Vite: Landing + Eltern-Dashboard (kids-first, parent-calm)
+  apps/web         React + Vite: Eltern-Dashboard (kids-first, parent-calm)\n  apps/www         öffentliche Webpage + Impressum + Download neuester Client
   apps/client      React + Vite + Tauri v2 Windows Client (realer Client, nicht nur Web-Starter)
   packages/shared  Zod-4-Schemas + Typen
   deploy/          systemd + Windows-Starter (Starter != Client)
