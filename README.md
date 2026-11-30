@@ -1,73 +1,150 @@
-# BuddyBase – Etappe 1
+# BuddyBase
 
-Zentrale Client-Server-Architektur für Kinder-Chat und Voice. Etappe 1 enthält Fundament, Datenmodell, Auth, Freundschaftsfreigaben, persistenten Chat, Eltern-Dashboard und den Tauri-v2-Client inklusive Update-Grundgerüst.
+**BuddyBase** ist ein kindgerecht gestaltetes, selbst hostbares Echtzeit-Kommunikationsprodukt für private Freundesgruppen. Ziel ist **Text-Chat + Voice**, mit einfacher Bedienung, klaren Freundschaftsregeln und elterlicher Kontrolle. Keine Werbung, keine öffentlichen Fremde, kein Discord-Konto nötig.
 
-## Monorepo
+- **Produktfokus:** Kinder und Familien
+- **Kommunikation:** persistente Nachrichten, Live-WebSockets, Unicode-Emojis, später Reaktionen
+- **Voice:** LiveKit/WebRTC, Sprachkanäle, Warteraum, Push-to-Talk, VAD, Rauschunterdrückung
+- **Clients:** Web + **Tauri v2 Windows**; mobile Apps sind geplant
+- **Sicherheit:** server-authoritative; Kind- und Elternfreigabe; Zeitlimits; keine `child ↔ adult`-Freundschaften
 
-| Pfad | Zweck |
+---
+
+## Aktueller Stand
+
+### Funktioniert heute
+
+| Bereich | Status |
 |---|---|
-| `apps/server` | Fastify + TypeScript + WebSockets, Drizzle/PostgreSQL, Redis, Zod |
-| `apps/web` | Eltern-Dashboard (React/Vite), auch unter `/parents` denkbar |
-| `apps/client` | Desktop-Client (Tauri v2 + React), Windows-Updater, Autostart |
-| `packages/shared` | Geteilte Zod-Schemas und Typen |
-| `migrations/` | SQL-Migrationen (`apps/server/migrations`) |
-| `.github/workflows/release-windows.yml` | Signierte Windows-Releases mit `latest.json` |
+| **Freundschaften** | `pending_child` → Kind bestätigt → `pending_parents` → **beide Eltern** → `approved`; `rejected`; keine `child↔adult`; DM erst nach `approved` |
+| **Kinder** | Eltern registrieren sich; Eltern erstellen Kindprofile; Kind-PIN; `child`/`adult` Kontotyp serverseitig |
+| **Chat** | `apps/server` Fastify + WebSocket; persistente PostgreSQL-Nachrichten; Verlauf; DMs; Server-Rooms; **Emoji-Senden** im Client; Duplikatschutz REST+WS |
+| **Voice** | `rooms.type=voice`; LiveKit-Token-Service; serverseitige Limit-Prüfung; `voice:waiting`; `usage:warning`; `usage:ended`; WS 4403; Voice-Trennung; Tauri `Ctrl+Shift+M`; `apps/client` LiveKit |
+| **Zeitlimits** | Tagesbudget; Wochenzeitfenster; Zeitzone; Pausierung; Redis-Tracking; Heartbeat; Enforcement; Sperrscreen; REST-/Voice-Sperre |
+| **Eltern-Dashboard** | `apps/web` Landing; **Eltern registrieren**; Kinder anlegen; Freundschaften freigeben/ablehnen; Zeitlimits; Räume; Kinder-Start |
+| **Webpage** | `apps/web` öffentliche Landing; `mailto:info@buddy-base.de`; später separates `apps/www` möglich |
+| **E-Mail** | 1blu SMTP via `nodemailer`; `MAIL_FROM=info@buddy-base.de`; Willkommensmail; Freundschafts-Hinweis; **SMTP noch nicht in dieser Umgebung konfiguriert** |
+| **Windows-Client** | `apps/client` Tauri v2 + React; `apps/client/src-tauri`; Tray; Single-Instance; Close-to-Tray; optional Autostart; Auto-Update-Vorbereitung; global PTT; **noch nicht als signiertes `.exe` gebaut** |
+| **Web-Starter** | `deploy/windows/BuddyBase-WebLauncher.exe` ist nur ein Browser-Starter, **kein echter Client** |
+| **Server** | `apps/server`; PostgreSQL 17; Redis 7; Drizzle; Migrationen; LiveKit; systemd; Docker Compose |
+| **Open Source** | MIT; `apps/client` repo-ready; **keine Secrets im Repo** |
+
+### Noch nicht vollständig
+
+- Kein 1:1-Discord-Klon; keine volle Discord-Feature-Parität
+- Kein signiertes, veröffentlichtes Tauri-Windows-`.exe` in diesem Checkout; Build via GitHub Actions/`tauri:build`
+- Kein **In-Game-Overlay** über Spiele; Voice läuft im Hintergrund
+- Keine **Video-Kamera** / **Screensharing** im Client
+- Keine **Emoji-Reaktionen**, **Gruppen-DMs**, **Threads**, **Stage**, **Rollen/Permissions**, **Bots/AutoMod**, **Mobile**
+- Kein Discord-DAVE-Voice-E2EE; LiveKit-DTLS-SRTP, aber nicht Discord-DAVE
+- Keine öffentlichen Fremde; bewusst privat
+- SMTP muss auf der echten VPS in `.env` konfiguriert und mit `mail:test` geprüft werden
+- Produktivbetrieb noch ohne Cloudflare/TLS/Backups-Hardening in diesem Repo-Stand
+
+---
+
+## Features, die noch kommen (Roadmap)
+
+### Priorität: Voice + Chat Fokus
+
+1. **Emoji-Reaktionen** zusätzlich zu Emoji-Nachrichten
+2. **Gruppen-DMs**
+3. **Rollen & granulare Berechtigungen** pro Raum/Kanal
+4. **Kanal-Kategorien**
+5. **Video & Screensharing** (LiveKit)
+6. **In-Game-Overlay** für Voice + Push-to-Talk
+7. **Stage-Kanäle** (Sprecher/Zuhörer, Hand heben)
+8. **Threads & Forenkanäle**
+9. **Markdown, Code-Blöcke, Embeds, Dateianhänge**
+10. **Mobile Apps** / responsives Web
+11. **Bots, Apps, Webhooks, Slash-Commands, AutoMod**
+12. **Voice-E2EE / Discord-DAVE-kompatible Audio-Verschlüsselung**
+13. **Tauri-Windows-Release** mit signiertem Auto-Update (GitHub Release)
+
+Features sind modular; BuddyBase bleibt **kinder-first**, nicht werbefinanziert und privat.
+
+---
+
+## Architektur
+
+```text
+kidsplace-v2/
+  apps/server      Fastify 5 + TypeScript + WebSocket, Drizzle, PostgreSQL 17, Redis 7, LiveKit
+  apps/web         React + Vite: Landing + Eltern-Dashboard (kids-first, parent-calm)
+  apps/client      React + Vite + Tauri v2 Windows Client (realer Client, nicht nur Web-Starter)
+  packages/shared  Zod-4-Schemas + Typen
+  deploy/          systemd + Windows-Starter (Starter != Client)
+  docs/            Windows-Release + 1blu-E-Mail
+```
+
+### Sicherheit
+
+- Server-authoritative; Client darf Regeln nie lokal umgehen
+- Keine `child↔adult`-Freundschaften; Kind-Bestätigung + beide Eltern
+- Zeitlimits serverseitig; WS 4403 + LiveKit-`removeParticipant`
+- `.env`, `.env.local`, `*.key`, `*.pem`, `data`, `dist`, `node_modules`, `target`, Tauri-Gen ignored
+- Keine SMTP-/Tauri-Signing-/SSH-Secrets im Repo
+- MIT Client, aber eigene Server/Recht/DSGVO-Prüfung bleibt nötig
+
+---
 
 ## Starten
 
-Voraussetzungen: Node 24, pnpm 12 (via `corepack pnpm`), Docker für PostgreSQL/Redis/LiveKit, Rust für Tauri.
-
 ```bash
+cd kidsplace-v2
 cp .env.example .env
-docker compose up -d          # PostgreSQL :5432, Redis :6379, LiveKit :7880
 corepack pnpm install --allow-build=esbuild
-corepack pnpm db:migrate      # Optional; der Server wendet Drizzle-Migrationen beim Start idempotent an
-corepack pnpm dev:server      # http://localhost:3001
-corepack pnpm dev:web         # http://localhost:5173 (Eltern-Dashboard)
-corepack pnpm dev:client      # http://localhost:5174 (Client im Browser)
-corepack pnpm --filter @kidsplace/client tauri:dev   # echtes Desktop-Fenster
+docker compose up -d
+corepack pnpm db:migrate
+corepack pnpm -r build
+corepack pnpm dev:server    # :3001
+corepack pnpm dev:web       # :5173
+corepack pnpm dev:client    # :5174
 ```
 
-**Ohne Docker:** `corepack pnpm test` nutzt automatisch PGlite (PostgreSQL-Kompatibilität im Prozess) und `ioredis-mock`. Für den manuellen Browser-Betrieb ohne Docker kann `apps/server/src/db/client.ts` auf PGlite umgestellt werden – die Produktionskonfiguration bleibt PostgreSQL.
+### Echter Windows-Client
 
-## Freundschaftsstatus (serverseitig)
+```powershell
+corepack pnpm --filter @kidsplace/client tauri:build
+```
 
-`pending_child` → (angefragtes Kind bestätigt) → `pending_parents` → (beide Eltern bestätigen) → `approved`.
-Jeder Schritt wird in `friendships` persistiert; erst `approved` erzeugt einen DM-Raum und erlaubt Chat/Voice. Ablehnung setzt `rejected`.
+Voraussetzungen: Rust stable, Visual Studio C++ Build Tools, WebView2. Oder `.github/workflows/release-windows.yml`, `v0.1.0`, `TAURI_SIGNING_*`.
 
-## Tests
+### 1blu E-Mail `info@buddy-base.de`
+
+`.env`, nicht committen:
 
 ```bash
-corepack pnpm test          # 16/16 Tests inkl. HTTP+WS-E2E
-corepack pnpm -r build
-corepack pnpm test:live     # gegen laufende Docker-Services (Port 3001/6379)
+MAIL_FROM=info@buddy-base.de
+MAIL_FROM_NAME=BuddyBase
+PUBLIC_URL=http://localhost:5173
+SMTP_HOST=<1blu SMTP host>
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=info@buddy-base.de
+SMTP_PASSWORD=<1blu mailbox password>
 ```
 
-Die Tests prüfen: Registrierung/Login, Kind-Anlage, beidseitige Kind- und Elternfreigaben, Ablehnung durch Fremdeltern, persistente Nachrichten und WebSocket-Zustellung, Zugriffssperre auf DM-Räume, Warteräume, Zeitlimit-Regeln sowie `usage:warning`, `usage:ended` und WS-Code 4403. `test:live` führt denselben kritischen Fluss gegen echte Dienste aus.
+Test:
 
-Details, Abweichungen und die Windows-Release-Checkliste stehen in [`PROJEKT.md`](./PROJEKT.md).
+```bash
+corepack pnpm --filter @kidsplace/server mail:test
+```
 
-## Etappe 2: Voice & Windows
+Siehe `docs/email-1blu.md`.
 
-- **Token-Service:** `POST /api/voice/token` prüft Raumtyp, Mitgliedschaft, Freundschaftsfreigabe und – bei Kindern – das aktive Zeitlimit, bevor ein signiertes LiveKit-Token ausgegeben wird. `DELETE /api/voice/token?roomId=…` verlässt den Warteraum.
-- **Warteraum:** Ein Raum ist „aktiv", sobald zwei Personen drin sind. Solange jemand allein wartet, zeigt der Client den Status; Änderungen kommen per WebSocket (`voice:waiting`).
-- **Client:** `apps/client/src/voice.ts` nutzt `livekit-client` mit Echo-Cancellation und konfigurierbarer Rauschunterdrückung. Modi: „Immer an", **Push-to-Talk** (`Strg+Umschalt+M`, globaler Tauri-Hotkey) und **VAD** (lokaler RMS-Schwellenwert schaltet das Mikrofon).
-- **Windows:** System-Tray mit „Fenster anzeigen"/„Beenden" und Linksklick zum Reaktivieren; Autostart ist optional und standardmäßig aus.
-- **Voice-Räume** werden im Eltern-Dashboard mit Typ „Voice" angelegt.
+### Tests
 
-## Auto-Update (Windows)
+```bash
+corepack pnpm test
+corepack pnpm -r build
+corepack pnpm test:live
+```
 
-- `apps/client/src/updater.ts`: nicht-blockierender Start-Check + manueller Button mit Fortschritt und `relaunch()`.
-- `apps/client/src-tauri/tauri.conf.template.json`: Update-Endpoint und Public Key werden über `prepare-tauri-config.mjs` aus `UPDATER_ENDPOINT` / `GITHUB_OWNER` / `GITHUB_REPO` / `TAURI_SIGNING_PUBLIC_KEY` erzeugt.
-- `.github/workflows/release-windows.yml`: bei Tag `v*.*.*` signierter NSIS-Build, `.sig`, `latest.json`, Release-Publish.
-- GitHub-Secrets nötig: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, optional `TAURI_SIGNING_PUBLIC_KEY`.
+---
 
-## Etappe 3: Live-Durchsetzung, Mobile, Erwachsenenmodus
+## Open Source
 
-- **Harte Trennung** (`src/enforcement.ts`): alle 10 Sekunden prüft der Server jede aktive Kind-Sitzung. Bei Ablauf erhalten Client und Voice-Panel `usage:ended`, der WebSocket wird mit Code `4403` geschlossen, die Redis-Session beendet und der Teilnehmer serverseitig aus dem LiveKit-Raum entfernt. 5 Minuten vorher kommt `usage:warning` (einmalig). Erwachsene sind ausgenommen.
-- **Responsiver Client**: Sidebar wird unter 820 px zum ausklappbaren Menü (`☰`), Chat und Einstellungen bleiben voll nutzbar; Touch-Ziele sind vergrößert.
-- **Erwachsenenmodus**: `adult`-Accounts können sich regulär anmelden, Räume nutzen und untereinander direkt befreundet sein (`approved` ohne Elternfreigabe). Freundschaften zwischen Kind und Erwachsenen werden serverseitig abgelehnt (`INVALID_TARGET`).
+MIT (`LICENSE`, `apps/client/LICENSE`). `apps/client` ist Open Source und GitHub-ready. In diesem Checkout ist nichts geheim im Repo; Secrets bleiben `.env` / GitHub Secrets / Tauri-Signing. Aktuell vorgemerkt: `git@github.com:Flyhton/buddybase.git`.
 
-## Offen / nächste Schritte
-
-Die Update-Ausführung gegen ein echtes GitHub-Release und der Tauri-Build sind hier nicht testbar (kein Rust/Cargo, kein Docker). Empfohlen: auf einer Windows-Maschine `tauri:build` ausführen, ein `v0.1.0`-Tag pushen und den Auto-Update-Check im installierten Client prüfen. Danach folgt der Produktivbetrieb mit Hosting/Domain (Cloudflare Tunnel).
+`PROJEKT.md`, `AGENTS.md`, `DESIGN_SYSTEM.md`, `apps/client/WINDOWS-CLIENT.md`, `apps/client/PUBLISHING.md`.

@@ -9,6 +9,7 @@
     "build": "tsc --noEmit",
     "test": "vitest run",
     "test:live": "node scripts/e2e-live.mjs",
+    "mail:test": "tsx scripts/mail-test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/apply.ts"
   },

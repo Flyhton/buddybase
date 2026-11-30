@@ -1,7 +1,4 @@
 import nodemailer from 'nodemailer';
-import { eq } from 'drizzle-orm';
-import { db } from './db/client.js';
-import { accounts } from './db/schema.js';
 
 const smtpHost = process.env.SMTP_HOST ?? process.env.MAIL_HOST ?? '';
 const smtpPort = Number(process.env.SMTP_PORT ?? process.env.MAIL_PORT ?? 587);
@@ -53,6 +50,9 @@ export async function trySendMail(message: MailMessage): Promise<void> {
 }
 
 export async function notifyParents(childId: string, subject: string, text: string): Promise<void> {
+  const { eq } = await import('drizzle-orm');
+  const { db } = await import('./db/client.js');
+  const { accounts } = await import('./db/schema.js');
   const children = await db.select().from(accounts).where(eq(accounts.id, childId));
   const parentId = children[0]?.parentAccountId;
   if (!parentId) return;
