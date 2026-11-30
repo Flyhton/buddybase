@@ -2,6 +2,11 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.1.3 - 2026-11-30
+
+### Behoben
+- Signiertes Release/`latest.json` für funktionierende In-App-Updates neu ausgerollt.
+
 ## 0.1.2 - 2026-11-30
 
 ### Geändert
