@@ -16,7 +16,7 @@ export function Landing({ onParent, onKids }: { onParent: () => void; onKids: ()
           <div><strong>Privat</strong><span>Selbst hostbar, offene Lizenz für den Client, keine Werbung.</span></div>
         </div>
       </main>
-      <footer>BuddyBase · <a href="mailto:info@buddy-base.de">info@buddy-base.de</a> · MIT Client</footer>
+      <footer>BuddyBase · <a href="mailto:info@buddy-base.de">info@buddy-base.de</a> · alles MIT/Open Source</footer>
     </div>
   );
 }
