@@ -27,7 +27,24 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "icon": ["icons/icon.ico"]
+    "icon": ["icons/icon.ico"],
+    "licenseFile": "../LICENSE",
+    "publisher": "BuddyBase",
+    "copyright": "Copyright (c) 2026 BuddyBase",
+    "category": "Communication",
+    "homepage": "https://buddy-base.de",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerTarget": "x86-unicode",
+        "languages": ["German", "English"],
+        "displayLanguageSelector": false,
+        "startMenuFolder": "BuddyBase",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "installerHooks": "nsis/buddybase-installer-hooks.nsh"
+      }
+    }
   },
   "plugins": {
     "updater": {

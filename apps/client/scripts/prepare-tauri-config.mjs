@@ -6,8 +6,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.resolve(here, '../src-tauri');
 const template = fs.readFileSync(path.join(dir, 'tauri.conf.template.json'), 'utf8');
 
-const owner = process.env.GITHUB_OWNER ?? 'OWNER';
-const repo = process.env.GITHUB_REPO ?? 'REPO';
+const owner = process.env.GITHUB_OWNER ?? 'Flyhton';
+const repo = process.env.GITHUB_REPO ?? 'buddybase';
 const endpoint = process.env.UPDATER_ENDPOINT
   ?? `https://github.com/${owner}/${repo}/releases/latest/download/latest.json`;
 const pubkey = process.env.TAURI_SIGNING_PUBLIC_KEY ?? '';

@@ -1,4 +1,5 @@
-export const DEFAULT_API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/$/, '');
+export const DEFAULT_SERVER_URL = 'https://buddy-base.de';
+export const DEFAULT_API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) || DEFAULT_SERVER_URL).replace(/\/$/, '');
 export const SERVER_URL_KEY = 'buddybase.serverUrl';
 
 /** Runtime-Server-Adresse (lokal im Client), fällt auf VITE_API_URL zurück. */

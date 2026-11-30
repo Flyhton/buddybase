@@ -227,3 +227,11 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 | 2026-11-30 | VPS | 1blu-VPS Ubuntu 24.04 178.254.25.168, root SSH; Docker/Compose + Node 24 + pnpm; BuddyBase /opt/buddybase; .env; systemd uddybase-*; :3001, :5173, :5174; API pp=BuddyBase; einfaches BuddyBase.exe |
 
 | 2026-11-30 | Realer Windows-Client | pps/client Tauri v2 echter Windows-Client; single-instance, close-to-tray, tray quit, global PTT Ctrl+Shift+M, own WebRTC voice; BuddyBase-WebLauncher.exe ist nur Web-Starter; Voice-Overlay offen; pps/client/WINDOWS-CLIENT.md |
+
+---
+
+## 2026-11-30 – Windows-Release + Open Source + Server-Auswahl
+
+- **Release:** `apps/client` ist als echter Tauri-v2-Windows-**NSIS-Installer** ausgelegt; `.github/workflows/release-windows.yml`, `v*.*.*`, GitHub Release `latest.json`, signiertes Auto-Update; **keine Secrets im Repo**.
+- **Open Source:** alles **MIT**; Client `apps/client`, Server `apps/server`, Eltern-Dashboard `apps/web`, Webpage `apps/www`, `packages/shared`; Server kann separat in **öffentliches** `https://github.com/Flyhton/buddybase-server` gepackt werden.
+- **Server-Adresse:** Standard **`https://buddy-base.de`**; NSIS-Seite **BuddyBase-Server** vor Finish lässt Eltern einen anderen Server hinzufügen (`http://`/`https://`); `server-url.txt`; später Einstellungen → Server-Adresse; `VITE_API_URL`; Tauri `get_server_url`/`set_server_url`.

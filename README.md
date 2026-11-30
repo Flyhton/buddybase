@@ -22,18 +22,18 @@
 | **Voice** | `rooms.type=voice`; LiveKit-Token-Service; serverseitige Limit-Prüfung; `voice:waiting`; `usage:warning`; `usage:ended`; WS 4403; Voice-Trennung; Tauri `Ctrl+Shift+M`; `apps/client` LiveKit |
 | **Zeitlimits** | Tagesbudget; Wochenzeitfenster; Zeitzone; Pausierung; Redis-Tracking; Heartbeat; Enforcement; Sperrscreen; REST-/Voice-Sperre |
 | **Eltern-Dashboard** | `apps/web` Landing; **Eltern registrieren**; Kinder anlegen; Freundschaften freigeben/ablehnen; Zeitlimits; Räume; Kinder-Start |
-| **Webpage** | `apps/web` öffentliche Landing; `mailto:info@buddy-base.de`; später separates `apps/www` möglich |
+| **Webpage** | `apps/www` öffentliche BuddyBase-Webpage; Download neuester Client; `mailto:info@buddy-base.de`; `/impressum.html` |
 | **E-Mail** | 1blu SMTP via `nodemailer`; `MAIL_FROM=info@buddy-base.de`; Willkommensmail; Freundschafts-Hinweis; **SMTP noch nicht in dieser Umgebung konfiguriert** |
-| **Windows-Client** | `apps/client` Tauri v2 + React; `apps/client/src-tauri`; Tray; Single-Instance; Close-to-Tray; optional Autostart; Auto-Update-Vorbereitung; global PTT; **noch nicht als signiertes `.exe` gebaut** |
+| **Windows-Client** | `apps/client` Tauri v2 + React; `apps/client/src-tauri`; **NSIS-Installer**; Default `https://buddy-base.de`; Eltern können im Installer anderen Server hinterlegen; Tray; Single-Instance; Close-to-Tray; optional Autostart; signiertes Auto-Update-Vorbereitung; global PTT |
 | **Web-Starter** | `deploy/windows/BuddyBase-WebLauncher.exe` ist nur ein Browser-Starter, **kein echter Client** |
 | **Server** | `apps/server`; PostgreSQL 17; Redis 7; Drizzle; Migrationen; LiveKit; systemd; Docker Compose |
-| **Open Source** | MIT; **nur `apps/client` ist die öffentliche Open-Source-Komponente**; Server kann privat in separatem Repo liegen; **keine Secrets im Repo** |
-| **Server-Adresse** | im Client konfigurierbar (`VITE_API_URL` oder Einstellungen → Server-Adresse); `https://buddy-base.de` |
+| **Open Source** | **alles MIT/Open Source**; Client `apps/client`, Server `apps/server`, Dashboard `apps/web`, Webpage `apps/www`, `packages/shared`; Server kann separat in `https://github.com/Flyhton/buddybase-server` gepflegt werden; **keine Secrets im Repo** |
+| **Server-Adresse** | Standard `https://buddy-base.de`; **NSIS-Installer-Seite BuddyBase-Server** für anderen Server; später `VITE_API_URL` oder Einstellungen → Server-Adresse |
 
 ### Noch nicht vollständig
 
 - Kein 1:1-Discord-Klon; keine volle Discord-Feature-Parität
-- Kein signiertes, veröffentlichtes Tauri-Windows-`.exe` in diesem Checkout; Build via GitHub Actions/`tauri:build`
+- Signiertes Tauri-Windows-Release via GitHub Actions; lokaler Build unsigniert ohne Tauri-Signing-Secrets; Secrets nicht im Repo
 - Kein **In-Game-Overlay** über Spiele; Voice läuft im Hintergrund
 - Keine **Video-Kamera** / **Screensharing** im Client
 - Keine **Emoji-Reaktionen**, **Gruppen-DMs**, **Threads**, **Stage**, **Rollen/Permissions**, **Bots/AutoMod**, **Mobile**
@@ -60,7 +60,7 @@
 10. **Mobile Apps** / responsives Web
 11. **Bots, Apps, Webhooks, Slash-Commands, AutoMod**
 12. **Voice-E2EE / Discord-DAVE-kompatible Audio-Verschlüsselung**
-13. **Tauri-Windows-Release** mit signiertem Auto-Update (GitHub Release)
+13. Weitere signierte Tauri-Windows-Releases mit Auto-Update-Manifest (`latest.json`)
 
 Features sind modular; BuddyBase bleibt **kinder-first**, nicht werbefinanziert und privat.
 
@@ -71,7 +71,8 @@ Features sind modular; BuddyBase bleibt **kinder-first**, nicht werbefinanziert 
 ```text
 kidsplace-v2/
   apps/server      Fastify 5 + TypeScript + WebSocket, Drizzle, PostgreSQL 17, Redis 7, LiveKit
-  apps/web         React + Vite: Eltern-Dashboard (kids-first, parent-calm)\n  apps/www         �ffentliche Webpage + Impressum + Download neuester Client
+  apps/web         React + Vite: Eltern-Dashboard (kids-first, parent-calm)
+  apps/www         öffentliche Webpage + Impressum + Download neuester Client
   apps/client      React + Vite + Tauri v2 Windows Client (realer Client, nicht nur Web-Starter)
   packages/shared  Zod-4-Schemas + Typen
   deploy/          systemd + Windows-Starter (Starter != Client)
@@ -85,7 +86,7 @@ kidsplace-v2/
 - Zeitlimits serverseitig; WS 4403 + LiveKit-`removeParticipant`
 - `.env`, `.env.local`, `*.key`, `*.pem`, `data`, `dist`, `node_modules`, `target`, Tauri-Gen ignored
 - Keine SMTP-/Tauri-Signing-/SSH-Secrets im Repo
-- MIT Client, aber eigene Server/Recht/DSGVO-Prüfung bleibt nötig
+- alles MIT/Open Source; Server kann separat in `Flyhton/buddybase-server`; eigene Recht/DSGVO-Prüfung bleibt nötig
 
 ---
 
@@ -146,6 +147,6 @@ corepack pnpm test:live
 
 ## Open Source
 
-MIT (`apps/client/LICENSE`, plus `LICENSE`). **Öffentlich ist der Client `apps/client`**; Server-Software (`apps/server`, `apps/web`, `packages/shared`) soll in ein **separates privates Repo**. `apps/client` ist Open Source und GitHub-ready, Server-Adresse im Client konfigurierbar. In diesem Checkout ist nichts geheim im Repo; Secrets bleiben `.env` / GitHub Secrets / Tauri-Signing.
+**Alles ist Open Source (MIT)** unter `LICENSE` (`apps/client/LICENSE` für den Client). Client `apps/client`, Server-Software `apps/server`, `apps/web`, `apps/www`, `packages/shared` sind nicht nur konfigurierbar, sondern quelloffen. Server kann zusätzlich in ein separates **öffentliches** Repo `https://github.com/Flyhton/buddybase-server` gepackt werden. Keine Secrets im Repo; Secrets bleiben `.env` / GitHub Secrets / Tauri-Signing. Server-Adresse im Client: Standard `https://buddy-base.de`, im NSIS-Installer und unter Einstellungen konfigurierbar.
 
 `PROJEKT.md`, `AGENTS.md`, `DESIGN_SYSTEM.md`, `apps/client/WINDOWS-CLIENT.md`, `apps/client/PUBLISHING.md`.

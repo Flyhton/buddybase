@@ -39,7 +39,7 @@ Follows `DESIGN_SYSTEM.md`: BuddyBase colors (`#00B4A2`, `#FF6B5B`, `#FFD166`), 
 
 ## Server address
 
-No server URL is hard-coded. Build with `VITE_API_URL=https://buddy-base.de` or, at runtime, open **Einstellungen → Server-Adresse** in the Windows client. The setting is stored locally (`buddybase.serverUrl`) and falls back to `VITE_API_URL`.
+Default server is **`https://buddy-base.de`**. Build with `VITE_API_URL=https://buddy-base.de` or override at runtime; in the Windows installer, parents can enter a different server on the **BuddyBase-Server** page. In the app, open **Einstellungen → Server-Adresse**. Runtime settings are stored locally (`buddybase.serverUrl` + Tauri `server-url.txt`) and take precedence over the build default.
 
 ## License
 

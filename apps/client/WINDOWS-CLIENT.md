@@ -6,6 +6,7 @@ This is the **real Windows client**, not `deploy/windows/BuddyBase-WebLauncher.e
 - Windows installer `BuddyBase_<version>_x64-setup.exe` (NSIS)
 - separate app process; can minimize to system tray; **close button hides to tray**; Quit is in tray menu
 - **single-instance** re-focuses the existing window
+- **NSIS installer page `BuddyBase-Server`**: parents keep the default `https://buddy-base.de` or add a different BuddyBase server; saved in `server-url.txt`, also changeable later under Einstellungen
 - optional autostart (`tauri-plugin-autostart`, default off)
 - signed auto-update (`tauri-plugin-updater` + `tauri-plugin-process`, GitHub `latest.json`)
 - **global Push-to-Talk** `Ctrl+Shift+M` (`tauri-plugin-global-shortcut`)

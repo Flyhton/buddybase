@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { FriendshipView, MessageView, PublicAccount, RoomView, UsageStatus } from '@kidsplace/shared';
-import { api, apiBase, post, setServerUrl, wsUrl } from './api';
+import { api, apiBase, post, wsUrl } from './api';
+import { persistServerUrl, DEFAULT_SERVER_URL } from './server-setting';
 import { currentAutostart, setAutostart } from './autostart';
 import { checkOnStartup, installUpdate, type UpdateState } from './updater';
 const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default: module.VoicePanel })));
@@ -237,11 +238,11 @@ export function App() {
             <div className="setting-row">
               <div>
                 <strong>Server-Adresse</strong>
-                <p className="muted">BuddyBase-Server, z. B. https://buddy-base.de. Gespeichert lokal im Client.</p>
+                <p className="muted">BuddyBase-Server. Standard: {DEFAULT_SERVER_URL}; Eltern können einen anderen Server hinterlegen. Gespeichert lokal im Client.</p>
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', minWidth: 260 }}>
-                <input value={serverUrl} onChange={(e) => setServerUrlState(e.target.value)} placeholder="https://buddy-base.de" />
-                <button onClick={() => { setServerUrl(serverUrl); setServerUrlState(apiBase()); window.location.reload(); }}>Speichern</button>
+                <input value={serverUrl} onChange={(e) => setServerUrlState(e.target.value)} placeholder={DEFAULT_SERVER_URL} />
+                <button onClick={() => { void persistServerUrl(serverUrl).then(() => { setServerUrlState(apiBase()); window.location.reload(); }); }}>Speichern</button>
               </div>
             </div>
             <div className="setting-row">
