@@ -15,6 +15,7 @@ import { addMessage, createRoom, ensureCanUseRoom, getRoom, joinRoom, listMessag
 import { createVoiceToken, joinWaiting, leaveWaiting, livekitConfigured, removeVoiceParticipant, waitingCount } from './voice.js';
 import { emitVoiceWaiting } from './events.js';
 import { enforceLimits, type EnforcedSession } from './enforcement.js';
+import { notifyParents, trySendMail } from './mail.js';
 import { getRules, getUsageStatus, setRules, startSession, endSession, tickSession } from './usage.js';
 import { eq } from 'drizzle-orm';
 
@@ -54,6 +55,11 @@ export async function buildApp(): Promise<FastifyInstance> {
       const input = registerAdultSchema.parse(request.body);
       const account = await registerAdult(input);
       await createSession(reply, account.id);
+      void trySendMail({
+        to: account.email ?? input.email,
+        subject: 'Willkommen bei BuddyBase',
+        text: `Hallo ${account.displayName},\n\ndein BuddyBase-Elternkonto wurde erstellt. Du kannst jetzt Kinderprofile anlegen und Freundschaftsanfragen verwalten.\n\nWichtig: Erst nach Kind-Bestätigung und der Freigabe durch beide Eltern wird ein Kinder-DM/Voice-Raum aktiv.\n\nBuddyBase`,
+      });
       await reply.code(201).send({ account: publicAccount(account) });
     } catch (error) { fail(reply, error); }
   });
@@ -157,6 +163,11 @@ export async function buildApp(): Promise<FastifyInstance> {
     try {
       const input = friendRequestSchema.parse(request.body);
       const friendship = await requestFriendship(currentAccount(request), input.username);
+      void notifyParents(
+        friendship.addresseeId,
+        'BuddyBase: Freundschaftsanfrage',
+        `Für ${input.username} wartet eine Freundschaftsanfrage. Sie ist erst aktiv, wenn das Kind zustimmt und beide Eltern freigeben.`,
+      );
       await reply.code(201).send({ friendshipId: friendship.id, status: friendship.status });
     } catch (error) { fail(reply, error); }
   });

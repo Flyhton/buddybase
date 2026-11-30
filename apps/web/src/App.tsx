@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { ChildProfile, FriendshipView, PublicAccount, RoomView, TimeWindow } from '@kidsplace/shared';
 import { api, formatSeconds, post, put } from './api';
+import { Landing } from './Landing';
 
 interface Overview {
   parent: PublicAccount;
@@ -18,6 +19,7 @@ export function App() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [showLanding, setShowLanding] = useState(true);
   const [familyName, setFamilyName] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [newChild, setNewChild] = useState({ displayName: '', username: '', pin: '' });
@@ -51,6 +53,15 @@ export function App() {
       setBusy(false);
     }
   };
+
+  if (!account && showLanding) {
+    return (
+      <Landing
+        onParent={() => { setShowLanding(false); setAuthMode('register'); }}
+        onKids={() => { window.location.href = (import.meta.env.VITE_CLIENT_URL as string | undefined) ?? 'http://localhost:5174'; }}
+      />
+    );
+  }
 
   if (!account) {
     return (
