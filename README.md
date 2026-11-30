@@ -27,7 +27,8 @@
 | **Windows-Client** | `apps/client` Tauri v2 + React; `apps/client/src-tauri`; Tray; Single-Instance; Close-to-Tray; optional Autostart; Auto-Update-Vorbereitung; global PTT; **noch nicht als signiertes `.exe` gebaut** |
 | **Web-Starter** | `deploy/windows/BuddyBase-WebLauncher.exe` ist nur ein Browser-Starter, **kein echter Client** |
 | **Server** | `apps/server`; PostgreSQL 17; Redis 7; Drizzle; Migrationen; LiveKit; systemd; Docker Compose |
-| **Open Source** | MIT; `apps/client` repo-ready; **keine Secrets im Repo** |
+| **Open Source** | MIT; **nur `apps/client` ist die öffentliche Open-Source-Komponente**; Server kann privat in separatem Repo liegen; **keine Secrets im Repo** |
+| **Server-Adresse** | im Client konfigurierbar (`VITE_API_URL` oder Einstellungen → Server-Adresse); `https://buddy-base.de` |
 
 ### Noch nicht vollständig
 
@@ -145,6 +146,6 @@ corepack pnpm test:live
 
 ## Open Source
 
-MIT (`LICENSE`, `apps/client/LICENSE`). `apps/client` ist Open Source und GitHub-ready. In diesem Checkout ist nichts geheim im Repo; Secrets bleiben `.env` / GitHub Secrets / Tauri-Signing. Aktuell vorgemerkt: `git@github.com:Flyhton/buddybase.git`.
+MIT (`apps/client/LICENSE`, plus `LICENSE`). **Öffentlich ist der Client `apps/client`**; Server-Software (`apps/server`, `apps/web`, `packages/shared`) soll in ein **separates privates Repo**. `apps/client` ist Open Source und GitHub-ready, Server-Adresse im Client konfigurierbar. In diesem Checkout ist nichts geheim im Repo; Secrets bleiben `.env` / GitHub Secrets / Tauri-Signing.
 
 `PROJEKT.md`, `AGENTS.md`, `DESIGN_SYSTEM.md`, `apps/client/WINDOWS-CLIENT.md`, `apps/client/PUBLISHING.md`.

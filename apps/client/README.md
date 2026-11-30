@@ -37,6 +37,10 @@ corepack pnpm --filter @kidsplace/client tauri:build
 
 Follows `DESIGN_SYSTEM.md`: BuddyBase colors (`#00B4A2`, `#FF6B5B`, `#FFD166`), kids dark mode (`data-theme="kids"`, `#12161F` canvas, `#1A202C` sidebar, `#232B3A` cards), adult mode without childish chrome, `Fredoka`/`Nunito`/`JetBrains Mono`, tactile 3D buttons, responsive sidebar under 820px, no dark patterns.
 
+## Server address
+
+No server URL is hard-coded. Build with `VITE_API_URL=https://buddy-base.de` or, at runtime, open **Einstellungen → Server-Adresse** in the Windows client. The setting is stored locally (`buddybase.serverUrl`) and falls back to `VITE_API_URL`.
+
 ## License
 
 MIT (see `LICENSE`).

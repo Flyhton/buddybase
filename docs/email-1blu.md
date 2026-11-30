@@ -7,10 +7,10 @@ Ziel-Absender: **`info@buddy-base.de`**.
 ```bash
 MAIL_FROM=info@buddy-base.de
 MAIL_FROM_NAME=BuddyBase
-PUBLIC_URL=http://178.254.25.168:5173
-SMTP_HOST=<1blu SMTP host>
-SMTP_PORT=587        # oder 465
-SMTP_SECURE=false    # true bei 465
+PUBLIC_URL=https://buddy-base.de
+SMTP_HOST=smtp.1blu.de
+SMTP_PORT=465        # empfohlen SSL/TLS; alternativ 587 mit SSL/TLS
+SMTP_SECURE=true     # implicit TLS; bei 587/STARTTLS-Variante nach 1blu-Vorgabe anpassen
 SMTP_USER=info@buddy-base.de
 SMTP_PASSWORD=<1blu mailbox password>
 ```
@@ -21,7 +21,8 @@ SMTP_PASSWORD=<1blu mailbox password>
 2. E-Mail-Postfach `info@buddy-base.de` bei 1blu anlegen.
 3. SPF/DKIM/DMARC nach 1blu-Vorgaben setzen.
 4. SMTP-Daten aus dem 1blu-Mail-Panel übernehmen.
-5. Auf der VPS `systemctl restart buddybase-server.service`.
+5. Auf der VPS `systemctl restart buddybase-server.service
+corepack pnpm --filter @kidsplace/server mail:test info@buddy-base.de`.
 6. Registrierung testen; Log `[BuddyBase] Mail nicht gesendet` bedeutet SMTP fehlt.
 
 ## Was der Server sendet

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { FriendshipView, MessageView, PublicAccount, RoomView, UsageStatus } from '@kidsplace/shared';
-import { api, post, wsUrl } from './api';
+import { api, apiBase, post, setServerUrl, wsUrl } from './api';
 import { currentAutostart, setAutostart } from './autostart';
 import { checkOnStartup, installUpdate, type UpdateState } from './updater';
 const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default: module.VoicePanel })));
@@ -24,6 +24,7 @@ export function App() {
   const [usageRemaining, setUsageRemaining] = useState<number | null>(null);
   const [usageBlocked, setUsageBlocked] = useState<UsageStatus | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [serverUrl, setServerUrlState] = useState(apiBase());
   const [login, setLogin] = useState({ kind: 'child' as 'child' | 'adult', username: '', pin: '', email: '', password: '' });
   const socketRef = useRef<WebSocket | null>(null);
 
@@ -233,6 +234,16 @@ export function App() {
             {(updateState.status === 'installing' || (updateState.status === 'available' && updateState.progress > 0)) && (
               <div className="progress"><div style={{ width: `${updateState.progress}%` }} /></div>
             )}
+            <div className="setting-row">
+              <div>
+                <strong>Server-Adresse</strong>
+                <p className="muted">BuddyBase-Server, z. B. https://buddy-base.de. Gespeichert lokal im Client.</p>
+              </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', minWidth: 260 }}>
+                <input value={serverUrl} onChange={(e) => setServerUrlState(e.target.value)} placeholder="https://buddy-base.de" />
+                <button onClick={() => { setServerUrl(serverUrl); setServerUrlState(apiBase()); window.location.reload(); }}>Speichern</button>
+              </div>
+            </div>
             <div className="setting-row">
               <div>
                 <strong>Mit Windows starten</strong>
