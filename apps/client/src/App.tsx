@@ -54,8 +54,13 @@ export function App() {
         const key = `buddybase.avatarSetup.${me.account.id}`;
         if (!window.localStorage.getItem(key)) setNeedsAvatarSetup(true);
       }
-    } catch {
-      setAccount(null);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      if (message.includes('Nicht angemeldet') || message.includes('401')) {
+        setAccount(null);
+      } else {
+        setError(message || 'Verbindung fehlgeschlagen. Bitte Server-Adresse prüfen.');
+      }
     }
   }, []);
 
