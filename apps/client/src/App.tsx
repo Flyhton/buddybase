@@ -5,6 +5,7 @@ import { persistServerUrl, DEFAULT_SERVER_URL } from './server-setting';
 import { currentAutostart, setAutostart } from './autostart';
 import { checkOnStartup, installUpdate, type UpdateState } from './updater';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { getVersion } from '@tauri-apps/api/app';
 const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default: module.VoicePanel })));
 
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉', '🔥', '😎', '🙏', '👏', '😢', '😡', '💯'];
@@ -58,6 +59,7 @@ export function App() {
   const [kidView, setKidView] = useState(localStorage.getItem('buddybase.kidView') === '1');
   const [parentOverview, setParentOverview] = useState<ParentOverview | null>(null);
   const [newChild, setNewChild] = useState({ displayName: '', username: '', pin: '', avatar: '🦊' });
+  const [appVersion, setAppVersion] = useState('');
   const [voiceWaiting, setVoiceWaiting] = useState(0);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [usageRemaining, setUsageRemaining] = useState<number | null>(null);
@@ -121,6 +123,7 @@ export function App() {
   useEffect(() => {
     void checkOnStartup(setUpdateState);
     void currentAutostart().then(setAutostartState);
+    void getVersion().then(setAppVersion).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -438,6 +441,7 @@ export function App() {
                 <div><strong>Mit Windows starten</strong><p className="muted">Optional.</p></div>
                 <label className="switch"><input type="checkbox" checked={autostart} onChange={async (e) => { setAutostartState(await setAutostart(e.target.checked)); }} /></label>
               </div>
+              <div className="setting-row"><div><strong>Version</strong><p className="muted">BuddyBase Client {appVersion || '...'}</p></div></div>
             </section>
           ) : (
             <section className="settings">
@@ -569,6 +573,7 @@ export function App() {
                     <input type="checkbox" checked={autostart} onChange={async (e) => { setAutostartState(await setAutostart(e.target.checked)); }} />
                   </label>
                 </div>
+                <div className="setting-row"><div><strong>Version</strong><p className="muted">BuddyBase Client {appVersion || '...'}</p></div></div>
               </>
             ) : (
               <>
