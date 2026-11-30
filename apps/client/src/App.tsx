@@ -71,6 +71,7 @@ export function App() {
       const message = err instanceof Error ? err.message : '';
       if (message.includes('Nicht angemeldet') || message.includes('401')) {
         setAccount(null);
+        setUsageBlocked(null);
       } else {
         setError(message || 'Verbindung fehlgeschlagen. Bitte Server-Adresse prüfen.');
       }
@@ -215,6 +216,7 @@ export function App() {
                 familyName: login.familyName,
               });
               setAccount(result.account);
+              setUsageBlocked(null);
               setAuthMode('login');
               await load();
               return;
@@ -225,6 +227,7 @@ export function App() {
               : { kind: 'adult', email: login.email, password: login.password };
             const result = await post<{ account: PublicAccount }>('/auth/login', body);
             setAccount(result.account);
+            setUsageBlocked(null);
             await load();
           });
         }}>
@@ -279,7 +282,7 @@ export function App() {
               ? 'Außerhalb der erlaubten Zeitfenster ist BuddyBase geschlossen.'
               : 'Deine heutige Nutzungszeit ist vorbei. Morgen geht es weiter!'}
           </p>
-          <button onClick={() => void post('/auth/logout').then(() => setAccount(null))}>Zur Anmeldung</button>
+          <button onClick={() => void post('/auth/logout').then(() => { setAccount(null); setUsageBlocked(null); })}>Zur Anmeldung</button>
         </div>
       </div>
     );
@@ -391,7 +394,7 @@ export function App() {
         ))}
 
         <div className="sidebar-footer">
-          <button onClick={() => void run(() => post('/auth/logout')).then(() => setAccount(null))}>Abmelden</button>
+          <button onClick={() => void run(() => post('/auth/logout')).then(() => { setAccount(null); setUsageBlocked(null); })}>Abmelden</button>
           <small>{account.avatar || '🦊'} {account.displayName} · {account.accountType === 'adult' ? 'Erwachsenenmodus' : 'Kind'}</small>
         </div>
       </aside>
