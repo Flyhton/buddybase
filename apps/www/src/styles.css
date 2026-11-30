@@ -39,3 +39,16 @@ h2 { font-family: Fredoka, sans-serif; margin-top: 0; }
 .grid span { color: var(--muted); font-size: 13px; }
 .section ul { line-height: 1.7; }
 footer { padding: 24px; color: var(--muted); text-align: center; }
+
+.app-shot { display: block; width: min(100%, 460px); height: auto; margin: 24px 0; border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 10px 30px rgba(30,41,59,.12); background: var(--surface); }
+.app-shot-wide { max-width: 720px; }
+.kids-page { background: #FFF8E8; }
+.kids-page .nav { background: #FFFDF5; }
+.kids-eyebrow { color: #00897B; }
+.kids-hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 24px; align-items: center; max-width: 1040px; margin: 0 auto; padding: 52px 24px 24px; }
+.kids-hero h1 { font-size: clamp(38px, 6vw, 64px); color: #1E293B; }
+.kids-features { padding-top: 20px; }
+.kids-features article { border: 2px solid rgba(0,180,162,.25); border-radius: 18px; }
+.kids-features article span { font-size: 30px; display: block; margin-bottom: 8px; }
+.parents-page { background: var(--bg); }
+@media (max-width: 760px) { .kids-hero { grid-template-columns: 1fr; } .app-shot { margin: 8px auto; } }

@@ -8,6 +8,8 @@ export default defineConfig({
       input: {
         main: 'index.html',
         impressum: 'impressum.html',
+        kids: 'kids.html',
+        eltern: 'eltern.html',
       },
     },
   },
