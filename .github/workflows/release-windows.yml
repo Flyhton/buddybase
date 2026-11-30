@@ -39,7 +39,7 @@ jobs:
           TAURI_SIGNING_PUBLIC_KEY: ${{ secrets.TAURI_SIGNING_PUBLIC_KEY }}
         run: node apps/client/scripts/prepare-tauri-config.mjs
 
-      - name: Windows-Installer bauen und signieren
+      - name: Windows-Installer bauen (+ signieren wenn Tauri-Secrets gesetzt)
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -52,15 +52,25 @@ jobs:
           $installer = Get-ChildItem -Path $bundle -Filter "*x64*.exe" | Select-Object -First 1
           if (-not $installer) { throw "Kein NSIS-Installer gefunden." }
           $signature = Get-ChildItem -Path $bundle -Filter "$($installer.Name).sig" | Select-Object -First 1
-          if (-not $signature) { throw "Keine Signaturdatei gefunden." }
           $version = "${{ github.ref_name }}".TrimStart('v')
           $relative = $installer.FullName.Substring($env:GITHUB_WORKSPACE.Length + 1).Replace('\','/')
+          $signatureRelative = ""
+          $signatureContent = ""
+          $signed = "false"
+          if ($signature) {
+            $signatureRelative = $signature.FullName.Substring($env:GITHUB_WORKSPACE.Length + 1).Replace('\','/')
+            $signatureContent = (Get-Content $signature.FullName -Raw).Trim()
+            if ($signatureContent) { $signed = "true" }
+          }
           "installer=$relative" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "installer_name=$($installer.Name)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "signature=$(Get-Content $signature.FullName -Raw)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "signature_file=$signatureRelative" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "signature=$signatureContent" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "signed=$signed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Update-Manifest erstellen
+        if: steps.artifacts.outputs.signed == 'true'
         env:
           GITHUB_OWNER: ${{ github.repository_owner }}
           GITHUB_REPO: ${{ github.event.repository.name }}
@@ -73,7 +83,9 @@ jobs:
       - name: Release veröffentlichen
         uses: softprops/action-gh-release@v2
         with:
+          name: BuddyBase Windows Client ${{ github.ref_name }}
           files: |
             ${{ steps.artifacts.outputs.installer }}
-            latest.json
+            ${{ steps.artifacts.outputs.signature_file }}
+            ${{ steps.artifacts.outputs.signed == 'true' && 'latest.json' || '' }}
           generate_release_notes: true
