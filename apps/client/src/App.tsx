@@ -1,0 +1,307 @@
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import type { FriendshipView, MessageView, PublicAccount, RoomView, UsageStatus } from '@kidsplace/shared';
+import { api, apiBase, post, wsUrl } from './api';
+import { persistServerUrl, DEFAULT_SERVER_URL } from './server-setting';
+import { currentAutostart, setAutostart } from './autostart';
+import { checkOnStartup, installUpdate, type UpdateState } from './updater';
+const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default: module.VoicePanel })));
+
+const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉', '🔥', '😎', '🙏', '👏', '😢', '😡', '💯'];
+
+export function App() {
+  const [account, setAccount] = useState<PublicAccount | null>(null);
+  const [friendships, setFriendships] = useState<FriendshipView[]>([]);
+  const [rooms, setRooms] = useState<RoomView[]>([]);
+  const [activeRoom, setActiveRoom] = useState<string | null>(null);
+  const [messages, setMessages] = useState<MessageView[]>([]);
+  const [draft, setDraft] = useState('');
+  const [friendName, setFriendName] = useState('');
+  const [error, setError] = useState('');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [updateState, setUpdateState] = useState<UpdateState>({ status: 'idle' });
+  const [autostart, setAutostartState] = useState(false);
+  const [voiceWaiting, setVoiceWaiting] = useState(0);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [usageRemaining, setUsageRemaining] = useState<number | null>(null);
+  const [usageBlocked, setUsageBlocked] = useState<UsageStatus | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [serverUrl, setServerUrlState] = useState(apiBase());
+  const [login, setLogin] = useState({ kind: 'child' as 'child' | 'adult', username: '', pin: '', email: '', password: '' });
+  const socketRef = useRef<WebSocket | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [me, friends, roomList] = await Promise.all([
+        api<{ account: PublicAccount }>('/auth/me'),
+        api<{ friendships: FriendshipView[] }>('/friends'),
+        api<{ rooms: RoomView[] }>('/rooms'),
+      ]);
+      setAccount(me.account);
+      setFriendships(friends.friendships);
+      setRooms(roomList.rooms);
+      setError('');
+    } catch {
+      setAccount(null);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    void checkOnStartup(setUpdateState);
+    void currentAutostart().then(setAutostartState);
+  }, []);
+
+  useEffect(() => {
+    if (!account) return;
+    const socket = new WebSocket(wsUrl());
+    socketRef.current = socket;
+    socket.onmessage = (event) => {
+      try {
+        const payload = JSON.parse(event.data) as {
+          type?: string;
+          roomId?: string;
+          message?: MessageView;
+          count?: number;
+          remainingSeconds?: number;
+          status?: UsageStatus;
+        };
+        if (payload.type === 'message:new' && payload.roomId === activeRoom && payload.message) {
+          setMessages((current) => current.some((item) => item.id === payload.message!.id) ? current : [...current, payload.message!]);
+        }
+        if (payload.type === 'voice:waiting' && payload.roomId === activeRoom) {
+          setVoiceWaiting(payload.count ?? 0);
+        }
+        if (payload.type === 'usage:warning') {
+          setUsageRemaining(payload.remainingSeconds ?? null);
+        }
+        if (payload.type === 'usage:ended' && payload.status) {
+          setUsageBlocked(payload.status);
+          window.dispatchEvent(new Event('buddybase:usage-ended'));
+        }
+      } catch { /* ignore */ }
+    };
+    return () => socket.close();
+  }, [account, activeRoom]);
+
+  const openRoom = async (roomId: string) => {
+    setActiveRoom(roomId);
+    try {
+      const result = await api<{ messages: MessageView[] }>(`/rooms/${roomId}/messages?limit=80`);
+      setMessages(result.messages);
+      socketRef.current?.send(JSON.stringify({ type: 'join', roomId }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Raum konnte nicht geöffnet werden.');
+    }
+  };
+
+  const run = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+      await load();
+      setError('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Aktion fehlgeschlagen.');
+    }
+  };
+
+  const insertEmoji = (emoji: string) => {
+    setDraft((current) => current + emoji);
+    setEmojiOpen(false);
+  };
+
+  if (!account) {
+    return (
+      <div className="login-page">
+        <form className="login-card" onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          void run(async () => {
+            const body = login.kind === 'child'
+              ? { kind: 'child', username: login.username, pin: login.pin }
+              : { kind: 'adult', email: login.email, password: login.password };
+            const result = await post<{ account: PublicAccount }>('/auth/login', body);
+            setAccount(result.account);
+            await load();
+          });
+        }}>
+          <h1>BuddyBase</h1>
+          <p className="muted">Chatte mit deinen Freunden</p>
+          {error && <div className="alert">{error}</div>}
+          <div className="tabs">
+            <button type="button" className={login.kind === 'child' ? 'active' : ''} onClick={() => setLogin({ ...login, kind: 'child' })}>Kind</button>
+            <button type="button" className={login.kind === 'adult' ? 'active' : ''} onClick={() => setLogin({ ...login, kind: 'adult' })}>Erwachsener</button>
+          </div>
+          {login.kind === 'child' ? (
+            <>
+              <label>Benutzername<input value={login.username} onChange={(e) => setLogin({ ...login, username: e.target.value })} required /></label>
+              <label>PIN<input inputMode="numeric" value={login.pin} onChange={(e) => setLogin({ ...login, pin: e.target.value })} required /></label>
+            </>
+          ) : (
+            <>
+              <label>E-Mail<input type="email" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} required /></label>
+              <label>Passwort<input type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} required /></label>
+            </>
+          )}
+          <button type="submit">Anmelden</button>
+        </form>
+      </div>
+    );
+  }
+
+  if (usageBlocked) {
+    return (
+      <div className="blocked-screen">
+        <div className="login-card">
+          <h1>Zeitlimit erreicht</h1>
+          <p className="muted">
+            {usageBlocked.reason === 'window'
+              ? 'Außerhalb der erlaubten Zeitfenster ist BuddyBase geschlossen.'
+              : 'Deine heutige Nutzungszeit ist vorbei. Morgen geht es weiter!'}
+          </p>
+          <button onClick={() => void post('/auth/logout').then(() => setAccount(null))}>Zur Anmeldung</button>
+        </div>
+      </div>
+    );
+  }
+
+  const updateLabel = updateState.status === 'checking' ? 'Prüfe Updates …'
+    : updateState.status === 'uptodate' ? 'App ist aktuell.'
+    : updateState.status === 'available' ? `Version ${updateState.version} verfügbar`
+    : updateState.status === 'installing' ? `Installiere … ${updateState.progress}%`
+    : updateState.status === 'error' ? `Fehler: ${updateState.detail}`
+    : updateState.status === 'unavailable' ? updateState.detail
+    : '';
+
+  return (
+    <div className={`app ${sidebarOpen ? 'nav-open' : ''} ${account.accountType === 'adult' ? 'adult-mode' : ''}`}>
+      <aside className="sidebar">
+        <div className="brand">BuddyBase</div>
+        <button onClick={() => setSettingsOpen(!settingsOpen)}>⚙ Einstellungen</button>
+
+        <h3>Freunde</h3>
+        {friendships.map((friendship) => (
+          <div className="friend" key={friendship.id}>
+            <span className="dot" />
+            <span>{friendship.peer.displayName}</span>
+            <small>{friendship.status}</small>
+            {friendship.status === 'pending_child' && friendship.requesterId !== account.id && (
+              <button onClick={() => void run(() => post(`/friends/${friendship.id}/child-approve`))}>✓</button>
+            )}
+            {friendship.status === 'approved' && friendship.roomId && (
+              <button onClick={() => void openRoom(friendship.roomId!)}>Chat</button>
+            )}
+          </div>
+        ))}
+        <form onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          void run(() => post('/friends/request', { username: friendName }));
+          setFriendName('');
+        }}>
+          <input placeholder="Benutzername" value={friendName} onChange={(e) => setFriendName(e.target.value)} required />
+          <button type="submit">+</button>
+        </form>
+
+        <h3>Räume</h3>
+        {rooms.map((room) => (
+          <button key={room.id} className={activeRoom === room.id ? 'active' : ''} onClick={() => void openRoom(room.id)}>
+            {room.type === 'voice' ? '🔊' : '#'} {room.name}
+          </button>
+        ))}
+
+        <div className="sidebar-footer">
+          <button onClick={() => void run(() => post('/auth/logout')).then(() => setAccount(null))}>Abmelden</button>
+          <small>{account.displayName} · {account.accountType === 'adult' ? 'Erwachsenenmodus' : 'Kind'}</small>
+        </div>
+      </aside>
+
+      <main className="main">
+        <button className="nav-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>☰</button>
+        {usageRemaining !== null && usageRemaining > 0 && (
+          <div className="alert warning">Noch {Math.ceil(usageRemaining / 60)} Minuten verfügbar.</div>
+        )}
+        {settingsOpen ? (
+          <section className="settings">
+            <h2>Einstellungen</h2>
+            <div className="setting-row">
+              <div>
+                <strong>Updates</strong>
+                <p className="muted">{updateLabel || 'Version prüfen'} {updateState.status === 'available' && updateState.progress > 0 ? `${updateState.progress}%` : ''}</p>
+              </div>
+              <button disabled={updateState.status === 'checking' || updateState.status === 'installing'}
+                onClick={() => void installUpdate(setUpdateState)}>
+                Nach Updates prüfen
+              </button>
+            </div>
+            {(updateState.status === 'installing' || (updateState.status === 'available' && updateState.progress > 0)) && (
+              <div className="progress"><div style={{ width: `${updateState.progress}%` }} /></div>
+            )}
+            <div className="setting-row">
+              <div>
+                <strong>Server-Adresse</strong>
+                <p className="muted">BuddyBase-Server. Standard: {DEFAULT_SERVER_URL}; Eltern können einen anderen Server hinterlegen. Gespeichert lokal im Client.</p>
+              </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', minWidth: 260 }}>
+                <input value={serverUrl} onChange={(e) => setServerUrlState(e.target.value)} placeholder={DEFAULT_SERVER_URL} />
+                <button onClick={() => { void persistServerUrl(serverUrl).then(() => { setServerUrlState(apiBase()); window.location.reload(); }); }}>Speichern</button>
+              </div>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>Mit Windows starten</strong>
+                <p className="muted">Optional; standardmäßig aus.</p>
+              </div>
+              <label className="switch">
+                <input type="checkbox" checked={autostart} onChange={async (e) => {
+                  const result = await setAutostart(e.target.checked);
+                  setAutostartState(result);
+                }} />
+              </label>
+            </div>
+          </section>
+        ) : activeRoom && rooms.find((room) => room.id === activeRoom)?.type === 'voice' ? (
+          <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
+            <VoicePanel
+              roomId={activeRoom}
+              roomName={rooms.find((room) => room.id === activeRoom)!.name}
+              waitingCount={voiceWaiting}
+            />
+          </Suspense>
+        ) : activeRoom ? (
+          <>
+            <header className="chat-header">#{rooms.find((room) => room.id === activeRoom)?.name ?? 'Direktnachricht'}</header>
+            <div className="messages">
+              {messages.map((message) => (
+                <div className="message" key={message.id}>
+                  <strong>{message.authorId === account.id ? 'Du' : message.authorId.slice(-6)}</strong>
+                  <span>{message.body}</span>
+                </div>
+              ))}
+            </div>
+            <form className="composer" onSubmit={(event: FormEvent) => {
+              event.preventDefault();
+              void run(async () => {
+                const result = await post<{ message: MessageView }>(`/rooms/${activeRoom}/messages`, { body: draft });
+                setMessages((current) => current.some((item) => item.id === result.message.id) ? current : [...current, result.message]);
+                setDraft('');
+              });
+            }}>
+              <button type="button" className="emoji-toggle" onClick={() => setEmojiOpen(!emojiOpen)}>😀</button>
+              <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Nachricht schreiben …" required />
+              <button type="submit">Senden</button>
+            </form>
+            {emojiOpen && (
+              <div className="emoji-picker">
+                {QUICK_EMOJIS.map((emoji) => (
+                  <button key={emoji} type="button" onClick={() => insertEmoji(emoji)}>{emoji}</button>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="empty">Wähle einen Freund oder Raum.</div>
+        )}
+        {error && <div className="alert floating">{error}</div>}
+      </main>
+    </div>
+  );
+}

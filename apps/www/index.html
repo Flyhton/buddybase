@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="BuddyBase – kindersicherer privater Chat und Voice für Freundesgruppen." />
+    <title>BuddyBase</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Zum Inhalt springen</a>
+    <header class="nav">
+      <a class="brand" href="/">BuddyBase</a>
+      <nav>
+        <a href="#features">Funktionen</a>
+        <a href="#safety">Sicherheit</a>
+        <a href="#download">Download</a>
+        <a href="#contact">Kontakt</a>
+        <a href="/impressum.html">Impressum</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <span class="eyebrow">Privater Kinder-Chat · Text + Voice</span>
+        <h1>BuddyBase</h1>
+        <p class="lead">Kindersicherer Chat und Voice für private Freundesgruppen. Keine Werbung. Keine Fremde. Eltern entscheiden.</p>
+        <div class="actions">
+          <a class="button primary" href="#download" id="hero-download">Neuesten Client herunterladen</a>
+          <a class="button secondary" href="https://buddy-base.de:5173" rel="noreferrer">Eltern-Dashboard</a>
+        </div>
+        <p class="note">Freundschaften brauchen Kind-Bestätigung und beide Eltern. Voice nur in freigegebenen Räumen.</p>
+      </section>
+
+      <section id="features" class="section">
+        <h2>Was BuddyBase kann</h2>
+        <div class="grid">
+          <article><strong>Chat</strong><span>Persistente Nachrichten, Verlauf, Unicode-Emojis, WebSockets.</span></article>
+          <article><strong>Voice</strong><span>LiveKit-Sprachräume, Warteraum, PTT, VAD, Rauschunterdrückung.</span></article>
+          <article><strong>Windows-Client</strong><span>Tauri-v2-App, Tray, Single-Instance, optionales Auto-Update.</span></article>
+          <article><strong>Freundschaften</strong><span>Nur privat; Kind + beide Eltern bestätigen.</span></article>
+          <article><strong>Zeitlimits</strong><span>Tagesbudget, Wochenfenster, Sperren, serverseitige Trennung.</span></article>
+          <article><strong>Eltern-Dashboard</strong><span>Kinderprofile, Freigaben, Räume, Sicherheit.</span></article>
+        </div>
+      </section>
+
+      <section id="safety" class="section alt">
+        <h2>Sicherheit</h2>
+        <ul>
+          <li>Keine öffentlichen Server, keine Fremdenvorschläge, keine Werbung.</li>
+          <li>Kinder dürfen nicht mit Erwachsenen befreundet sein.</li>
+          <li>Alle Regeln werden serverseitig durchgesetzt.</li>
+          <li>SMTP für <a href="mailto:info@buddy-base.de">info@buddy-base.de</a>; keine Secrets im Client.</li>
+          <li>alles Open Source (MIT); Client, Server, Dashboard, Webpage; Server kann separat in <code>buddybase-server</code> liegen; selbst hostbar.</li>
+        </ul>
+      </section>
+
+      <section id="download" class="section">
+        <h2>Download neuester Client</h2>
+        <p>Windows-Client als signiertes NSIS-Setup, wenn das GitHub-Release veröffentlicht ist. Fallback ist die Release-Seite.</p>
+        <div class="actions">
+          <a class="button primary" id="download-latest" href="https://github.com/Flyhton/buddybase/releases/latest" rel="noreferrer">Neuesten Client herunterladen</a>
+          <a class="button secondary" href="https://github.com/Flyhton/buddybase/releases/latest/download/latest.json" rel="noreferrer">Update-Manifest</a>
+          <a class="button secondary" href="https://github.com/Flyhton/buddybase" rel="noreferrer">Open Source Client</a>
+        </div>
+        <p id="download-status" class="note" role="status"></p>
+      </section>
+
+      <section id="contact" class="section alt">
+        <h2>Kontakt</h2>
+        <p>E-Mail: <a href="mailto:info@buddy-base.de">info@buddy-base.de</a></p>
+        <p>Server-Domain: <a href="https://buddy-base.de">buddy-base.de</a></p>
+      </section>
+    </main>
+
+    <footer>BuddyBase · <a href="mailto:info@buddy-base.de">info@buddy-base.de</a> · alles MIT/Open Source · <a href="/impressum.html">Impressum</a></footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
