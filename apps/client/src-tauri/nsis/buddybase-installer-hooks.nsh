@@ -32,6 +32,7 @@ Function BuddyBaseServerPage
   StrCpy $BuddyBaseServerUrl "https://buddy-base.de"
 
   nsDialogs::Create 1018
+  ; Field is full width and 24 dialog units high for comfortable server entry.
   Pop $0
   ${If} ${Errors}
     Abort
@@ -43,8 +44,9 @@ Function BuddyBaseServerPage
   ${NSD_CreateLabel} 0 24 100% 18 "Standard: https://buddy-base.de. Selbst gehostet z. B. https://server.example.org oder http://localhost:3001."
   Pop $0
 
-  ${NSD_CreateText} 0 50 100% 14 "$BuddyBaseServerUrl"
+  ${NSD_CreateText} 0 58 100% 24 "$BuddyBaseServerUrl"
   Pop $BuddyBaseServerUrlField
+  SetCtlColors $BuddyBaseServerUrlField "1E293B" "FFFFFF"
 
   ${NSD_SetFocus} $BuddyBaseServerUrlField
 

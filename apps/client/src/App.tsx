@@ -26,7 +26,16 @@ export function App() {
   const [usageBlocked, setUsageBlocked] = useState<UsageStatus | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [serverUrl, setServerUrlState] = useState(apiBase());
-  const [login, setLogin] = useState({ kind: 'child' as 'child' | 'adult', username: '', pin: '', email: '', password: '' });
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [login, setLogin] = useState({
+    kind: 'child' as 'child' | 'adult',
+    username: '',
+    pin: '',
+    email: '',
+    password: '',
+    displayName: '',
+    familyName: '',
+  });
   const socketRef = useRef<WebSocket | null>(null);
 
   const load = useCallback(async () => {
@@ -116,6 +125,19 @@ export function App() {
         <form className="login-card" onSubmit={(event: FormEvent) => {
           event.preventDefault();
           void run(async () => {
+            if (authMode === 'register') {
+              const result = await post<{ account: PublicAccount }>('/auth/register-adult', {
+                email: login.email,
+                password: login.password,
+                displayName: login.displayName,
+                familyName: login.familyName,
+              });
+              setAccount(result.account);
+              setAuthMode('login');
+              await load();
+              return;
+            }
+
             const body = login.kind === 'child'
               ? { kind: 'child', username: login.username, pin: login.pin }
               : { kind: 'adult', email: login.email, password: login.password };
@@ -125,24 +147,41 @@ export function App() {
           });
         }}>
           <h1>BuddyBase</h1>
-          <p className="muted">Chatte mit deinen Freunden</p>
+          <p className="muted">{authMode === 'register' ? 'Elternkonto erstellen' : 'Chatte mit deinen Freunden'}</p>
           {error && <div className="alert">{error}</div>}
           <div className="tabs">
-            <button type="button" className={login.kind === 'child' ? 'active' : ''} onClick={() => setLogin({ ...login, kind: 'child' })}>Kind</button>
-            <button type="button" className={login.kind === 'adult' ? 'active' : ''} onClick={() => setLogin({ ...login, kind: 'adult' })}>Erwachsener</button>
+            <button type="button" className={authMode === 'login' ? 'active' : ''} onClick={() => setAuthMode('login')}>Anmelden</button>
+            <button type="button" className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setLogin({ ...login, kind: 'adult' }); }}>Registrieren</button>
           </div>
-          {login.kind === 'child' ? (
+          {authMode === 'register' ? (
             <>
-              <label>Benutzername<input value={login.username} onChange={(e) => setLogin({ ...login, username: e.target.value })} required /></label>
-              <label>PIN<input inputMode="numeric" value={login.pin} onChange={(e) => setLogin({ ...login, pin: e.target.value })} required /></label>
+              <label>Name der Familie<input value={login.familyName} onChange={(e) => setLogin({ ...login, familyName: e.target.value })} required minLength={2} /></label>
+              <label>Dein Name<input value={login.displayName} onChange={(e) => setLogin({ ...login, displayName: e.target.value })} required minLength={2} /></label>
+              <label>E-Mail<input type="email" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} required /></label>
+              <label>Passwort<input type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} required minLength={8} /></label>
+              <p className="muted">Kind-Konten werden von einem Elternteil angelegt; Kinder registrieren sich nicht selbst.</p>
+              <button type="submit">Familie erstellen</button>
             </>
           ) : (
             <>
-              <label>E-Mail<input type="email" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} required /></label>
-              <label>Passwort<input type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} required /></label>
+              <div className="tabs">
+                <button type="button" className={login.kind === 'child' ? 'active' : ''} onClick={() => setLogin({ ...login, kind: 'child' })}>Kind</button>
+                <button type="button" className={login.kind === 'adult' ? 'active' : ''} onClick={() => setLogin({ ...login, kind: 'adult' })}>Erwachsener</button>
+              </div>
+              {login.kind === 'child' ? (
+                <>
+                  <label>Benutzername<input value={login.username} onChange={(e) => setLogin({ ...login, username: e.target.value })} required /></label>
+                  <label>PIN<input inputMode="numeric" value={login.pin} onChange={(e) => setLogin({ ...login, pin: e.target.value })} required /></label>
+                </>
+              ) : (
+                <>
+                  <label>E-Mail<input type="email" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} required /></label>
+                  <label>Passwort<input type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} required /></label>
+                </>
+              )}
+              <button type="submit">Anmelden</button>
             </>
           )}
-          <button type="submit">Anmelden</button>
         </form>
       </div>
     );
