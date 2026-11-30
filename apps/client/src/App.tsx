@@ -62,6 +62,7 @@ export function App() {
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [usageRemaining, setUsageRemaining] = useState<number | null>(null);
   const [usageBlocked, setUsageBlocked] = useState<UsageStatus | null>(null);
+  const [usageInfo, setUsageInfo] = useState<UsageStatus | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [serverUrl, setServerUrlState] = useState(apiBase());
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
@@ -83,8 +84,9 @@ export function App() {
 
   const load = useCallback(async () => {
     try {
-      const me = await api<{ account: PublicAccount }>('/auth/me');
+      const me = await api<{ account: PublicAccount; usage?: UsageStatus | null }>('/auth/me');
       setAccount(me.account);
+      setUsageInfo(me.usage ?? null);
       if (me.account.accountType === 'adult') {
         const overview = await api<ParentOverview>('/parent/overview');
         setParentOverview(overview);
@@ -143,6 +145,7 @@ export function App() {
         }
         if (payload.type === 'usage:warning') {
           setUsageRemaining(payload.remainingSeconds ?? null);
+          if (payload.status) setUsageInfo(payload.status);
         }
         if (payload.type === 'usage:ended' && payload.status) {
           setUsageBlocked(payload.status);
@@ -217,7 +220,12 @@ export function App() {
     try {
       const result = await api<{ messages: MessageView[] }>(`/rooms/${roomId}/messages?limit=80`);
       setMessages(result.messages);
-      socketRef.current?.send(JSON.stringify({ type: 'join', roomId }));
+      const ws = socketRef.current;
+      if (ws?.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'join', roomId }));
+      } else if (ws) {
+        ws.addEventListener('open', () => ws.send(JSON.stringify({ type: 'join', roomId })), { once: true });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Raum konnte nicht geöffnet werden.');
     }
@@ -482,6 +490,12 @@ export function App() {
       <aside className="sidebar">
         <div className="brand">BuddyBase</div>
         <button onClick={() => setSettingsOpen(!settingsOpen)}>⚙ Einstellungen</button>
+        {usageInfo && (
+          <div className="usage-badge" style={{ margin: '8px 12px', padding: '8px 10px', borderRadius: 10, background: 'rgba(255,255,255,.06)', fontSize: 13 }}>
+            <div><strong>Zeit heute:</strong> {Math.max(0, Math.ceil((usageInfo.limitSeconds - usageInfo.usedSeconds) / 60))} Min übrig</div>
+            <div className="muted">von {Math.round(usageInfo.limitSeconds / 60)} Min</div>
+          </div>
+        )}
 
         <h3>Freundesliste</h3>
         {friendships.length === 0 && <p className="muted" style={{ padding: '0 12px' }}>Noch keine Freunde. Füge einen Benutzernamen hinzu.</p>}

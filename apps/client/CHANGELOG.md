@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.1.4 - 2026-11-30
+
+### Behoben
+- Raum-Beitritt sendet nicht mehr über noch nicht verbundenen WebSocket (`CONNECTING`-Fehler).
+- Kind sieht verbleibende Zeit und Tageslimit im Client.
+
 ## 0.1.3 - 2026-11-30
 
 ### Behoben
