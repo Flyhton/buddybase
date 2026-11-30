@@ -31,7 +31,6 @@
     "licenseFile": "../LICENSE",
     "publisher": "BuddyBase",
     "copyright": "Copyright (c) 2026 BuddyBase",
-    "category": "Communication",
     "homepage": "https://buddy-base.de",
     "windows": {
       "nsis": {
