@@ -92,6 +92,7 @@ pub fn run() {
         ))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![get_server_url, set_server_url])
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {

@@ -4,6 +4,7 @@ import { api, apiBase, patch, post, wsUrl } from './api';
 import { persistServerUrl, DEFAULT_SERVER_URL } from './server-setting';
 import { currentAutostart, setAutostart } from './autostart';
 import { checkOnStartup, installUpdate, type UpdateState } from './updater';
+import { openUrl } from '@tauri-apps/plugin-opener';
 const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default: module.VoicePanel })));
 
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉', '🔥', '😎', '🙏', '👏', '😢', '😡', '💯'];
@@ -18,8 +19,16 @@ export function App() {
   const [friendName, setFriendName] = useState('');
   const [error, setError] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<'general' | 'audio'>('general');
   const [updateState, setUpdateState] = useState<UpdateState>({ status: 'idle' });
   const [autostart, setAutostartState] = useState(false);
+  const [audioInputs, setAudioInputs] = useState<MediaDeviceInfo[]>([]);
+  const [audioOutputs, setAudioOutputs] = useState<MediaDeviceInfo[]>([]);
+  const [selectedMic, setSelectedMic] = useState(localStorage.getItem('buddybase.mic') ?? '');
+  const [selectedSpeaker, setSelectedSpeaker] = useState(localStorage.getItem('buddybase.speaker') ?? '');
+  const [micLevel, setMicLevel] = useState(0);
+  const [speakerLevel, setSpeakerLevel] = useState(0);
+  const [kidView, setKidView] = useState(localStorage.getItem('buddybase.kidView') === '1');
   const [voiceWaiting, setVoiceWaiting] = useState(0);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [usageRemaining, setUsageRemaining] = useState<number | null>(null);
@@ -38,6 +47,10 @@ export function App() {
     familyName: '',
   });
   const socketRef = useRef<WebSocket | null>(null);
+  const micStreamRef = useRef<MediaStream | null>(null);
+  const micAnalyserRef = useRef<AnalyserNode | null>(null);
+  const micRafRef = useRef<number | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -102,6 +115,65 @@ export function App() {
     };
     return () => socket.close();
   }, [account, activeRoom]);
+
+  useEffect(() => {
+    if (!settingsOpen || settingsTab !== 'audio') {
+      if (micRafRef.current) cancelAnimationFrame(micRafRef.current);
+      micRafRef.current = null;
+      micStreamRef.current?.getTracks().forEach((t) => t.stop());
+      micStreamRef.current = null;
+      micAnalyserRef.current = null;
+      setMicLevel(0);
+      return;
+    }
+    let cancelled = false;
+    const loadDevices = async () => {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        if (cancelled) return;
+        setAudioInputs(devices.filter((d) => d.kind === 'audioinput'));
+        setAudioOutputs(devices.filter((d) => d.kind === 'audiooutput'));
+      } catch { /* ignore */ }
+    };
+    const startMic = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: selectedMic ? { deviceId: { exact: selectedMic } } : true });
+        if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return; }
+        micStreamRef.current?.getTracks().forEach((t) => t.stop());
+        micStreamRef.current = stream;
+        const ctx = audioCtxRef.current ?? new AudioContext();
+        audioCtxRef.current = ctx;
+        if (ctx.state === 'suspended') await ctx.resume();
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        micAnalyserRef.current = analyser;
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        const tick = () => {
+          if (!micAnalyserRef.current) return;
+          micAnalyserRef.current.getByteTimeDomainData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) { const v = (data[i]! - 128) / 128; sum += v * v; }
+          setMicLevel(Math.min(100, Math.round(Math.sqrt(sum / data.length) * 200)));
+          micRafRef.current = requestAnimationFrame(tick);
+        };
+        tick();
+        await loadDevices();
+      } catch { /* ignore */ }
+    };
+    void startMic();
+    navigator.mediaDevices.addEventListener?.('devicechange', loadDevices);
+    return () => {
+      cancelled = true;
+      navigator.mediaDevices.removeEventListener?.('devicechange', loadDevices);
+      if (micRafRef.current) cancelAnimationFrame(micRafRef.current);
+      micRafRef.current = null;
+      micStreamRef.current?.getTracks().forEach((t) => t.stop());
+      micStreamRef.current = null;
+      micAnalyserRef.current = null;
+    };
+  }, [settingsOpen, settingsTab, selectedMic]);
 
   const openRoom = async (roomId: string) => {
     setActiveRoom(roomId);
@@ -213,6 +285,50 @@ export function App() {
     );
   }
 
+  const openExternal = async (url: string) => {
+    try { await openUrl(url); } catch { window.open(url, '_blank', 'noopener,noreferrer'); }
+  };
+
+  const testSpeaker = async () => {
+    try {
+      const ctx = audioCtxRef.current ?? new AudioContext();
+      audioCtxRef.current = ctx;
+      if (ctx.state === 'suspended') await ctx.resume();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      osc.type = 'sine';
+      osc.frequency.value = 440;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(analyser);
+      const dest = ctx.createMediaStreamDestination();
+      gain.connect(dest);
+      const audio = new Audio();
+      audio.srcObject = dest.stream;
+      const sink = (audio as any);
+      if (selectedSpeaker && typeof sink.setSinkId === 'function') {
+        try { await sink.setSinkId(selectedSpeaker); } catch { /* ignore */ }
+      }
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      let frames = 0;
+      const tick = () => {
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) { const v = (data[i]! - 128) / 128; sum += v * v; }
+        setSpeakerLevel(Math.min(100, Math.round(Math.sqrt(sum / data.length) * 300)));
+        frames++;
+        if (frames < 60) requestAnimationFrame(tick);
+        else setSpeakerLevel(0);
+      };
+      osc.start();
+      void audio.play().catch(() => {});
+      tick();
+      osc.stop(ctx.currentTime + 0.6);
+    } catch { /* ignore */ }
+  };
+
   const updateLabel = updateState.status === 'checking' ? 'Prüfe Updates …'
     : updateState.status === 'uptodate' ? 'App ist aktuell.'
     : updateState.status === 'available' ? `Version ${updateState.version} verfügbar`
@@ -239,7 +355,7 @@ export function App() {
   }
 
   return (
-    <div className={`app ${sidebarOpen ? 'nav-open' : ''} ${account.accountType === 'adult' ? 'adult-mode' : ''}`}>
+    <div className={`app ${sidebarOpen ? 'nav-open' : ''} ${account.accountType === 'adult' && !kidView ? 'adult-mode' : ''}`}>
       <aside className="sidebar">
         <div className="brand">BuddyBase</div>
         <button onClick={() => setSettingsOpen(!settingsOpen)}>⚙ Einstellungen</button>
@@ -288,61 +404,97 @@ export function App() {
         {settingsOpen ? (
           <section className="settings">
             <h2>Einstellungen</h2>
-            <div className="setting-row">
-              <div>
-                <strong>Mein Avatar</strong>
-                <p className="muted">Wähle dein Profilbild für BuddyBase.</p>
-                <div className="avatar-picker" role="radiogroup" aria-label="Avatar auswählen">
-                  {AVATARS.map((a) => (
-                    <button key={a} type="button" className={(account.avatar || '🦊') === a ? 'avatar-option active' : 'avatar-option'} onClick={() => void run(async () => { await patch('/me/avatar', { avatar: a }); })} aria-label={`Avatar ${a}`}>{a}</button>
-                  ))}
+            <div className="settings-tabs">
+              <button type="button" className={settingsTab === 'general' ? 'active' : ''} onClick={() => setSettingsTab('general')}>Allgemein</button>
+              <button type="button" className={settingsTab === 'audio' ? 'active' : ''} onClick={() => setSettingsTab('audio')}>Audio</button>
+            </div>
+
+            {settingsTab === 'general' ? (
+              <>
+                <div className="setting-row">
+                  <div>
+                    <strong>Mein Avatar</strong>
+                    <p className="muted">Wähle dein Profilbild für BuddyBase.</p>
+                    <div className="avatar-picker" role="radiogroup" aria-label="Avatar auswählen">
+                      {AVATARS.map((a) => (
+                        <button key={a} type="button" className={(account.avatar || '🦊') === a ? 'avatar-option active' : 'avatar-option'} onClick={() => void run(async () => { await patch('/me/avatar', { avatar: a }); })} aria-label={`Avatar ${a}`}>{a}</button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-            <div className="setting-row">
-              <div>
-                <strong>Eltern-Dashboard</strong>
-                <p className="muted">Konten, Kinder, Freundschaften und Zeitlimits auf der BuddyBase-Webseite verwalten.</p>
-              </div>
-              <button onClick={() => window.open('https://buddy-base.de/eltern', '_blank', 'noopener,noreferrer')}>
-                Eltern-Dashboard öffnen
-              </button>
-            </div>
-            <div className="setting-row">
-              <div>
-                <strong>Updates</strong>
-                <p className="muted">{updateLabel || 'Version prüfen'} {updateState.status === 'available' && updateState.progress > 0 ? `${updateState.progress}%` : ''}</p>
-              </div>
-              <button disabled={updateState.status === 'checking' || updateState.status === 'installing'}
-                onClick={() => void installUpdate(setUpdateState)}>
-                Nach Updates prüfen
-              </button>
-            </div>
-            {(updateState.status === 'installing' || (updateState.status === 'available' && updateState.progress > 0)) && (
-              <div className="progress"><div style={{ width: `${updateState.progress}%` }} /></div>
+                <div className="setting-row">
+                  <div>
+                    <strong>Darstellung</strong>
+                    <p className="muted">Kids-Mode für bunteres, kinderfreundliches Design.</p>
+                  </div>
+                  <label className="switch">
+                    <input type="checkbox" checked={kidView} onChange={(e) => { setKidView(e.target.checked); localStorage.setItem('buddybase.kidView', e.target.checked ? '1' : '0'); }} />
+                  </label>
+                </div>
+                <div className="setting-row">
+                  <div>
+                    <strong>Eltern-Dashboard</strong>
+                    <p className="muted">Konten, Kinder, Freundschaften und Zeitlimits auf der BuddyBase-Webseite verwalten.</p>
+                  </div>
+                  <button onClick={() => void openExternal('https://buddy-base.de/dashboard/')}>Eltern-Dashboard öffnen</button>
+                </div>
+                <div className="setting-row">
+                  <div>
+                    <strong>Updates</strong>
+                    <p className="muted">{updateLabel || 'Version prüfen'} {updateState.status === 'available' && updateState.progress > 0 ? `${updateState.progress}%` : ''}</p>
+                  </div>
+                  <button disabled={updateState.status === 'checking' || updateState.status === 'installing'} onClick={() => void installUpdate(setUpdateState)}>Nach Updates prüfen</button>
+                </div>
+                {(updateState.status === 'installing' || (updateState.status === 'available' && updateState.progress > 0)) && (
+                  <div className="progress"><div style={{ width: `${updateState.progress}%` }} /></div>
+                )}
+                <div className="setting-row">
+                  <div>
+                    <strong>Server-Adresse</strong>
+                    <p className="muted">BuddyBase-Server. Standard: {DEFAULT_SERVER_URL}; Eltern können einen anderen Server hinterlegen.</p>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', minWidth: 260 }}>
+                    <input value={serverUrl} onChange={(e) => setServerUrlState(e.target.value)} placeholder={DEFAULT_SERVER_URL} />
+                    <button onClick={() => { void persistServerUrl(serverUrl).then(() => { setServerUrlState(apiBase()); window.location.reload(); }); }}>Speichern</button>
+                  </div>
+                </div>
+                <div className="setting-row">
+                  <div>
+                    <strong>Mit Windows starten</strong>
+                    <p className="muted">Optional; standardmäßig aus.</p>
+                  </div>
+                  <label className="switch">
+                    <input type="checkbox" checked={autostart} onChange={async (e) => { const result = await setAutostart(e.target.checked); setAutostartState(result); }} />
+                  </label>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="setting-row">
+                  <div style={{ width: '100%' }}>
+                    <strong>Eingabe (Mikrofon)</strong>
+                    <p className="muted">Wähle dein Mikrofon und prüfe den Pegel.</p>
+                    <select value={selectedMic} onChange={(e) => { setSelectedMic(e.target.value); localStorage.setItem('buddybase.mic', e.target.value); }}>
+                      <option value="">Systemstandard</option>
+                      {audioInputs.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Mikrofon ${d.deviceId.slice(0, 6)}`}</option>)}
+                    </select>
+                    <div className="level-meter" aria-label="Mikrofonpegel"><div className="level-bar" style={{ width: `${micLevel}%` }} /></div>
+                  </div>
+                </div>
+                <div className="setting-row">
+                  <div style={{ width: '100%' }}>
+                    <strong>Ausgabe (Lautsprecher)</strong>
+                    <p className="muted">Wähle dein Ausgabegerät und teste den Ton.</p>
+                    <select value={selectedSpeaker} onChange={(e) => { setSelectedSpeaker(e.target.value); localStorage.setItem('buddybase.speaker', e.target.value); }}>
+                      <option value="">Systemstandard</option>
+                      {audioOutputs.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Lautsprecher ${d.deviceId.slice(0, 6)}`}</option>)}
+                    </select>
+                    <div className="level-meter" aria-label="Ausgabepegel"><div className="level-bar speaker" style={{ width: `${speakerLevel}%` }} /></div>
+                    <button type="button" onClick={() => void testSpeaker()}>Ton testen</button>
+                  </div>
+                </div>
+              </>
             )}
-            <div className="setting-row">
-              <div>
-                <strong>Server-Adresse</strong>
-                <p className="muted">BuddyBase-Server. Standard: {DEFAULT_SERVER_URL}; Eltern können einen anderen Server hinterlegen. Gespeichert lokal im Client.</p>
-              </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', minWidth: 260 }}>
-                <input value={serverUrl} onChange={(e) => setServerUrlState(e.target.value)} placeholder={DEFAULT_SERVER_URL} />
-                <button onClick={() => { void persistServerUrl(serverUrl).then(() => { setServerUrlState(apiBase()); window.location.reload(); }); }}>Speichern</button>
-              </div>
-            </div>
-            <div className="setting-row">
-              <div>
-                <strong>Mit Windows starten</strong>
-                <p className="muted">Optional; standardmäßig aus.</p>
-              </div>
-              <label className="switch">
-                <input type="checkbox" checked={autostart} onChange={async (e) => {
-                  const result = await setAutostart(e.target.checked);
-                  setAutostartState(result);
-                }} />
-              </label>
-            </div>
           </section>
         ) : activeRoom && rooms.find((room) => room.id === activeRoom)?.type === 'voice' ? (
           <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
