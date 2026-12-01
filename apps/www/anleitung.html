@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Installations-Handbuch – BuddyBase</title>
+  <meta name="description" content="Schritt-für-Schritt-Anleitung: BuddyBase auf Windows installieren, mit dem Eltern-Dashboard koppeln und für Mehrbenutzer-PCs einrichten." />
+  <meta name="theme-color" content="#00b4a2" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="/assets/branding/buddybase-app-icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/branding/apple-touch-icon.png" />
+  <link rel="manifest" href="/assets/site.webmanifest" />
+  <link rel="icon" href="/assets/branding/favicon.ico" sizes="any" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#006b5f',
+            'primary-container': '#00b4a2',
+            surface: '#f7fafd',
+            'on-surface': '#181c1e',
+            'on-surface-variant': '#3c4947',
+            'surface-container-low': '#f1f4f7',
+            'surface-container': '#ebeef1',
+            outline: '#6c7a77',
+            'outline-variant': '#bbcac6'
+          },
+          fontFamily: {
+            heading: ['Fredoka'],
+            body: ['Nunito'],
+            mono: ['JetBrains Mono']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Nunito', system-ui, sans-serif; }
+    h1, h2, h3 { font-family: 'Fredoka', system-ui, sans-serif; }
+    .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+    ::-webkit-scrollbar { display: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .print-plain { box-shadow: none !important; border: 1px solid #ddd !important; }
+      a { color: #000 !important; text-decoration: none !important; }
+      @page { margin: 16mm; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+
+  <header class="no-print sticky top-0 z-40 bg-surface/90 backdrop-blur-xl border-b border-outline-variant/40 pt-safe">
+    <div class="max-w-3xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-2.5 min-w-0">
+        <img alt="BuddyBase Logo" class="h-8 w-8 rounded-lg object-contain shrink-0" src="/assets/branding/buddybase-app-icon.svg" />
+        <span class="font-heading text-lg font-semibold">Buddy<span class="text-primary-container">Base</span></span>
+      </a>
+      <div class="flex items-center gap-2">
+        <a href="/download" class="hidden sm:inline-flex px-3 py-2 rounded-lg text-sm font-bold text-on-surface-variant hover:bg-surface-container-low">Zurück zum Download</a>
+        <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primary/90">
+          <span class="material-symbols-outlined text-[18px]">print</span>
+          Drucken / PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-5 sm:px-8 py-10 pb-24">
+    <div class="space-y-2 mb-8">
+      <span class="text-xs font-bold uppercase tracking-wider text-primary bg-primary-container/10 px-3 py-1 rounded-full inline-block">Installations-Handbuch</span>
+      <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight">BuddyBase auf Windows installieren</h1>
+      <p class="text-on-surface-variant">Diese Anleitung führt euch in etwa 10 Minuten vom Elternkonto bis zum ersten Chat. Für Kinder ist kein Administrator-Konto nötig.</p>
+    </div>
+
+    <!-- Voraussetzungen -->
+    <section class="bg-white rounded-2xl border border-outline-variant/50 p-6 print-plain mb-6">
+      <h2 class="text-xl font-semibold mb-3">Das braucht ihr vorher</h2>
+      <ul class="space-y-2 text-sm text-on-surface-variant">
+        <li class="flex gap-2"><span class="text-primary-container font-bold">•</span> Einen PC mit <strong class="text-on-surface">Windows 10 oder Windows 11 (64-Bit)</strong> und Internetzugang.</li>
+        <li class="flex gap-2"><span class="text-primary-container font-bold">•</span> Ein <strong class="text-on-surface">Elternkonto</strong> auf <a class="text-primary-container font-semibold" href="https://buddy-base.de/dashboard/">buddy-base.de/dashboard</a>.</li>
+        <li class="flex gap-2"><span class="text-primary-container font-bold">•</span> Ein angelegtes <strong class="text-on-surface">Kinderprofil</strong> inklusive 4-stelliger Kinder-PIN.</li>
+        <li class="flex gap-2"><span class="text-primary-container font-bold">•</span> Den <strong class="text-on-surface">6-stelligen Kopplungscode</strong> aus dem Eltern-Dashboard (gültig für 15 Minuten).</li>
+      </ul>
+    </section>
+
+    <!-- Schritte -->
+    <section class="space-y-4 mb-6">
+      <h2 class="text-xl font-semibold">Die Installation in 5 Schritten</h2>
+
+      <div class="bg-white rounded-2xl border border-outline-variant/50 p-6 print-plain">
+        <div class="flex items-start gap-3">
+          <span class="w-8 h-8 shrink-0 rounded-full bg-primary-container text-white font-bold flex items-center justify-center">1</span>
+          <div class="space-y-1">
+            <h3 class="font-semibold">Elternkonto und Kinderprofil anlegen</h3>
+            <p class="text-sm text-on-surface-variant">Meldet euch im <a class="text-primary-container font-semibold" href="https://buddy-base.de/dashboard/">Eltern-Portal</a> an. Legt dort ein Kinderprofil an (Anzeigename, Avatar, PIN) und stellt Spielzeit sowie Regeln ein. Notiert die PIN – euer Kind braucht sie später zum Anmelden.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-outline-variant/50 p-6 print-plain">
+        <div class="flex items-start gap-3">
+          <span class="w-8 h-8 shrink-0 rounded-full bg-primary-container text-white font-bold flex items-center justify-center">2</span>
+          <div class="space-y-1">
+            <h3 class="font-semibold">Kopplungscode erzeugen</h3>
+            <p class="text-sm text-on-surface-variant">Öffnet im Dashboard beim Kinderprofil den Punkt <strong>Geräte</strong> und erzeugt einen Kopplungscode. Der Code ist 15 Minuten gültig. Falls er abläuft: einfach einen neuen erzeugen.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-outline-variant/50 p-6 print-plain">
+        <div class="flex items-start gap-3">
+          <span class="w-8 h-8 shrink-0 rounded-full bg-primary-container text-white font-bold flex items-center justify-center">3</span>
+          <div class="space-y-1">
+            <h3 class="font-semibold">Installer herunterladen und starten</h3>
+            <p class="text-sm text-on-surface-variant">Ladet den Client auf <a class="text-primary-container font-semibold" href="https://buddy-base.de/download">buddy-base.de/download</a> herunter und öffnet die Datei per Doppelklick. Die Installation dauert wenige Sekunden und richtet BuddyBase für den aktuellen Windows-Benutzer ein.</p>
+            <div class="mt-2 text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-3">
+              <strong>SmartScreen-Hinweis:</strong> Zeigt Windows „Windows hat den Start dieser App verhindert“, klickt auf <em>Weitere Informationen</em> und dann auf <em>Trotzdem ausführen</em>.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-outline-variant/50 p-6 print-plain">
+        <div class="flex items-start gap-3">
+          <span class="w-8 h-8 shrink-0 rounded-full bg-primary-container text-white font-bold flex items-center justify-center">4</span>
+          <div class="space-y-1">
+            <h3 class="font-semibold">Client mit dem Elternkonto koppeln</h3>
+            <p class="text-sm text-on-surface-variant">Startet BuddyBase. Im Einrichtungs-Assistenten wählt ihr <strong>„Ich habe einen Kopplungscode“</strong>, gebt den 6-stelligen Code ein und bestätigt. Danach legt ihr den Kinder-Avatar fest und vergebt – falls noch nicht geschehen – die PIN.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-outline-variant/50 p-6 print-plain">
+        <div class="flex items-start gap-3">
+          <span class="w-8 h-8 shrink-0 rounded-full bg-primary-container text-white font-bold flex items-center justify-center">5</span>
+          <div class="space-y-1">
+            <h3 class="font-semibold">Mikrofon und Push-to-Talk prüfen</h3>
+            <p class="text-sm text-on-surface-variant">Im letzten Schritt wählt ihr das Mikrofon und die Push-to-Talk-Taste (Standard: <span class="font-mono text-xs bg-surface-container-low px-1 rounded">STRG RECHTS</span>). Ein kurzer Testton zeigt, ob alles funktioniert. Fertig – der erste Chat kann starten.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mehrbenutzer -->
+    <section class="bg-white rounded-2xl border border-outline-variant/50 p-6 print-plain mb-6">
+      <h2 class="text-xl font-semibold mb-3">Mehrbenutzer-PCs und mehrere Kinder</h2>
+      <div class="space-y-3 text-sm text-on-surface-variant">
+        <p>Ein PC kann von mehreren Kindern genutzt werden. Jedes Kind meldet sich mit seinem eigenen Profil und seiner eigenen PIN an. Über <strong>Abmelden</strong> in der Seitenleiste wechselt ihr das Profil, ohne den Client neu zu installieren.</p>
+        <p>Jedes Windows-Benutzerkonto hat eigene Einstellungen (Mikrofon, Push-to-Talk). Die BuddyBase-Installation selbst genügt einmal pro PC.</p>
+        <p>Möchtet ihr den Client auf einem Schul- oder Familien-PC zentral verwalten, nutzt die <strong>MSI-Variante</strong> aus dem Download-Bereich, sobald sie verfügbar ist.</p>
+      </div>
+    </section>
+
+    <!-- Probleme -->
+    <section class="bg-white rounded-2xl border border-outline-variant/50 p-6 print-plain mb-6">
+      <h2 class="text-xl font-semibold mb-3">Wenn etwas nicht klappt</h2>
+      <div class="space-y-3 text-sm">
+        <details class="border border-outline-variant/40 rounded-xl p-3">
+          <summary class="font-bold cursor-pointer">Der Kopplungscode wird abgelehnt</summary>
+          <p class="text-on-surface-variant mt-2">Codes sind nur 15 Minuten gültig und lassen sich einmal verwenden. Erzeugt im Dashboard einen neuen Code und prüft, ob das richtige Kinderprofil ausgewählt ist.</p>
+        </details>
+        <details class="border border-outline-variant/40 rounded-xl p-3">
+          <summary class="font-bold cursor-pointer">Kein Ton oder niemand hört mich</summary>
+          <p class="text-on-surface-variant mt-2">Prüft in Windows unter <em>Einstellungen → Datenschutz → Mikrofon</em>, ob Desktop-Apps Zugriff haben. Wählt im Client unter Einstellungen das richtige Ein- und Ausgabegerät.</p>
+        </details>
+        <details class="border border-outline-variant/40 rounded-xl p-3">
+          <summary class="font-bold cursor-pointer">Der Client startet im Pause-Modus</summary>
+          <p class="text-on-surface-variant mt-2">Das bedeutet, dass die eingestellte Spielzeit aufgebraucht oder eine Familien-Pause aktiv ist. Eltern können im Dashboard Bonuszeit geben oder die Pause beenden. Danach im Client auf <em>Neu prüfen</em> klicken.</p>
+        </details>
+        <details class="border border-outline-variant/40 rounded-xl p-3">
+          <summary class="font-bold cursor-pointer">Der Installer lässt sich nicht ausführen</summary>
+          <p class="text-on-surface-variant mt-2">Prüft, ob die heruntergeladene Datei vollständig ist (Größe und SHA-256 auf der Download-Seite). Startet den Installer erneut und wählt bei SmartScreen „Weitere Informationen“ → „Trotzdem ausführen“.</p>
+        </details>
+      </div>
+    </section>
+
+    <div class="bg-primary-container/[0.07] border border-primary-container/25 rounded-2xl p-6 print-plain">
+      <h2 class="text-lg font-semibold mb-1">Noch Fragen?</h2>
+      <p class="text-sm text-on-surface-variant">Schreib uns an <a class="text-primary-container font-semibold" href="mailto:info@buddy-base.de">info@buddy-base.de</a> – wir helfen bei der Einrichtung. Weitere Antworten findest du in den <a class="text-primary-container font-semibold" href="/download#faq">häufigen Fragen</a>.</p>
+    </div>
+
+    <p class="text-xs text-on-surface-variant mt-6">Stand: Dezember 2026 · BuddyBase · Serverstandort Deutschland</p>
+  </main>
+</body>
+</html>

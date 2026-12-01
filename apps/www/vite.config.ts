@@ -11,6 +11,7 @@ export default defineConfig({
         kids: 'kids.html',
         eltern: 'eltern.html',
         download: 'download.html',
+        anleitung: 'anleitung.html',
       },
     },
   },
