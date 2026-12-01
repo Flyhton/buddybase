@@ -160,12 +160,17 @@ export function App() {
           count?: number;
           remainingSeconds?: number;
           status?: UsageStatus;
+          accountId?: string;
+          online?: boolean;
         };
         if (payload.type === 'message:new' && payload.roomId === activeRoom && payload.message) {
           setMessages((current) => current.some((item) => item.id === payload.message!.id) ? current : [...current, payload.message!]);
         }
         if (payload.type === 'voice:waiting' && payload.roomId === activeRoom) {
           setVoiceWaiting(payload.count ?? 0);
+        }
+        if (payload.type === 'presence:update' && payload.accountId) {
+          setFriendships((current) => current.map((f) => f.peer.id === payload.accountId ? { ...f, peerOnline: payload.online ?? false } : f));
         }
         if (payload.type === 'usage:warning') {
           setUsageRemaining(payload.remainingSeconds ?? null);
@@ -559,17 +564,37 @@ export function App() {
 
         <h3>Freundesliste</h3>
         {friendships.length === 0 && <p className="muted" style={{ padding: '0 12px' }}>Noch keine Freunde. Füge einen Benutzernamen hinzu.</p>}
-        {friendships.map((friendship) => (
+        {[...friendships].filter((f) => f.status !== 'rejected').sort((a, b) => {
+          const score = (f: typeof a) => f.status === 'approved' ? (f.peerOnline ? 0 : 1) : f.status === 'pending_child' ? 2 : 3;
+          return score(a) - score(b) || a.peer.displayName.localeCompare(b.peer.displayName);
+        }).map((friendship) => (
           <div className="friend" key={friendship.id}>
-            <span className="dot">{friendship.peer.avatar || '🦊'}</span>
+            <span className="dot" style={{ position: 'relative' }}>
+              {friendship.peer.avatar || '🦊'}
+              <span title={friendship.peerOnline ? 'Online' : 'Offline'} style={{ position: 'absolute', right: -2, bottom: -2, width: 10, height: 10, borderRadius: '50%', background: friendship.peerOnline ? '#43b581' : '#747f8d', border: '2px solid var(--bg, #1e1f22)' }} />
+            </span>
             <span>{friendship.peer.displayName}</span>
-            <small>{friendship.status}</small>
+            <small>{friendship.status === 'approved' ? (friendship.peerOnline ? 'online' : 'offline') : friendship.status}</small>
             {friendship.status === 'pending_child' && friendship.requesterId !== account.id && (
               <button onClick={() => void run(() => post(`/friends/${friendship.id}/child-approve`))}>✓</button>
             )}
             {friendship.status === 'approved' && friendship.roomId && (
               <button onClick={() => void openRoom(friendship.roomId!)}>Chat</button>
             )}
+            <button title="Freund entfernen" onClick={() => {
+              if (!window.confirm(`${friendship.peer.displayName} wirklich entfernen?`)) return;
+              void run(async () => {
+                await api(`/friends/${friendship.id}`, { method: 'DELETE' });
+                if (activeRoom === friendship.roomId) { setActiveRoom(null); setMessages([]); }
+              });
+            }}>✕</button>
+            <button title="Blockieren" onClick={() => {
+              if (!window.confirm(`${friendship.peer.displayName} blockieren? Der Nutzer kann dir dann keine Anfrage mehr senden.`)) return;
+              void run(async () => {
+                await post(`/friends/${friendship.id}/block`);
+                if (activeRoom === friendship.roomId) { setActiveRoom(null); setMessages([]); }
+              });
+            }}>⛔</button>
           </div>
         ))}
         <form onSubmit={(event: FormEvent) => {

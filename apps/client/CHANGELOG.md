@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.1.10 - 2026-12-01
+
+### Hinzugefügt
+- Freundesliste: Online-Status, Live-Updates, Sortierung (online zuerst).
+- Freunde entfernen und blockieren.
+
 ## 0.1.9 - 2026-12-01
 
 ### Behoben

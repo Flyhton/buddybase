@@ -105,6 +105,7 @@ export interface FriendshipView {
   id: string;
   requesterId: string;
   peer: PublicAccount;
+  peerOnline: boolean;
   status: FriendshipStatus;
   childApproved: boolean;
   parentApproved: boolean;
