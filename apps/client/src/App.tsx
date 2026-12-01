@@ -9,6 +9,7 @@ import { getVersion } from '@tauri-apps/api/app';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getPttShortcut, setPttShortcut } from './hotkey';
 import { AvatarSelect } from './AvatarSelect';
+import { SetupShell, StepModeSelect, StepCodePairing, StepProfilePin, StepHardwarePtt, playSuccessChime, prettyShortcut, type SetupStep } from './SetupFlow';
 const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default: module.VoicePanel })));
 
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉', '🔥', '😎', '🙏', '👏', '😢', '😡', '💯'];
@@ -129,6 +130,15 @@ export function App() {
   const [deviceApproval, setDeviceApproval] = useState<{ approvalId: string; expiresAt: number; childId: string } | null>(null);
   const [deviceCode, setDeviceCode] = useState('');
   const [pairingCode, setPairingCode] = useState('');
+  const [setupActive, setSetupActive] = useState(false);
+  const [setupStep, setSetupStep] = useState<SetupStep>(1);
+  type SetupChild = { id: string; displayName: string; username: string; grade: number; avatar: string; online: boolean };
+  const [setupFamily, setSetupFamily] = useState<SetupChild[]>([]);
+  const [setupSelectedChild, setSetupSelectedChild] = useState<SetupChild | null>(null);
+  const [setupPin, setSetupPin] = useState('');
+  const [setupExpiry, setSetupExpiry] = useState<number | null>(null);
+  const [setupAutoStart, setSetupAutoStart] = useState(false);
+  const [setupPairingCode, setSetupPairingCode] = useState('');
   const [incomingCall, setIncomingCall] = useState<{ callId: string; roomId: string; roomName: string; from: { displayName: string; avatar: string }; kind: 'dm' | 'room' } | null>(null);
   const [outgoingCall, setOutgoingCall] = useState<{ callId: string; roomId: string } | null>(null);
   const [activeCallRoomId, setActiveCallRoomId] = useState<string | null>(null);
@@ -446,6 +456,108 @@ export function App() {
     setDraft((current) => current + emoji);
     setEmojiOpen(false);
   };
+
+  // --- Setup-Flow (4 Schritte) vor dem Login ---
+  if (!account && setupActive) {
+    const serverHost = (() => { try { return new URL(serverUrl).host; } catch { return serverUrl; } })();
+    const finishSetup = async () => {
+      playSuccessChime();
+      try {
+        if (setupSelectedChild?.avatar) await patch('/me/avatar', { avatar: setupSelectedChild.avatar });
+      } catch { /* Avatar optional */ }
+      if (setupAutoStart) void setAutostart(true).then((ok) => setAutostartState(ok));
+      setSetupActive(false);
+      setSetupStep(1);
+      await load();
+    };
+    return (
+      <SetupShell
+        step={setupStep}
+        onStep={(next) => setSetupStep(next)}
+        serverHost={serverHost}
+        latency={latency}
+        pttLabel={prettyShortcut(getPttShortcut())}
+        onBackToLogin={() => { setSetupActive(false); setSetupStep(1); }}
+      >
+        {setupStep === 1 && (
+          <StepModeSelect
+            serverHost={serverHost}
+            onMode={(mode) => {
+              if (mode === 'adult') { setLogin({ ...login, kind: 'adult' }); setSetupActive(false); }
+              else setSetupStep(2);
+            }}
+          />
+        )}
+        {setupStep === 2 && (
+          <StepCodePairing
+            serverHost={serverHost}
+            latency={latency}
+            expiry={setupExpiry}
+            onBack={() => setSetupStep(1)}
+            onCode={(code) => {
+              void (async () => {
+                try {
+                  const result = await post<{ children: typeof setupFamily; expiresAt: number }>('/auth/pairing-children', { code });
+                  setSetupFamily(result.children);
+                  setSetupSelectedChild(result.children[0] ?? null);
+                  setSetupExpiry(result.expiresAt);
+                  setSetupPairingCode(code);
+                  setSetupStep(3);
+                  setError('');
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : 'Code ungültig oder abgelaufen.');
+                }
+              })();
+            }}
+          />
+        )}
+        {setupStep === 3 && (
+          <StepProfilePin
+            children={setupFamily}
+            familyName="deiner Familie"
+            pin={setupPin}
+            onPin={setSetupPin}
+            onAvatar={(avatar) => { if (setupSelectedChild) setSetupSelectedChild({ ...setupSelectedChild, avatar }); }}
+            onChildSelect={(childId) => setSetupSelectedChild(setupFamily.find((child) => child.id === childId) ?? null)}
+            onBack={() => setSetupStep(2)}
+            onSubmit={() => {
+              void (async () => {
+                try {
+                  const result = await post<{ account: PublicAccount }>('/auth/login', {
+                    kind: 'child',
+                    username: setupSelectedChild?.username ?? '',
+                    pin: setupPin,
+                    deviceId: getOrCreateDeviceId(),
+                    deviceLabel: deviceLabel(),
+                    pairingCode: setupPairingCode,
+                  });
+                  setAccount(result.account);
+                  setUsageBlocked(null);
+                  setSetupStep(4);
+                  setError('');
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : 'Anmeldung fehlgeschlagen.');
+                }
+              })();
+            }}
+          />
+        )}
+        {setupStep === 4 && (
+          <StepHardwarePtt
+            childName={setupSelectedChild?.displayName ?? 'Buddy'}
+            pttLabel={prettyShortcut(getPttShortcut())}
+            latency={latency}
+            onPttChange={(_label, shortcut) => setPttShortcutState(shortcut)}
+            onBack={() => setSetupStep(3)}
+            onFinish={() => void finishSetup()}
+            autoStart={setupAutoStart}
+            onAutoStart={(value) => { setSetupAutoStart(value); if (value) void setAutostart(true).then((ok) => setAutostartState(ok)); }}
+            autostartSupported={isTauriWindow}
+          />
+        )}
+      </SetupShell>
+    );
+  }
 
   if (!account) {
     if (deviceApproval) {
