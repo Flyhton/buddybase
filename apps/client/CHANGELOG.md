@@ -1,10 +1,16 @@
-ï»¿# Changelog
+# Changelog
 
-Alle wichtigen Ã„nderungen an BuddyBase Client werden hier dokumentiert.
+Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
+
+## 0.1.13 - 2026-12-01
+
+### Hinzugefügt
+- Chat-Nachrichten zeigen Uhrzeit (Tooltip mit Datum/Zeit).
+- Zitieren/Antworten auf Nachrichten mit Reply-Vorschau.
 
 ## 0.1.12 - 2026-12-01
 
-### HinzugefÃ¼gt
+### Hinzugefügt
 - Voice-Anrufe: 1:1-Anruf aus der Freundesliste und Raum-Anruf mit Klingeln, Annehmen/Ablehnen/Abbrechen.
 - Eingehende/ausgehende Anruf-Overlays im Client; bei Annahme automatischer Voice-Beitritt.
 - Serverseitige Call-Signaling-Endpunkte und WebSocket-Events (`call:incoming/accepted/declined/ended`).
@@ -16,7 +22,7 @@ Alle wichtigen Ã„nderungen an BuddyBase Client werden hier dokumentiert.
 
 ## 0.1.10 - 2026-12-01
 
-### HinzugefÃ¼gt
+### Hinzugefügt
 - Freundesliste: Online-Status, Live-Updates, Sortierung (online zuerst).
 - Freunde entfernen und blockieren.
 
@@ -27,8 +33,8 @@ Alle wichtigen Ã„nderungen an BuddyBase Client werden hier dokumentiert.
 
 ## 0.1.8 - 2026-12-01
 
-### HinzugefÃ¼gt
-- GerÃ¤te-BestÃ¤tigung beim Kinder-Login: neues GerÃ¤t benÃ¶tigt E-Mail-Code der Eltern.
+### Hinzugefügt
+- Geräte-Bestätigung beim Kinder-Login: neues Gerät benötigt E-Mail-Code der Eltern.
 
 ### Behoben
 - Signierter Windows-Release mit Updater-Artefakten (`latest.json`, `.nsis.zip.sig`).
@@ -37,58 +43,58 @@ Alle wichtigen Ã„nderungen an BuddyBase Client werden hier dokumentiert.
 
 ### Behoben
 - Tauri Updater-Artefakte aktiviert (`bundle.createUpdaterArtifacts: true`), damit `.nsis.zip/.sig` und `latest.json` erzeugt werden.
-- Release-Workflow erkennt `.nsis.zip.sig` und trÃ¤gt das Updater-Artefakt korrekt in `latest.json` ein.
+- Release-Workflow erkennt `.nsis.zip.sig` und trägt das Updater-Artefakt korrekt in `latest.json` ein.
 
 ## 0.1.6 - 2026-12-01
 
-### GeÃ¤ndert
-- Release-Workflow prÃ¼ft Signing-Secrets als `set/empty` (ohne Werte) fÃ¼r Debugging.
+### Geändert
+- Release-Workflow prüft Signing-Secrets als `set/empty` (ohne Werte) für Debugging.
 
 ## 0.1.5 - 2026-11-30
 
-### HinzugefÃ¼gt
+### Hinzugefügt
 - Versionsanzeige im Client (Einstellungen).
 
 ### Behoben
-- Signiertes Release mit `latest.json`/`.sig` fÃ¼r funktionierende In-App-Updates neu ausgerollt.
+- Signiertes Release mit `latest.json`/`.sig` für funktionierende In-App-Updates neu ausgerollt.
 
 ## 0.1.4 - 2026-11-30
 
 ### Behoben
-- Raum-Beitritt sendet nicht mehr Ã¼ber noch nicht verbundenen WebSocket (`CONNECTING`-Fehler).
+- Raum-Beitritt sendet nicht mehr über noch nicht verbundenen WebSocket (`CONNECTING`-Fehler).
 - Kind sieht verbleibende Zeit und Tageslimit im Client.
 
 ## 0.1.3 - 2026-11-30
 
 ### Behoben
-- Signiertes Release/`latest.json` fÃ¼r funktionierende In-App-Updates neu ausgerollt.
+- Signiertes Release/`latest.json` für funktionierende In-App-Updates neu ausgerollt.
 
 ## 0.1.2 - 2026-11-30
 
-### GeÃ¤ndert
-- Client-Login getrennt: Kinder sehen Freundesliste, RÃ¤ume und Direktnachrichten; Eltern sehen Kinderverwaltung, Freigaben, Dashboard-Link und Server-Einstellungen.
+### Geändert
+- Client-Login getrennt: Kinder sehen Freundesliste, Räume und Direktnachrichten; Eltern sehen Kinderverwaltung, Freigaben, Dashboard-Link und Server-Einstellungen.
 - Kind-Einstellungen reduziert auf Avatar, Audio (Mikrofon/Lautsprecher mit Pegel) und Autostart.
 - Eltern-Einstellungen ohne Avatar-Auswahl.
 
 ## 0.1.1 - 2026-11-30
 
-### HinzugefÃ¼gt
-- Audio-Einstellungen: Reiter fÃ¼r Mikrofon/Lautsprecher-Auswahl mit Live-Pegel und Ton-Test.
-- Darstellung: Kids-Mode Toggle fÃ¼r kinderfreundliche Ansicht.
-- Eltern-Dashboard-Link im Client Ã¶ffnet jetzt sicher Ã¼ber Tauri Opener.
+### Hinzugefügt
+- Audio-Einstellungen: Reiter für Mikrofon/Lautsprecher-Auswahl mit Live-Pegel und Ton-Test.
+- Darstellung: Kids-Mode Toggle für kinderfreundliche Ansicht.
+- Eltern-Dashboard-Link im Client öffnet jetzt sicher über Tauri Opener.
 - Avatar-Auswahl im Kids-Client (Ersteinrichtung) und Avatar-Verwaltung.
 - Eltern-Setup-Walkthrough im Web-Dashboard.
 
 ### Behoben
 - Windows-Release startet ohne sichtbares Konsolenfenster.
-- Session-Cookie fÃ¼r Tauri/Cross-Origin Login (`SameSite=None; Secure`).
+- Session-Cookie für Tauri/Cross-Origin Login (`SameSite=None; Secure`).
 - Usage-Tracking: stale Live-Sessions/Delta-Cap verhindert falsche Zeitlimit-Sperren.
-- Nach Zeitlimit bleibt der Client nicht mehr im Blocked-State hÃ¤ngen; Erwachsenen-Login mÃ¶glich.
+- Nach Zeitlimit bleibt der Client nicht mehr im Blocked-State hängen; Erwachsenen-Login möglich.
 - Stille Ladefehler werden im Client als Verbindungsmeldung angezeigt.
 
 ### Sicherheit
-- HTTPS/Reverse-Proxy-HÃ¤rtung auf VPS vorbereitet (TLS, lokale Bindings, UFW, WSS fÃ¼r LiveKit-Signaling).
+- HTTPS/Reverse-Proxy-Härtung auf VPS vorbereitet (TLS, lokale Bindings, UFW, WSS für LiveKit-Signaling).
 
 ## 0.1.0 - 2026-11-30
 
-- Erstes Ã¶ffentliches Windows-Release (NSIS).
+- Erstes öffentliches Windows-Release (NSIS).

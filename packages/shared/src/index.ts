@@ -56,6 +56,7 @@ export const createRoomSchema = z.object({
 
 export const sendMessageSchema = z.object({
   body: z.string().trim().min(1).max(4000),
+  replyToId: z.string().min(1).max(80).optional(),
 });
 
 export const listMessagesQuerySchema = z.object({
@@ -122,6 +123,13 @@ export interface RoomView {
   memberCount: number;
 }
 
+export interface MessageReplyView {
+  id: string;
+  authorId: string;
+  body: string;
+  createdAt: number;
+}
+
 export interface MessageView {
   id: string;
   roomId: string;
@@ -130,6 +138,8 @@ export interface MessageView {
   createdAt: number;
   editedAt: number | null;
   deletedAt: number | null;
+  replyToId: string | null;
+  replyTo: MessageReplyView | null;
 }
 
 export interface UsageStatus {

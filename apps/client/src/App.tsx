@@ -63,6 +63,7 @@ export function App() {
   const [activeRoom, setActiveRoom] = useState<string | null>(null);
   const [messages, setMessages] = useState<MessageView[]>([]);
   const [draft, setDraft] = useState('');
+  const [replyTo, setReplyTo] = useState<MessageView | null>(null);
   const [friendName, setFriendName] = useState('');
   const [error, setError] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -271,6 +272,7 @@ export function App() {
 
   const openRoom = async (roomId: string) => {
     setSettingsOpen(false);
+    setReplyTo(null);
     setActiveRoom(roomId);
     try {
       const result = await api<{ messages: MessageView[] }>(`/rooms/${roomId}/messages?limit=80`);
@@ -765,19 +767,40 @@ export function App() {
               </Suspense>
             )}
             <div className="messages">
-              {messages.map((message) => (
-                <div className="message" key={message.id}>
-                  <strong>{message.authorId === account.id ? 'Du' : message.authorId.slice(-6)}</strong>
-                  <span>{message.body}</span>
-                </div>
-              ))}
+              {messages.map((message) => {
+                const ts = new Date(message.createdAt);
+                const time = ts.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+                const date = ts.toLocaleDateString('de-DE');
+                return (
+                  <div className="message" key={message.id}>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
+                      <strong>{message.authorId === account.id ? 'Du' : message.authorId.slice(-6)}</strong>
+                      <small className="muted" title={`${date} ${time}`}>{time}</small>
+                      <button type="button" className="ghost" style={{ marginLeft: 'auto', padding: '0 6px' }} onClick={() => setReplyTo(message)}>↩</button>
+                    </div>
+                    {message.replyTo && (
+                      <div className="muted" style={{ fontSize: 12, borderLeft: '2px solid var(--border, #555)', paddingLeft: 8, margin: '2px 0' }}>
+                        <strong>{message.replyTo.authorId === account.id ? 'Du' : message.replyTo.authorId.slice(-6)}</strong>: {message.replyTo.body.slice(0, 80)}
+                      </div>
+                    )}
+                    <span>{message.body}</span>
+                  </div>
+                );
+              })}
             </div>
+            {replyTo && (
+              <div className="muted" style={{ padding: '4px 12px', fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
+                <span>Antwort an <strong>{replyTo.authorId === account.id ? 'Du' : replyTo.authorId.slice(-6)}</strong>: {replyTo.body.slice(0, 60)}</span>
+                <button type="button" className="ghost" onClick={() => setReplyTo(null)}>✕</button>
+              </div>
+            )}
             <form className="composer" onSubmit={(event: FormEvent) => {
               event.preventDefault();
               void run(async () => {
-                const result = await post<{ message: MessageView }>(`/rooms/${activeRoom}/messages`, { body: draft });
+                const result = await post<{ message: MessageView }>(`/rooms/${activeRoom}/messages`, { body: draft, replyToId: replyTo?.id });
                 setMessages((current) => current.some((item) => item.id === result.message.id) ? current : [...current, result.message]);
                 setDraft('');
+                setReplyTo(null);
               });
             }}>
               <button type="button" className="emoji-toggle" onClick={() => setEmojiOpen(!emojiOpen)}>😀</button>
