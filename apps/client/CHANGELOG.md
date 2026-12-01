@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.15 - 2026-12-01
+
+- Client: Stitch-Desktop-Shell sichtbar ?bernommen ? Topbar mit Brand, Version/Server-Anzeige und ?Kids Safe Mode?-Badge (im Elternmodus dezente Variante).
+- Client: Freundesliste mit Status-Punkten, Zeitlimit-Fortschrittsbalken in der Sidebar, modernisierte Chat-Bubbles (Avatar, Uhrzeit, Zitat-Antworten), neues Leerzustand-Panel.
+- Client: Dunkles Stitch-Theme (?Kids Safe Base?) als Grundlage f?r alle Oberfl?chen.
+
 ## 0.1.14 - 2026-12-01
 
 - Website: Stitch-Designlinie auf Start, Kids, Eltern und Download/Konto ?bertragen (responsive, echte BuddyBase-Links/CTAs).

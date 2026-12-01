@@ -538,6 +538,16 @@ export function App() {
           </div>
         </aside>
         <main className="main">
+          <div className="app-topbar adult">
+            <div className="app-topbar-left">
+              <span className="app-topbar-title">BuddyBase</span>
+              <span className="app-topbar-meta">{appVersion ? `v${appVersion}` : ''} {appVersion && '·'} Server: {new URL(serverUrl).host}</span>
+            </div>
+            <div className="app-topbar-right">
+              <span className="pill pill-neutral">Elternbereich</span>
+              <button className="nav-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>☰</button>
+            </div>
+          </div>
           {settingsOpen ? (
             <section className="settings">
               <h2>Einstellungen</h2>
@@ -611,12 +621,16 @@ export function App() {
   return (
     <div className={`app ${sidebarOpen ? 'nav-open' : ''}`}>
       <aside className="sidebar">
-        <div className="brand">BuddyBase</div>
+        <div className="brand">
+          <span className="brand-logo">🧭</span>
+          <span>BuddyBase</span>
+        </div>
         <button onClick={() => setSettingsOpen(!settingsOpen)}>⚙ Einstellungen</button>
         {usageInfo && (
-          <div className="usage-badge" style={{ margin: '8px 12px', padding: '8px 10px', borderRadius: 10, background: 'rgba(255,255,255,.06)', fontSize: 13 }}>
-            <div><strong>Zeit heute:</strong> {Math.max(0, Math.ceil((usageInfo.limitSeconds - usageInfo.usedSeconds) / 60))} Min übrig</div>
-            <div className="muted">von {Math.round(usageInfo.limitSeconds / 60)} Min</div>
+          <div className="usage-badge">
+            <div className="usage-head"><strong>Zeit heute</strong><span className="muted">{Math.round(usageInfo.limitSeconds / 60)} Min</span></div>
+            <div className="progress"><div style={{ width: `${Math.min(100, Math.round((usageInfo.usedSeconds / Math.max(1, usageInfo.limitSeconds)) * 100))}%` }} /></div>
+            <div className="muted">{Math.max(0, Math.ceil((usageInfo.limitSeconds - usageInfo.usedSeconds) / 60))} Min übrig</div>
           </div>
         )}
 
@@ -637,9 +651,9 @@ export function App() {
           <div className="friend" key={friendship.id}>
             <span className="dot" style={{ position: 'relative' }}>
               {friendship.peer.avatar || '🦊'}
-              <span title={friendship.peerOnline ? 'Online' : 'Offline'} style={{ position: 'absolute', right: -2, bottom: -2, width: 10, height: 10, borderRadius: '50%', background: friendship.peerOnline ? '#43b581' : '#747f8d', border: '2px solid var(--bg, #1e1f22)' }} />
+              <span title={friendship.peerOnline ? 'Online' : 'Offline'} className={`status-dot ${friendship.peerOnline ? 'online' : ''}`} />
             </span>
-            <span>{friendship.peer.displayName}</span>
+            <span className="friend-name">{friendship.peer.displayName}</span>
             <small>{friendship.status === 'approved' ? (friendship.peerOnline ? 'online' : 'offline') : friendship.status}</small>
             {friendship.status === 'pending_child' && friendship.requesterId !== account.id && (
               <button onClick={() => void run(() => post(`/friends/${friendship.id}/child-approve`))}>✓</button>
@@ -681,7 +695,18 @@ export function App() {
       </aside>
 
       <main className="main">
-        <button className="nav-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>☰</button>
+        <div className="app-topbar">
+          <div className="app-topbar-left">
+            <span className="brand-chip">🧭</span>
+            <span className="app-topbar-title">BuddyBase Desktop</span>
+            <span className="app-topbar-meta">{appVersion ? `v${appVersion}` : ''} {appVersion && '·'} Server: {new URL(serverUrl).host}</span>
+          </div>
+          <div className="app-topbar-right">
+            <span className="pill pill-teal">✔ Kids Safe Mode</span>
+            <span className="user-chip">{account.avatar || '🦊'} {account.displayName}</span>
+            <button className="nav-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>☰</button>
+          </div>
+        </div>
         {usageRemaining !== null && usageRemaining > 0 && (
           <div className="alert warning">Noch {Math.ceil(usageRemaining / 60)} Minuten verfügbar.</div>
         )}
@@ -772,18 +797,20 @@ export function App() {
                 const time = ts.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
                 const date = ts.toLocaleDateString('de-DE');
                 return (
-                  <div className="message" key={message.id}>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
+                  <div className={`message ${message.authorId === account.id ? 'own' : ''}`} key={message.id}>
+                    <div className="msg-head">
+                      <span className="msg-avatar">{message.authorId === account.id ? (account.avatar || '🦊') : '🦊'}</span>
                       <strong>{message.authorId === account.id ? 'Du' : message.authorId.slice(-6)}</strong>
-                      <small className="muted" title={`${date} ${time}`}>{time}</small>
-                      <button type="button" className="ghost" style={{ marginLeft: 'auto', padding: '0 6px' }} onClick={() => setReplyTo(message)}>↩</button>
+                      <small className="msg-time" title={`${date} ${time}`}>{time}</small>
+                      <button type="button" className="ghost msg-reply-btn" onClick={() => setReplyTo(message)}>↩</button>
                     </div>
                     {message.replyTo && (
-                      <div className="muted" style={{ fontSize: 12, borderLeft: '2px solid var(--border, #555)', paddingLeft: 8, margin: '2px 0' }}>
-                        <strong>{message.replyTo.authorId === account.id ? 'Du' : message.replyTo.authorId.slice(-6)}</strong>: {message.replyTo.body.slice(0, 80)}
+                      <div className="reply-quote">
+                        <strong>{message.replyTo.authorId === account.id ? 'Du' : message.replyTo.authorId.slice(-6)}</strong>
+                        <span>{message.replyTo.body.slice(0, 80)}</span>
                       </div>
                     )}
-                    <span>{message.body}</span>
+                    <span className="msg-body">{message.body}</span>
                   </div>
                 );
               })}
@@ -816,7 +843,11 @@ export function App() {
             )}
           </>
         ) : (
-          <div className="empty">Wähle einen Freund oder Raum aus deiner Freundesliste.</div>
+          <div className="empty-state">
+            <div className="empty-emoji">🧭</div>
+            <h3>Deine Base wartet auf dich</h3>
+            <p className="muted">Wähle links einen Freund oder Raum, um Chat oder Voice zu starten.</p>
+          </div>
         )}
         {incomingCall && (
           <div className="alert floating" style={{ bottom: 80, display: 'grid', gap: 8 }}>
