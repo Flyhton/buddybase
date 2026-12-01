@@ -563,7 +563,7 @@ export function App() {
   if (!account) {
     if (deviceApproval) {
       return (
-        <div className="login-page">
+        <div className="login-page"><div className="drag-strip" data-tauri-drag-region />
           <form className="login-card" onSubmit={(event: FormEvent) => {
             event.preventDefault();
             void run(async () => {
@@ -618,7 +618,7 @@ export function App() {
       );
     }
     return (
-      <div className="login-page">
+      <div className="login-page"><div className="drag-strip" data-tauri-drag-region />
         <form className="login-card" onSubmit={(event: FormEvent) => {
           event.preventDefault();
           void run(async () => {
@@ -698,7 +698,7 @@ export function App() {
   if (usageBlocked) {
     const isPaused = usageBlocked.reason === 'paused';
     return (
-      <div className="blocked-screen">
+      <div className="blocked-screen"><div className="drag-strip" data-tauri-drag-region />
         <div className="login-card">
           <div className="blocked-emoji">{isPaused ? '⏸' : usageBlocked.reason === 'window' ? '🌙' : '💤'}</div>
           <span className="blocked-kicker"><span className="msr">{isPaused ? 'pause_circle' : 'nights_stay'}</span> {isPaused ? 'Ruhemodus' : 'Fairer Timer • Bildschirmpause'}</span>
@@ -771,7 +771,7 @@ export function App() {
 
   if (needsAvatarSetup && account.accountType === 'child') {
     return (
-      <div className="login-page">
+      <div className="login-page"><div className="drag-strip" data-tauri-drag-region />
         <div className="login-card setup-card">
           <h1>Wähle deinen Avatar! 🎨</h1>
           <p className="muted">So sehen dich deine Freunde in BuddyBase.</p>

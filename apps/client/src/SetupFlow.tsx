@@ -93,6 +93,7 @@ interface SetupShellProps {
 export function SetupShell({ step, onStep, serverHost, latency, pttLabel, onBackToLogin, children }: SetupShellProps) {
   return (
     <div className="setup-shell">
+      <div className="drag-strip" data-tauri-drag-region />
       <div className="setup-body">
         <nav className="setup-sidebar">
           <div className="setup-side-head">SETUP FORTSCHRITT</div>

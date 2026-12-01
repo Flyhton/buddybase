@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.28 - 2026-12-01
+
+- **Frameless-Fix:** Der Release-Workflow baut aus 	auri.conf.template.json ? dort fehlte decorations: false. Dadurch zeigten alle Releases seit v0.1.18 die wei?e Windows-Standardleiste. Template korrigiert: jetzt erscheint die dunkle BuddyBase-Titelleiste mit Logo, Kids-Safe-Badge, Timer und eigenen Fenster-Buttons.
+- undle.icon im Template um die PNG-Set-Varianten erg?nzt.
+- Login-, Setup- und Sperrbildschirm haben eine unsichtbare 12px-Drag-Zone (Fenster bleibt dort verschiebbar).
+
 ## 0.1.27 - 2026-12-01
 
 - Fix: Release-Build brach bei pnpm install --frozen-lockfile ab, weil die Icon-Pipeline-DevDependencies (sharp, png-to-ico) nicht in der Lockfile des Release-Repos standen ? Lockfile synchronisiert.

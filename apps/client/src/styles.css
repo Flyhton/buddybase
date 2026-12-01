@@ -570,6 +570,9 @@ input:focus { outline: 2px solid rgba(79,219,200,.28); border-color: var(--kp-te
 .bb-logo-domain-dot { width: 6px; height: 6px; border-radius: 50%; background: #00b4a2; animation: pulse 2s ease-in-out infinite; }
 .bb-logo-kicker { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #00b4a2; margin-top: 2px; }
 
+/* Frameless: unsichtbare Drag-Zone für Login-/Setup-/Sperr-Screens */
+.drag-strip { position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 60; cursor: default; }
+
 @media (max-width: 900px) {
   .setup-cards.narrow { grid-template-columns: 1fr; }
   .setup-sidebar { width: 200px; }
