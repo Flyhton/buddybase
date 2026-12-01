@@ -39,6 +39,19 @@ jobs:
           TAURI_SIGNING_PUBLIC_KEY: ${{ secrets.TAURI_SIGNING_PUBLIC_KEY }}
         run: node apps/client/scripts/prepare-tauri-config.mjs
 
+      - name: Signing-Secrets prüfen (nur set/empty)
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_SIGNING_PUBLIC_KEY: ${{ secrets.TAURI_SIGNING_PUBLIC_KEY }}
+        run: |
+          $keys = @('TAURI_SIGNING_PRIVATE_KEY','TAURI_SIGNING_PRIVATE_KEY_PASSWORD','TAURI_SIGNING_PUBLIC_KEY')
+          foreach ($k in $keys) {
+            $v = [Environment]::GetEnvironmentVariable($k)
+            $state = if ([string]::IsNullOrEmpty($v)) { 'empty' } else { "set(length=$($v.Length))" }
+            Write-Output "$k=$state"
+          }
+
       - name: Windows-Installer bauen (+ signieren wenn Tauri-Secrets gesetzt)
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
