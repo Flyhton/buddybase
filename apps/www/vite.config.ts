@@ -10,6 +10,7 @@ export default defineConfig({
         impressum: 'impressum.html',
         kids: 'kids.html',
         eltern: 'eltern.html',
+        download: 'download.html',
       },
     },
   },

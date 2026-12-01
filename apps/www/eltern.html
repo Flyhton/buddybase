@@ -1,53 +1,228 @@
-<!doctype html>
-<html lang="de">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="BuddyBase Eltern-Dashboard: Freigaben, Zeitlimits und Sicherheit." />
-    <title>BuddyBase für Eltern</title>
-    <link rel="stylesheet" href="/src/styles.css" />
-  </head>
-  <body class="parents-page">
-    <a class="skip-link" href="#main">Zum Inhalt springen</a>
-    <header class="nav">
-      <a class="brand" href="/">BuddyBase</a>
-      <nav><a href="/kids">Kids</a><a href="/eltern">Eltern</a><a href="/impressum.html">Impressum</a></nav>
-    </header>
-    <main id="main">
-      <section class="hero">
-        <span class="eyebrow">Eltern kontrollieren Regeln, nicht Nachrichten</span>
-        <h1>BuddyBase für Eltern</h1>
-        <p class="lead">Ruhiges Eltern-Dashboard. Kinderprofile, Freundschaften, Zeitlimits, Räume. Kein Lesen von Kindernachrichten.</p>
-        <div class="actions"><a class="button primary" href="https://buddy-base.de/dashboard/">Eltern-Dashboard</a><a class="button secondary" href="/kids">Kinderseite</a></div>
-      </section>
+<!DOCTYPE html>
 
-      <section class="section">
-        <h2>Im Eltern-Dashboard</h2>
-        <div class="grid">
-          <article><strong>Kinderprofile</strong><span>Kind anlegen, Name, Benutzername, PIN, Zeitzone.</span></article>
-          <article><strong>Freundschaften</strong><span>Öffnen/ablehnen; Kind + beide Eltern. Kein child↔adult.</span></article>
-          <article><strong>Zeitlimits</strong><span>Minuten pro Tag, Wochenfenster, Zeitzone.</span></article>
-          <article><strong>Räume</strong><span>Text/Voice-Räume sehen/anlegen. Keine Chat-Inhalte.</span></article>
-          <article><strong>Kinder-Start</strong><span>Kind startet Client; Eltern bleiben ruhig.</span></article>
-          <article><strong>Sicherheit</strong><span>Server-authoritative; Abmelden; Parent-Dashboard.</span></article>
-        </div>
-      </section>
-
-      <section class="section alt">
-        <h2>Wichtig zur Kinderprivatheit</h2>
-        <ul>
-          <li>Eltern-Dashboard zeigt keine Chat-Inhalte.</li>
-          <li>Eltern-Regeln: keine Emojis, keine Schimpfwörter, noch mehr Sicherheitseinstellungen werden ergänzt.</li>
-          <li>Freunde nur gleiche Kontotypen; Kinder nicht mit Erwachsenen.</li>
-          <li>Server entscheidet; Client darf Regeln nicht umgehen.</li>
-        </ul>
-      </section>
-
-      <section class="section">
-        <h2>App-Bild</h2>
-        <img class="app-shot app-shot-wide" src="/images/apps-client-login.png" alt="BuddyBase Client Anmeldung" />
-      </section>
-    </main>
-    <footer><a href="/kids">Kids</a> · <a href="/impressum.html">Impressum</a> · <a href="mailto:info@buddy-base.de">info@buddy-base.de</a></footer>
-  </body>
-</html>
+<html lang="de"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Nunito:wght@400;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"tertiary-fixed":"#ffdf9b","on-tertiary-container":"#473400","on-tertiary":"#ffffff","on-secondary-fixed-variant":"#8c1712","surface":"#f7fafd","inverse-surface":"#2d3133","background":"#f7fafd","surface-tint":"#006b5f","on-tertiary-fixed":"#251a00","outline-variant":"#bbcac6","outline":"#6c7a77","on-surface":"#181c1e","on-error":"#ffffff","on-background":"#181c1e","on-primary":"#ffffff","on-error-container":"#93000a","surface-container-highest":"#e0e3e6","primary-fixed-dim":"#4fdbc8","primary-container":"#00b4a2","on-secondary-container":"#690003","error-container":"#ffdad6","inverse-primary":"#4fdbc8","on-secondary":"#ffffff","surface-container-high":"#e5e8eb","error":"#ba1a1a","surface-variant":"#e0e3e6","tertiary-fixed-dim":"#edc157","tertiary-container":"#c49b35","surface-container-low":"#f1f4f7","on-primary-fixed-variant":"#005048","on-primary-fixed":"#00201c","surface-dim":"#d7dadd","on-tertiary-fixed-variant":"#5b4300","tertiary":"#785a00","surface-container-lowest":"#ffffff","on-secondary-fixed":"#410001","surface-container":"#ebeef1","inverse-on-surface":"#eef1f4","secondary-container":"#fc6959","primary-fixed":"#70f8e4","on-primary-container":"#003f38","primary":"#006b5f","secondary":"#ae3026","surface-bright":"#f7fafd","on-surface-variant":"#3c4947","secondary-fixed":"#ffdad5","secondary-fixed-dim":"#ffb4aa"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-xs":"0.25rem","space-xl":"2.5rem","space-sm":"0.5rem","gutter":"1.5rem","space-md":"1rem","margin":"1.5rem","space-lg":"1.5rem"},"fontFamily":{"mono-md":["JetBrains Mono"],"headline-lg-mobile":["Fredoka"],"headline-md":["Fredoka"],"body-lg":["Nunito"],"label-sm":["Nunito"],"headline-sm":["Fredoka"],"label-lg":["Nunito"],"body-md":["Nunito"],"body-sm":["Nunito"],"headline-lg":["Fredoka"],"label-md":["Nunito"],"display-lg-mobile":["Fredoka"],"mono-sm":["JetBrains Mono"],"display-lg":["Fredoka"]},"fontSize":{"mono-md":["14px",{"lineHeight":"20px","fontWeight":"500"}],"headline-lg-mobile":["28px",{"lineHeight":"34px","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-md":["24px",{"lineHeight":"32px","fontWeight":"600"}],"body-lg":["18px",{"lineHeight":"28px","fontWeight":"400"}],"label-sm":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"700"}],"headline-sm":["20px",{"lineHeight":"28px","fontWeight":"500"}],"label-lg":["16px",{"lineHeight":"20px","letterSpacing":"0.01em","fontWeight":"700"}],"body-md":["16px",{"lineHeight":"24px","fontWeight":"400"}],"body-sm":["14px",{"lineHeight":"20px","fontWeight":"400"}],"headline-lg":["36px",{"lineHeight":"44px","letterSpacing":"-0.01em","fontWeight":"600"}],"label-md":["14px",{"lineHeight":"18px","letterSpacing":"0.01em","fontWeight":"700"}],"display-lg-mobile":["32px",{"lineHeight":"38px","letterSpacing":"-0.01em","fontWeight":"600"}],"mono-sm":["12px",{"lineHeight":"16px","fontWeight":"500"}],"display-lg":["48px",{"lineHeight":"56px","letterSpacing":"-0.02em","fontWeight":"600"}]}}}}</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface font-body-md text-body-md flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0"><img alt="BuddyBase Logo" class="h-8 w-auto object-contain shrink-0" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDIvDMIcMLp-IFnnLy2XeU4mSZmhn9oYMwrg5TZrlcHFPAP8RWn7bAJ0cwQ_X71ZkgGEEtUczyiqp8ReYzoF8cnnZfzntnWuynnkvqVmTpi4A-reC64RXh1TgIAwT9QDaB3YqGdI6fMOcu1tMlFNqLLO9I93Js7loMVa7n8OlpgWWD9xVvzx_s2_vchvkVcdtLymzqzmDvQboK5rLbrOulbOqM8glS0GZqgOqmRNOA"/><span class="font-headline-sm text-headline-sm text-on-surface truncate">Für Eltern</span></div><div class="hidden md:flex items-center gap-2"><a class="px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-label-md" href="/">Start</a><a class="px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-label-md" href="/kids">F?r Kids</a><a class="px-3 py-2 rounded-lg bg-primary text-on-primary font-label-md" href="https://github.com/Flyhton/buddybase/releases/latest">Download</a></div><div class="md:hidden w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="flex flex-col relative w-full px-margin pt-16 pb-24 md:pb-12 bg-surface flex-1"><div class="w-full max-w-5xl mx-auto"><div class="flex flex-col w-full gap-space-lg py-space-md">
+<!-- Intro / Trust Hero Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="px-space-sm py-space-xs rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">
+        Für Eltern &amp; Familien
+      </span>
+<span class="px-space-sm py-space-xs rounded-full bg-surface-container text-on-surface-variant font-mono-sm text-mono-sm">
+        100% Werbefrei
+      </span>
+</div>
+<div class="flex flex-col gap-space-sm">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">
+        Volle Kontrolle. Null Überwachung.
+      </h1>
+<p class="font-body-md text-body-md text-on-surface-variant">
+        Bei BuddyBase lesen Eltern keine privaten Nachrichten mit. Stattdessen steuern Sie die Sicherheit Ihres Kindes über klare, serverseitige Regeln – transparent, respektvoll und ohne technische Hürden.
+      </p>
+</div>
+<div class="relative w-full h-44 rounded-xl overflow-hidden bg-surface-container-low">
+<img class="w-full h-full object-cover" data-alt="Warm, sunlit modern living room scene showing a parent and a 10-year-old child sitting together on a light sofa, looking calmly at a tablet. Soft natural daylight, clean Scandinavian-inspired interior, calm teal and warm wood accents, trustworthy and relaxed family atmosphere, photorealistic editorial photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuClJFyNUYpKlrLd363u-11Yqn229zyISsB30rWzaZigphfCA0nbyihDIdWazE6gsWkh03z7vgFKWijLJFx7mg8_3J9e1Qe0ejmG23ruqy9RNTHqSnsvJ7P_i5_y_kFnZs_VD0zkaSCLttZcNAGbIp2kuFVL0WC0Jzuehw-dqwbKOPxu6R9u0Oeh1j2i-R7o-pmfkSGe81Q1j7DeWK0AfqGZSIRQyThKbq5Obfvq0Ek"/>
+<div class="absolute bottom-space-sm left-space-sm right-space-sm bg-surface-container-lowest/90 backdrop-blur-md rounded-lg p-space-sm flex items-center gap-space-sm shadow-sm">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface">
+          Privatsphäre für Kinder, Verlässlichkeit für Eltern.
+        </p>
+</div>
+</div>
+</section>
+<!-- Core Principle: No Message Reading -->
+<section class="bg-primary text-on-primary rounded-xl p-space-lg shadow-sm flex items-start gap-space-md">
+<div class="w-10 h-10 rounded-xl bg-on-primary/15 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px]">visibility_off</span>
+</div>
+<div class="flex flex-col gap-space-xs min-w-0">
+<h2 class="font-headline-sm text-headline-sm text-on-primary">
+        Keine Mitlese-Funktion
+      </h2>
+<p class="font-body-sm text-body-sm text-on-primary/90">
+        Eltern sehen keine Chat-Verläufe oder Sprachnachrichten. Kinder brauchen einen geschützten Raum unter Freunden – Sicherheit entsteht durch klare Rahmenbedingungen, nicht durch Kontrolle.
+      </p>
+</div>
+</section>
+<!-- Server-side Rules Section -->
+<section class="flex flex-col gap-space-md">
+<div class="flex flex-col gap-space-xs px-space-xs">
+<span class="font-label-sm text-label-sm text-primary uppercase">Serverseitige Regeln</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">
+        So steuern Sie die Base
+      </h2>
+</div>
+<!-- Rule 1: Freundschafts-Freigaben -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined">group_add</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">
+            Freundschafts-Freigaben
+          </h3>
+</div>
+<span class="px-space-sm py-space-xs rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+          3 Schritte
+        </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+        Neue Kontakte werden erst aktiv, wenn Sie zustimmen. Fremde können Ihr Kind weder suchen noch anschreiben.
+      </p>
+<!-- Visual Flow: Kind -> Eltern -> Aktiv -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex items-center justify-between gap-space-xs">
+<div class="flex flex-col items-center gap-space-xs flex-1 text-center">
+<div class="w-9 h-9 rounded-full bg-surface-container-lowest text-on-surface flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[18px]">face</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface">Kind fragt an</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]">arrow_forward</span>
+<div class="flex flex-col items-center gap-space-xs flex-1 text-center">
+<div class="w-9 h-9 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[18px]">shield_person</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface">Eltern prüfen</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]">arrow_forward</span>
+<div class="flex flex-col items-center gap-space-xs flex-1 text-center">
+<div class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary">Aktiv</span>
+</div>
+</div>
+</div>
+<!-- Rule 2: Tägliche Zeitlimits & Zeitfenster -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined">schedule</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">
+            Zeitlimits &amp; Zeitfenster
+          </h3>
+</div>
+<span class="px-space-sm py-space-xs rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-mono-sm text-mono-sm">
+          08:00 – 19:30
+        </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+        Legen Sie tägliche Nutzungsbudgets und feste Ruhezeiten fest. Ist das Limit erreicht, schließt sich die Base automatisch und fair.
+      </p>
+<!-- Interactive Demo Preview -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Tageslimit (Beispiel)</span>
+<span class="font-mono-md text-mono-md text-primary" id="limit-value">60 Min.</span>
+</div>
+<div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full transition-all duration-300" id="limit-bar" style="width: 60%;"></div>
+</div>
+<div class="flex items-center justify-between gap-space-sm pt-space-xs">
+<button class="flex-1 py-space-xs px-space-sm rounded-lg bg-surface-container-lowest text-on-surface font-label-sm text-label-sm shadow-sm active:scale-95 transition-transform" onclick="setLimit(30)" type="button">
+            30 Min.
+          </button>
+<button class="flex-1 py-space-xs px-space-sm rounded-lg bg-primary text-on-primary font-label-sm text-label-sm shadow-sm active:scale-95 transition-transform" onclick="setLimit(60)" type="button">
+            60 Min.
+          </button>
+<button class="flex-1 py-space-xs px-space-sm rounded-lg bg-surface-container-lowest text-on-surface font-label-sm text-label-sm shadow-sm active:scale-95 transition-transform" onclick="setLimit(90)" type="button">
+            90 Min.
+          </button>
+</div>
+</div>
+</div>
+<!-- Rule 3: Vertrauenswürdige Geräte -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined">devices</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">
+          Vertrauenswürdige Geräte
+        </h3>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+        Neue Tablets oder Smartphones müssen einmalig über einen 6-stelligen E-Mail-Code von Ihnen freigeschaltet werden.
+      </p>
+<div class="bg-surface-container-low rounded-xl p-space-md flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<span class="material-symbols-outlined text-primary">mail_lock</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant truncate">Freigabe-Code</span>
+</div>
+<span class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest text-on-surface font-mono-md text-mono-md tracking-widest shadow-sm">
+          482 915
+        </span>
+</div>
+</div>
+</section>
+<!-- Privacy & Open-Source Trust Section -->
+<section class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary">dns</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">
+        Datenschutz &amp; Open-Source
+      </h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+      BuddyBase wird vollständig selbst auf <span class="font-mono-md text-mono-md text-on-surface">buddy-base.de</span> gehostet. Keine US-Clouds, kein Tracking, keine Weitergabe von Kinderdaten.
+    </p>
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col gap-space-xs shadow-sm">
+<span class="material-symbols-outlined text-primary text-[22px]">code</span>
+<span class="font-label-md text-label-md text-on-surface">Open Source</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Quellcode öffentlich einsehbar</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col gap-space-xs shadow-sm">
+<span class="material-symbols-outlined text-primary text-[22px]">euro</span>
+<span class="font-label-md text-label-md text-on-surface">Server in DE</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">DSGVO-konform gehostet</span>
+</div>
+</div>
+</section>
+<!-- Prominent CTA Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-md flex flex-col gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<h2 class="font-headline-md text-headline-md text-on-surface">
+        Bereit für eine sichere Base?
+      </h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+        Sichern Sie sich jetzt Ihren Zugang oder wechseln Sie direkt in Ihr bestehendes Eltern-Dashboard.
+      </p>
+</div>
+<div class="flex flex-col gap-space-sm">
+<a class="w-full py-space-md px-space-lg rounded-xl bg-primary text-on-primary font-label-lg text-label-lg text-center shadow-sm active:scale-[0.98] transition-transform flex items-center justify-center gap-space-sm" href="https://buddy-base.de/dashboard/">
+<span class="material-symbols-outlined text-[20px]">shield_person</span>
+<span>Eltern-Konto vorab registrieren</span>
+</a>
+<a class="w-full py-space-md px-space-lg rounded-xl bg-surface-container-low text-on-surface font-label-md text-label-md text-center active:scale-[0.98] transition-transform flex items-center justify-center gap-space-sm" href="https://buddy-base.de/dashboard/">
+<span>Zum Eltern-Dashboard</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</a>
+</div>
+</section>
+</div>
+</div>
+<footer class="w-full max-w-5xl mx-auto px-margin pb-24 md:pb-8 pt-2 text-center text-on-surface-variant font-body-sm">
+  <div class="flex flex-wrap justify-center gap-4"><a class="hover:text-primary underline" href="/impressum.html">Impressum</a><a class="hover:text-primary underline" href="mailto:info@buddy-base.de">Kontakt</a><a class="hover:text-primary underline" href="https://github.com/Flyhton/buddybase">Open Source</a></div>
+</footer>
+<script>
+  function setLimit(minutes) {
+    const label = document.getElementById('limit-value');
+    const bar = document.getElementById('limit-bar');
+    if (label && bar) {
+      label.textContent = minutes + ' Min.';
+      const percent = Math.min(100, Math.round((minutes / 120) * 100));
+      bar.style.width = percent + '%';
+    }
+  }
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.04)] md:hidden" data-active-classes="text-primary"><div class="flex justify-around items-center h-20 px-space-sm"><a class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs text-on-surface-variant hover:text-on-surface transition-colors" data-path="start" href="/"><span class="material-symbols-outlined">home</span><span class="font-label-sm text-label-sm">Start</span></a><a class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs text-on-surface-variant hover:text-on-surface transition-colors" data-path="für-kids" href="#"><span class="material-symbols-outlined">sports_esports</span><span class="font-label-sm text-label-sm">Für Kids</span></a><a aria-current="page" class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs transition-colors text-primary" data-path="für-eltern" href="#"><span class="material-symbols-outlined">shield_person</span><span class="font-label-sm text-label-sm">Für Eltern</span></a><a class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs text-on-surface-variant hover:text-on-surface transition-colors" data-path="download" href="https://github.com/Flyhton/buddybase/releases/latest"><span class="material-symbols-outlined">download</span><span class="font-label-sm text-label-sm">Download</span></a></div></nav></body></html>
