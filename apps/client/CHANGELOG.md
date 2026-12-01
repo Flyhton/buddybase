@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.1.12 - 2026-12-01
+
+### Hinzugefügt
+- Voice-Anrufe: 1:1-Anruf aus der Freundesliste und Raum-Anruf mit Klingeln, Annehmen/Ablehnen/Abbrechen.
+- Eingehende/ausgehende Anruf-Overlays im Client; bei Annahme automatischer Voice-Beitritt.
+- Serverseitige Call-Signaling-Endpunkte und WebSocket-Events (`call:incoming/accepted/declined/ended`).
+
 ## 0.1.11 - 2026-12-01
 
 ### Behoben

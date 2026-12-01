@@ -99,6 +99,9 @@ export function App() {
   });
   const [deviceApproval, setDeviceApproval] = useState<{ approvalId: string; expiresAt: number; childId: string } | null>(null);
   const [deviceCode, setDeviceCode] = useState('');
+  const [incomingCall, setIncomingCall] = useState<{ callId: string; roomId: string; roomName: string; from: { displayName: string; avatar: string }; kind: 'dm' | 'room' } | null>(null);
+  const [outgoingCall, setOutgoingCall] = useState<{ callId: string; roomId: string } | null>(null);
+  const [activeCallRoomId, setActiveCallRoomId] = useState<string | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
   const micAnalyserRef = useRef<AnalyserNode | null>(null);
@@ -162,6 +165,11 @@ export function App() {
           status?: UsageStatus;
           accountId?: string;
           online?: boolean;
+          callId?: string;
+          roomName?: string;
+          from?: { displayName: string; avatar: string };
+          kind?: 'dm' | 'room';
+          reason?: string;
         };
         if (payload.type === 'message:new' && payload.roomId === activeRoom && payload.message) {
           setMessages((current) => current.some((item) => item.id === payload.message!.id) ? current : [...current, payload.message!]);
@@ -171,6 +179,23 @@ export function App() {
         }
         if (payload.type === 'presence:update' && payload.accountId) {
           setFriendships((current) => current.map((f) => f.peer.id === payload.accountId ? { ...f, peerOnline: payload.online ?? false } : f));
+        }
+        if (payload.type === 'call:incoming' && payload.callId && payload.roomId && payload.from) {
+          setIncomingCall({ callId: payload.callId, roomId: payload.roomId, roomName: payload.roomName ?? 'Anruf', from: payload.from, kind: payload.kind ?? 'dm' });
+        }
+        if (payload.type === 'call:accepted' && payload.callId && payload.roomId) {
+          setOutgoingCall((cur) => cur?.callId === payload.callId ? null : cur);
+          setIncomingCall((cur) => cur?.callId === payload.callId ? null : cur);
+          setActiveCallRoomId(payload.roomId);
+          void openRoom(payload.roomId);
+        }
+        if (payload.type === 'call:declined' && payload.callId) {
+          setOutgoingCall((cur) => cur?.callId === payload.callId ? null : cur);
+        }
+        if (payload.type === 'call:ended' && payload.callId) {
+          setIncomingCall((cur) => cur?.callId === payload.callId ? null : cur);
+          setOutgoingCall((cur) => cur?.callId === payload.callId ? null : cur);
+          setActiveCallRoomId((cur) => cur === payload.roomId ? null : cur);
         }
         if (payload.type === 'usage:warning') {
           setUsageRemaining(payload.remainingSeconds ?? null);
@@ -245,6 +270,7 @@ export function App() {
   }, [settingsOpen, settingsTab, selectedMic]);
 
   const openRoom = async (roomId: string) => {
+    setSettingsOpen(false);
     setActiveRoom(roomId);
     try {
       const result = await api<{ messages: MessageView[] }>(`/rooms/${roomId}/messages?limit=80`);
@@ -258,6 +284,36 @@ export function App() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Raum konnte nicht geöffnet werden.');
     }
+  };
+
+  const startCall = async (roomId: string) => {
+    try {
+      const res = await post<{ callId: string; roomId: string }>('/calls/start', { roomId });
+      setOutgoingCall({ callId: res.callId, roomId: res.roomId });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Anruf konnte nicht gestartet werden.');
+    }
+  };
+
+  const acceptCall = async (call: { callId: string; roomId: string }) => {
+    try {
+      await post(`/calls/${call.callId}/accept`);
+      setIncomingCall(null);
+      setActiveCallRoomId(call.roomId);
+      await openRoom(call.roomId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Anruf konnte nicht angenommen werden.');
+    }
+  };
+
+  const declineCall = async (callId: string) => {
+    try { await post(`/calls/${callId}/decline`); } catch {}
+    setIncomingCall(null);
+  };
+
+  const cancelCall = async (callId: string) => {
+    try { await post(`/calls/${callId}/cancel`); } catch {}
+    setOutgoingCall(null);
   };
 
   const run = async (action: () => Promise<unknown>) => {
@@ -563,7 +619,15 @@ export function App() {
         )}
 
         <h3>Freundesliste</h3>
-        {friendships.length === 0 && <p className="muted" style={{ padding: '0 12px' }}>Noch keine Freunde. Füge einen Benutzernamen hinzu.</p>}
+        <form onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          void run(() => post('/friends/request', { username: friendName }));
+          setFriendName('');
+        }}>
+          <input placeholder="Benutzername hinzufügen" value={friendName} onChange={(e) => setFriendName(e.target.value)} required />
+          <button type="submit">+</button>
+        </form>
+        {friendships.length === 0 && <p className="muted" style={{ padding: '0 12px' }}>Noch keine Freunde. Füge oben einen Benutzernamen hinzu.</p>}
         {[...friendships].filter((f) => f.status !== 'rejected').sort((a, b) => {
           const score = (f: typeof a) => f.status === 'approved' ? (f.peerOnline ? 0 : 1) : f.status === 'pending_child' ? 2 : 3;
           return score(a) - score(b) || a.peer.displayName.localeCompare(b.peer.displayName);
@@ -579,7 +643,10 @@ export function App() {
               <button onClick={() => void run(() => post(`/friends/${friendship.id}/child-approve`))}>✓</button>
             )}
             {friendship.status === 'approved' && friendship.roomId && (
-              <button onClick={() => void openRoom(friendship.roomId!)}>Chat</button>
+              <>
+                <button onClick={() => void openRoom(friendship.roomId!)}>Chat</button>
+                <button onClick={() => void startCall(friendship.roomId!)}>Anrufen</button>
+              </>
             )}
             <button title="Freund entfernen" onClick={() => {
               if (!window.confirm(`${friendship.peer.displayName} wirklich entfernen?`)) return;
@@ -597,14 +664,6 @@ export function App() {
             }}>⛔</button>
           </div>
         ))}
-        <form onSubmit={(event: FormEvent) => {
-          event.preventDefault();
-          void run(() => post('/friends/request', { username: friendName }));
-          setFriendName('');
-        }}>
-          <input placeholder="Benutzername hinzufügen" value={friendName} onChange={(e) => setFriendName(e.target.value)} required />
-          <button type="submit">+</button>
-        </form>
 
         <h3>Räume</h3>
         {rooms.map((room) => (
@@ -685,12 +744,26 @@ export function App() {
             )}
           </section>
         ) : activeRoom && rooms.find((room) => room.id === activeRoom)?.type === 'voice' ? (
-          <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
-            <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)!.name} waitingCount={voiceWaiting} />
-          </Suspense>
+          <>
+            <header className="chat-header" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <span>🔊 {rooms.find((room) => room.id === activeRoom)?.name}</span>
+              <button type="button" onClick={() => void startCall(activeRoom)}>Raum anrufen</button>
+            </header>
+            <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
+              <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)!.name} waitingCount={voiceWaiting} />
+            </Suspense>
+          </>
         ) : activeRoom ? (
           <>
-            <header className="chat-header">#{rooms.find((room) => room.id === activeRoom)?.name ?? 'Direktnachricht'}</header>
+            <header className="chat-header" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <span>#{rooms.find((room) => room.id === activeRoom)?.name ?? 'Direktnachricht'}</span>
+              <button type="button" onClick={() => void startCall(activeRoom)}>{rooms.find((room) => room.id === activeRoom)?.type === 'dm' ? 'Anrufen' : 'Raum anrufen'}</button>
+            </header>
+            {activeCallRoomId === activeRoom && (
+              <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
+                <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)?.name ?? 'Anruf'} waitingCount={voiceWaiting} autoJoin />
+              </Suspense>
+            )}
             <div className="messages">
               {messages.map((message) => (
                 <div className="message" key={message.id}>
@@ -721,6 +794,23 @@ export function App() {
           </>
         ) : (
           <div className="empty">Wähle einen Freund oder Raum aus deiner Freundesliste.</div>
+        )}
+        {incomingCall && (
+          <div className="alert floating" style={{ bottom: 80, display: 'grid', gap: 8 }}>
+            <strong>📞 Eingehender {incomingCall.kind === 'dm' ? 'Anruf' : 'Raum-Anruf'}</strong>
+            <span>{incomingCall.from.avatar} {incomingCall.from.displayName} ruft in „{incomingCall.roomName}“ an.</span>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" onClick={() => void acceptCall(incomingCall)}>Annehmen</button>
+              <button type="button" onClick={() => void declineCall(incomingCall.callId)}>Ablehnen</button>
+            </div>
+          </div>
+        )}
+        {outgoingCall && (
+          <div className="alert floating" style={{ bottom: incomingCall ? 180 : 80, display: 'grid', gap: 8 }}>
+            <strong>📞 Es klingelt…</strong>
+            <span>Warte auf Antwort.</span>
+            <button type="button" onClick={() => void cancelCall(outgoingCall.callId)}>Abbrechen</button>
+          </div>
         )}
         {error && <div className="alert floating">{error}</div>}
       </main>

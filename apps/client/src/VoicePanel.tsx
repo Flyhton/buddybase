@@ -7,9 +7,10 @@ interface Props {
   roomId: string;
   roomName: string;
   waitingCount: number;
+  autoJoin?: boolean;
 }
 
-export function VoicePanel({ roomId, roomName, waitingCount }: Props) {
+export function VoicePanel({ roomId, roomName, waitingCount, autoJoin }: Props) {
   const [mode, setMode] = useState<VoiceMode>('open');
   const [noiseSuppression, setNoiseSuppression] = useState(true);
   const [state, setState] = useState<VoiceState>({ connected: false, participants: 0, microphone: false, speaking: false });
@@ -17,6 +18,7 @@ export function VoicePanel({ roomId, roomName, waitingCount }: Props) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const sessionRef = useRef<VoiceSession | null>(null);
+  const autoJoinDone = useRef(false);
 
   useEffect(() => {
     if (mode !== 'ptt' || !state.connected) return;
@@ -55,6 +57,13 @@ export function VoicePanel({ roomId, roomName, waitingCount }: Props) {
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (autoJoin && !autoJoinDone.current && !state.connected && !busy) {
+      autoJoinDone.current = true;
+      void join();
+    }
+  }, [autoJoin, state.connected, busy]);
 
   const leave = async () => {
     await sessionRef.current?.leave();
