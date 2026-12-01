@@ -467,11 +467,13 @@ export function App() {
     return (
       <div className="blocked-screen">
         <div className="login-card">
-          <h1>Zeitlimit erreicht</h1>
+          <div className="blocked-emoji">{usageBlocked.reason === 'window' ? '🌙' : '💤'}</div>
+          <span className="blocked-kicker"><span className="msr">nights_stay</span> Fairer Timer • Bildschirmpause</span>
+          <h1>{usageBlocked.reason === 'window' ? 'Deine Base macht Pause' : 'Super gespielt für heute!'}</h1>
           <p className="muted">
             {usageBlocked.reason === 'window'
-              ? 'Außerhalb der erlaubten Zeitfenster ist BuddyBase geschlossen.'
-              : 'Deine heutige Nutzungszeit ist vorbei. Morgen geht es weiter!'}
+              ? 'Außerhalb der erlaubten Zeitfenster ist BuddyBase geschlossen. Morgen geht es weiter!'
+              : 'Dein tägliches Zeitbudget ist erreicht. Der Voice-Chat wurde automatisch beendet — damit deine Ohren Pause machen und der Akku im echten Leben wieder voll wird.'}
           </p>
           <button onClick={() => void post('/auth/logout').then(() => { setAccount(null); setUsageBlocked(null); })}>Zur Anmeldung</button>
         </div>
@@ -702,23 +704,88 @@ export function App() {
   }
 
   // --- Child view ---
+  const activeRoomObj = activeRoom ? rooms.find((room) => room.id === activeRoom) : undefined;
+  const textRooms = rooms.filter((room) => room.type !== 'voice');
+  const voiceRooms = rooms.filter((room) => room.type === 'voice');
+  const railActive = settingsOpen ? 'settings' : !activeRoomObj ? 'friends' : activeRoomObj.type === 'voice' ? 'voice' : 'squads';
+  const openFirstRoom = (type: 'text' | 'voice') => {
+    const list = type === 'voice' ? voiceRooms : textRooms;
+    setSettingsOpen(false);
+    if (list.length > 0) void openRoom(list[0].id);
+    else { setActiveRoom(null); setMessages([]); }
+  };
+  const remainingMinutes = usageInfo ? Math.max(0, Math.ceil((usageInfo.limitSeconds - usageInfo.usedSeconds) / 60)) : null;
   return (
-    <div className={`app ${sidebarOpen ? 'nav-open' : ''}`}>
-      <aside className="sidebar">
-        <div className="brand">
-          <span className="brand-logo">🧭</span>
-          <span>BuddyBase</span>
+    <div className={`app kid-shell ${sidebarOpen ? 'nav-open' : ''}`}>
+      <div className="app-topbar kid">
+        <div className="app-topbar-left">
+          <span className="brand-chip"><span className="msr fill">fort</span></span>
+          <span className="app-topbar-title">BuddyBase Desktop</span>
+          <span className="app-topbar-meta">{appVersion ? `• v${appVersion} ` : ''}[Server: {new URL(serverUrl).host}]</span>
         </div>
-        <button onClick={() => setSettingsOpen(!settingsOpen)}>⚙ Einstellungen</button>
+        <div className="app-topbar-right">
+          <span className="pill pill-teal"><span className="msr">verified_user</span> Kids Safe Mode</span>
+          {remainingMinutes !== null && (
+            <span className="pill pill-timer"><span className="msr">timer</span> ⏳ {remainingMinutes}m übrig</span>
+          )}
+          <button className="nav-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>☰</button>
+        </div>
+      </div>
+      <div className="shell-body">
+        <nav className="icon-rail">
+          <button title="Squads" className={railActive === 'squads' ? 'active' : ''} onClick={() => openFirstRoom('text')}>
+            <span className="msr">hub</span>
+          </button>
+          <button title="Voice Räume" className={railActive === 'voice' ? 'active' : ''} onClick={() => openFirstRoom('voice')}>
+            <span className="msr">headset_mic</span>
+          </button>
+          <button title="Freunde" className={railActive === 'friends' ? 'active' : ''} onClick={() => { setSettingsOpen(false); setActiveRoom(null); setMessages([]); }}>
+            <span className="msr">group</span>
+          </button>
+          <div className="rail-divider" />
+          <button title="Einstellungen" className={railActive === 'settings' ? 'active' : ''} onClick={() => setSettingsOpen(!settingsOpen)}>
+            <span className="msr">tune</span>
+          </button>
+          <div className="rail-avatar" title={account.displayName}>{account.avatar || '🦊'}</div>
+        </nav>
+      <aside className="sidebar kid-sidebar">
+        <div className="side-user">
+          <div className="side-avatar">{account.avatar || '🦊'}<i className="status-dot online" /></div>
+          <div className="user-meta">
+            <strong>{account.displayName}</strong>
+            <span className="muted side-status">online</span>
+          </div>
+        </div>
         {usageInfo && (
           <div className="usage-badge">
             <div className="usage-head"><strong>Zeit heute</strong><span className="muted">{Math.round(usageInfo.limitSeconds / 60)} Min</span></div>
             <div className="progress"><div style={{ width: `${Math.min(100, Math.round((usageInfo.usedSeconds / Math.max(1, usageInfo.limitSeconds)) * 100))}%` }} /></div>
-            <div className="muted">{Math.max(0, Math.ceil((usageInfo.limitSeconds - usageInfo.usedSeconds) / 60))} Min übrig</div>
+            <div className="muted">{remainingMinutes} Min übrig</div>
           </div>
         )}
-
-        <h3>Freundesliste</h3>
+        <div className="side-scroll">
+        <div className="side-section">
+          <span className="side-label">Squad Channels</span>
+          {textRooms.length === 0 && <p className="muted" style={{ padding: '0 6px' }}>Noch keine Channels.</p>}
+          {textRooms.map((room) => (
+            <button key={room.id} className={activeRoom === room.id ? 'active' : ''} onClick={() => void openRoom(room.id)}>
+              <span className="msr">{room.type === 'dm' ? 'forum' : 'tag'}</span>
+              <span className="side-room-name">{room.name}</span>
+            </button>
+          ))}
+        </div>
+        <div className="side-section">
+          <span className="side-label">Voice Räume</span>
+          {voiceRooms.map((room) => (
+            <button key={room.id} className={activeRoom === room.id ? 'active' : ''} onClick={() => void openRoom(room.id)}>
+              <span className="msr">volume_down</span>
+              <span className="side-room-name">{room.name}</span>
+            </button>
+          ))}
+          {voiceRooms.length === 0 && <p className="muted" style={{ padding: '0 6px' }}>Keine Voice-Räume.</p>}
+        </div>
+        <div className="side-section">
+          <span className="side-label">Bestätigte Buddies</span>
         <form onSubmit={(event: FormEvent) => {
           event.preventDefault();
           void run(() => post('/friends/request', { username: friendName }));
@@ -764,33 +831,15 @@ export function App() {
             }}>⛔</button>
           </div>
         ))}
+        </div>
+        </div>
 
-        <h3>Räume</h3>
-        {rooms.map((room) => (
-          <button key={room.id} className={activeRoom === room.id ? 'active' : ''} onClick={() => void openRoom(room.id)}>
-            {room.type === 'voice' ? '🔊' : '#'} {room.name}
-          </button>
-        ))}
-
-        <div className="sidebar-footer">
+        <div className="sidebar-footer kid">
           <button onClick={() => void run(() => post('/auth/logout')).then(() => { setAccount(null); setUsageBlocked(null); })}>Abmelden</button>
-          <small>{account.avatar || '🦊'} {account.displayName}</small>
         </div>
       </aside>
 
       <main className="main">
-        <div className="app-topbar">
-          <div className="app-topbar-left">
-            <span className="brand-chip">🧭</span>
-            <span className="app-topbar-title">BuddyBase Desktop</span>
-            <span className="app-topbar-meta">{appVersion ? `v${appVersion}` : ''} {appVersion && '·'} Server: {new URL(serverUrl).host}</span>
-          </div>
-          <div className="app-topbar-right">
-            <span className="pill pill-teal">✔ Kids Safe Mode</span>
-            <span className="user-chip">{account.avatar || '🦊'} {account.displayName}</span>
-            <button className="nav-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>☰</button>
-          </div>
-        </div>
         {usageRemaining !== null && usageRemaining > 0 && (
           <div className="alert warning">Noch {Math.ceil(usageRemaining / 60)} Minuten verfügbar.</div>
         )}
@@ -856,9 +905,18 @@ export function App() {
           </section>
         ) : activeRoom && rooms.find((room) => room.id === activeRoom)?.type === 'voice' ? (
           <>
-            <header className="chat-header" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <span>🔊 {rooms.find((room) => room.id === activeRoom)?.name}</span>
-              <button type="button" onClick={() => void startCall(activeRoom)}>Raum anrufen</button>
+            <header className="channel-hero voice-hero">
+              <div className="hero-left">
+                <div className="hero-ico teal"><span className="msr fill">roofing</span></div>
+                <div className="hero-meta">
+                  <div className="hero-title-row">
+                    <h1>{rooms.find((room) => room.id === activeRoom)?.name}</h1>
+                    <span className="pill-mini teal"><i className="live-dot" /> Sprachraum</span>
+                  </div>
+                  <p className="muted"><span className="msr">lock</span> Gesicherter Squad-Channel • Push-to-Talk oder offen</p>
+                </div>
+              </div>
+              <button type="button" className="ghost hero-action" onClick={() => void startCall(activeRoom)}><span className="msr">call</span> Raum anrufen</button>
             </header>
             <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
               <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)!.name} waitingCount={voiceWaiting} />
@@ -866,9 +924,20 @@ export function App() {
           </>
         ) : activeRoom ? (
           <>
-            <header className="chat-header" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <span>#{rooms.find((room) => room.id === activeRoom)?.name ?? 'Direktnachricht'}</span>
-              <button type="button" onClick={() => void startCall(activeRoom)}>{rooms.find((room) => room.id === activeRoom)?.type === 'dm' ? 'Anrufen' : 'Raum anrufen'}</button>
+            <header className="channel-hero">
+              <div className="hero-left">
+                <div className="hero-ico"><span className="msr">{rooms.find((room) => room.id === activeRoom)?.type === 'dm' ? 'forum' : 'tag'}</span></div>
+                <div className="hero-meta">
+                  <div className="hero-title-row">
+                    <h1>{rooms.find((room) => room.id === activeRoom)?.name ?? 'Direktnachricht'}</h1>
+                    <span className="pill-mini teal"><span className="msr">verified</span> Nur freigegebene Freunde</span>
+                  </div>
+                  <p className="muted">{rooms.find((room) => room.id === activeRoom)?.type === 'dm' ? 'Direkter Chat — nur ihr zwei' : 'Squad-Channel — nur freigegebene Freunde'}</p>
+                </div>
+              </div>
+              <button type="button" className="ghost hero-action" onClick={() => void startCall(activeRoom)}>
+                <span className="msr">call</span> {rooms.find((room) => room.id === activeRoom)?.type === 'dm' ? 'Anrufen' : 'Raum anrufen'}
+              </button>
             </header>
             {activeCallRoomId === activeRoom && (
               <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
@@ -952,6 +1021,7 @@ export function App() {
         )}
         {error && <div className="alert floating">{error}</div>}
       </main>
+      </div>
     </div>
   );
 }

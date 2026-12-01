@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.17 - 2026-12-01
+
+- Kids-Modus: Stitch-Shell 1:1 ? Topbar mit ?Kids Safe Mode? + ?? X m ?brig?-Timer-Pill, Icon-Rail (Squads/Voice/Freunde/Einstellungen) mit geb?ndeltem Material-Symbols-Font (offline-f?hig), Stitch-Sidebar (Squad Channels, Voice R?ume, Best?tigte Buddies) mit Benutzerkarte und Zeitfortschritt.
+- Chat: Channel-Hero-Header mit ?Nur freigegebene Freunde?-Badge, eigene Nachrichten mit Teal-Akzent, Zitat-Antworten.
+- Voice: Stitch-Raumheader; Sperrbildschirm als ?Fairer Timer ? Bildschirmpause?-Karte mit Status-Emoji.
+- Repo: Design-Mockup-Screenshots in docs/screenshots/ und README-Galerie.
+
 ## 0.1.16 - 2026-12-01
 
 - Elternbereich: Stitch ?Familien-?bersicht? sichtbar ?bernommen ? Sidebar ?Verwaltungszentrale/Eltern-Steuerung? mit Badges, Bento-Metriken (Profile, Offene Freigaben, Zeitstatus, Server), Kinder-Profilkarten mit Statusstreifen, Avatar, Online-Status und Tages-Spielzeit-Balken.

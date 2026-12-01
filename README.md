@@ -2,6 +2,12 @@
 
 Open-source **MIT** Windows/Web client for [BuddyBase](https://buddy-base.de). Tauri v2 + React + TypeScript. No server code, no secrets.
 
+![BuddyBase Desktop – Squad-Chat](docs/screenshots/desktop-squad-chat.jpg)
+![BuddyBase Desktop – Voice-Lounge](docs/screenshots/desktop-voice-lounge.jpg)
+![BuddyBase Desktop – Zeitlimit-Pause](docs/screenshots/desktop-zeitlimit-pause.jpg)
+![BuddyBase Desktop – Eltern-Übersicht](docs/screenshots/desktop-eltern-uebersicht.jpg)
+![BuddyBase Web-Dashboard](docs/screenshots/web-dashboard.jpg)
+
 - `apps/client`: real Windows NSIS installer `BuddyBase_<version>_x64-setup.exe`
 - `apps/www`: public BuddyBase webpage + latest-client download
 - `packages/shared`: local API/schema types shared inside this client repo
