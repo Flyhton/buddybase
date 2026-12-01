@@ -547,6 +547,15 @@ input:focus { outline: 2px solid rgba(79,219,200,.28); border-color: var(--kp-te
 .setup-check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--kp-dark-text-secondary); cursor: pointer; }
 .tag { font-family: var(--kp-font-mono); font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.05); color: var(--kp-dark-text-secondary); font-weight: 700; }
 
+/* ===== Branding ===== */
+.brand-logo-img { width: 24px; height: 24px; border-radius: 7px; object-fit: contain; flex-shrink: 0; box-shadow: 0 0 12px rgba(0,180,162,.25); }
+.login-brand { display: flex; align-items: center; gap: 12px; }
+.login-brand img { width: 52px; height: 52px; border-radius: 14px; box-shadow: 0 0 24px rgba(0,180,162,.3); }
+.login-brand-meta { display: flex; flex-direction: column; gap: 2px; }
+.login-brand-meta h1 { margin: 0; font-size: 26px; }
+.login-brand-domain { font-family: var(--kp-font-mono); font-size: 11px; color: var(--kp-teal-400); }
+.teal { color: var(--kp-teal-400); }
+
 @media (max-width: 900px) {
   .setup-cards.narrow { grid-template-columns: 1fr; }
   .setup-sidebar { width: 200px; }

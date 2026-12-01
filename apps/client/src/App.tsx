@@ -651,7 +651,13 @@ export function App() {
             }
           });
         }}>
-          <h1>BuddyBase</h1>
+          <div className="login-brand">
+            <img src="/assets/branding/buddybase-app-icon.svg" alt="BuddyBase Logo" />
+            <div className="login-brand-meta">
+              <h1>Buddy<span className="teal">Base</span></h1>
+              <span className="login-brand-domain">{(() => { try { return new URL(serverUrl).host; } catch { return 'buddy-base.de'; } })()} (E2E SSL)</span>
+            </div>
+          </div>
           <p className="muted">{authMode === 'register' ? 'Elternkonto erstellen' : 'Chatte mit deinen Freunden'}</p>
           {error && <div className="alert">{error}</div>}
           <div className="tabs">
@@ -812,7 +818,7 @@ export function App() {
         <main className="main">
           <div className="app-topbar adult" data-tauri-drag-region>
             <div className="app-topbar-left">
-              <span className="brand-chip neutral">🛡</span>
+              <img src="/assets/branding/buddybase-app-icon.svg" alt="BuddyBase Logo" className="brand-logo-img" />
               <span className="app-topbar-title">BuddyBase</span>
               <span className="server-pill">🔒 {new URL(serverUrl).host} SSL</span>
               {appVersion && <span className="app-topbar-meta">v{appVersion}</span>}
@@ -951,7 +957,7 @@ export function App() {
     <div className={`app kid-shell ${sidebarOpen ? 'nav-open' : ''}`}>
       <div className="app-topbar kid" data-tauri-drag-region>
         <div className="app-topbar-left">
-          <span className="brand-chip"><span className="msr fill">fort</span></span>
+          <img src="/assets/branding/buddybase-app-icon.svg" alt="BuddyBase Logo" className="brand-logo-img" />
           <span className="app-topbar-title">BuddyBase Desktop</span>
           <span className="app-topbar-meta">{appVersion ? `• v${appVersion} ` : ''}[Server: {new URL(serverUrl).host}]</span>
         </div>
@@ -1381,7 +1387,7 @@ export function App() {
       </main>
       </div>
       <footer className="statusbar" data-tauri-drag-region>
-        <span className="sb-left"><i className="sb-dot" /> {new URL(serverUrl).host} (SSL){latency !== null ? ` • ${latency}ms` : ' • verbinde…'}</span>
+        <span className="sb-left"><i className="sb-dot" /> Server: <strong>{new URL(serverUrl).host}</strong> (E2E SSL){latency !== null ? ` • ${latency}ms` : ' • verbinde…'}</span>
         <span className="sb-mid">Family Guard: Safe Gaming Shell aktiv</span>
         <span className="sb-right">PTT aktiv: [ {pttShortcut} ]</span>
       </footer>
