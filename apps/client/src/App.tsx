@@ -378,9 +378,13 @@ export function App() {
       const message = err instanceof Error ? err.message : 'Aktion fehlgeschlagen.';
       const texts: Record<string, string> = {
         USAGE_LIMIT: 'Deine heutige Zeit ist aufgebraucht. Löse Lern-Aufgaben für Bonuszeit!',
+        USAGE_PAUSED: 'Deine Base ist gerade im Ruhemodus — deine Eltern haben eine Pause gesetzt.',
         CHAT_WINDOW: 'Chat ist gerade außerhalb deiner erlaubten Zeit.',
         VOICE_WINDOW: 'Voice ist gerade außerhalb deiner erlaubten Zeit.',
         VOICE_LIMIT: 'Voice ist gerade nicht verfügbar (Zeitlimit).',
+        CHAT_FILTERED: 'Diese Nachricht wurde durch den Sicherheitsfilter blockiert.',
+        PTT_REQUIRED: 'Für diesen Raum ist Push-to-Talk Pflicht — stelle unten auf PTT um.',
+        REQUESTS_BLOCKED: 'Dieses Kind akzeptiert keine Anfragen von Fremden.',
         BONUS_TASK_EXPIRED: 'Aufgabe ist abgelaufen — starte eine neue.',
         BONUS_CAP: 'Heute ist das Aufgaben-Bonuslimit erreicht (30 Min pro Tag).',
       };
@@ -529,16 +533,19 @@ export function App() {
   }
 
   if (usageBlocked) {
+    const isPaused = usageBlocked.reason === 'paused';
     return (
       <div className="blocked-screen">
         <div className="login-card">
-          <div className="blocked-emoji">{usageBlocked.reason === 'window' ? '🌙' : '💤'}</div>
-          <span className="blocked-kicker"><span className="msr">nights_stay</span> Fairer Timer • Bildschirmpause</span>
-          <h1>{usageBlocked.reason === 'window' ? 'Deine Base macht Pause' : 'Super gespielt für heute!'}</h1>
+          <div className="blocked-emoji">{isPaused ? '⏸' : usageBlocked.reason === 'window' ? '🌙' : '💤'}</div>
+          <span className="blocked-kicker"><span className="msr">{isPaused ? 'pause_circle' : 'nights_stay'}</span> {isPaused ? 'Ruhemodus' : 'Fairer Timer • Bildschirmpause'}</span>
+          <h1>{isPaused ? 'Deine Base macht Ruhemodus' : usageBlocked.reason === 'window' ? 'Deine Base macht Pause' : 'Super gespielt für heute!'}</h1>
           <p className="muted">
-            {usageBlocked.reason === 'window'
-              ? 'Außerhalb der erlaubten Zeitfenster ist BuddyBase geschlossen. Morgen geht es weiter!'
-              : 'Dein tägliches Zeitbudget ist erreicht. Der Voice-Chat wurde automatisch beendet — damit deine Ohren Pause machen und der Akku im echten Leben wieder voll wird.'}
+            {isPaused
+              ? 'Deine Eltern haben eine Pause gesetzt. Chat und Voice sind gerade geschlossen — sprich mit ihnen, wann es weitergeht.'
+              : usageBlocked.reason === 'window'
+                ? 'Außerhalb der erlaubten Zeitfenster ist BuddyBase geschlossen. Morgen geht es weiter!'
+                : 'Dein tägliches Zeitbudget ist erreicht. Der Voice-Chat wurde automatisch beendet — damit deine Ohren Pause machen und der Akku im echten Leben wieder voll wird.'}
           </p>
           <button onClick={() => void post('/auth/logout').then(() => { setAccount(null); setUsageBlocked(null); })}>Zur Anmeldung</button>
         </div>

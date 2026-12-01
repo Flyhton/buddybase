@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.20 - 2026-12-01
+
+- Ruhemodus: Eltern k?nnen einzelne Kinder oder die ganze Familie pausieren ? Voice wird sofort serverseitig getrennt, der Client zeigt einen eigenen ?Ruhemodus?-Sperrbildschirm.
+- Sicherheitsregeln werden serverseitig erzwungen: PTT-Pflicht (Voice nur mit Push-to-Talk), ?Fremde Anfragen blockieren?, ?Nur 1:1 Voice? (keine Gruppen-Voice-R?ume).
+- Chat-Filter in drei Stufen (Aus / Normal: W?rter ersetzen / Streng: Nachricht blockieren) ? serverseitig im Nachrichtenpfad.
+- Klare Meldungen f?r alle neuen F?lle (Ruhemodus, PTT-Pflicht, Filter, blockierte Anfragen).
+
 ## 0.1.19 - 2026-12-01
 
 - Zeitregeln: Eltern k?nnen im Web-Dashboard jetzt **getrennte Fenster f?r Chat und Voice** setzen (z. B. Chat nur 10?18 Uhr am Wochenende, Voice nur 12?14 Uhr) ? der Server erzwingt beide serverseitig, auch mitten in laufenden Voice-Sessions.
