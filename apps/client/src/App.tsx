@@ -128,6 +128,7 @@ export function App() {
   });
   const [deviceApproval, setDeviceApproval] = useState<{ approvalId: string; expiresAt: number; childId: string } | null>(null);
   const [deviceCode, setDeviceCode] = useState('');
+  const [pairingCode, setPairingCode] = useState('');
   const [incomingCall, setIncomingCall] = useState<{ callId: string; roomId: string; roomName: string; from: { displayName: string; avatar: string }; kind: 'dm' | 'room' } | null>(null);
   const [outgoingCall, setOutgoingCall] = useState<{ callId: string; roomId: string } | null>(null);
   const [activeCallRoomId, setActiveCallRoomId] = useState<string | null>(null);
@@ -402,6 +403,10 @@ export function App() {
         REQUESTS_BLOCKED: 'Dieses Kind akzeptiert keine Anfragen von Fremden.',
         BONUS_TASK_EXPIRED: 'Aufgabe ist abgelaufen — starte eine neue.',
         BONUS_CAP: 'Heute ist das Aufgaben-Bonuslimit erreicht (30 Min pro Tag).',
+        INVALID_CODE: 'Code falsch oder abgelaufen. Frage deine Eltern nach dem aktuellen Code.',
+        APPROVAL_EXPIRED: 'Code abgelaufen — bitte deine Eltern um einen neuen Code.',
+        APPROVAL_LOCKED: 'Zu viele Versuche. Frage deine Eltern um einen neuen Code.',
+        EMAIL_NOT_VERIFIED: 'Dein Elternkonto muss erst per E-Mail bestätigt werden.',
       };
       setError(texts[message] ?? message);
     }
@@ -462,11 +467,39 @@ export function App() {
             });
           }}>
             <h1>Gerät bestätigen</h1>
-            <p className="muted">Ein neues Gerät wurde erkannt. Wir haben einen 6-stelligen Code an deine Eltern geschickt. Bitte gib den Code hier ein.</p>
+            <p className="muted">Ein neues Gerät wurde erkannt. Deine Eltern bekommen einen 6-stelligen Code per E-Mail — oder sie zeigen dir den <strong>Eltern-Code</strong> direkt im Dashboard.</p>
             {error && <div className="alert">{error}</div>}
             <label>Code aus E-Mail<input inputMode="numeric" pattern="\d{6}" maxLength={6} value={deviceCode} onChange={(e) => setDeviceCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required /></label>
             <button type="submit">Bestätigen</button>
-            <button type="button" className="ghost" onClick={() => { setDeviceApproval(null); setDeviceCode(''); }}>Zurück</button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ flex: 1, height: 1, background: 'rgba(187,202,198,.2)' }} />
+              <span className="muted">oder</span>
+              <div style={{ flex: 1, height: 1, background: 'rgba(187,202,198,.2)' }} />
+            </div>
+            <label>Eltern-Code (aus dem Eltern-Dashboard)<input inputMode="numeric" pattern="\d{6}" maxLength={6} value={pairingCode} onChange={(e) => setPairingCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-stelliger Eltern-Code" /></label>
+            <button
+              type="button"
+              disabled={pairingCode.length !== 6}
+              onClick={() => void run(async () => {
+                const result = await post<{ account: PublicAccount }>('/auth/login', {
+                  kind: login.kind,
+                  username: login.username,
+                  pin: login.pin,
+                  deviceId: getOrCreateDeviceId(),
+                  deviceLabel: deviceLabel(),
+                  pairingCode,
+                });
+                if (!result.account) throw new Error('INVALID_CREDENTIALS');
+                setAccount(result.account);
+                setDeviceApproval(null);
+                setPairingCode('');
+                setUsageBlocked(null);
+                await load();
+              })}
+            >
+              Mit Eltern-Code verknüpfen
+            </button>
+            <button type="button" className="ghost" onClick={() => { setDeviceApproval(null); setDeviceCode(''); setPairingCode(''); }}>Zurück</button>
           </form>
         </div>
       );
