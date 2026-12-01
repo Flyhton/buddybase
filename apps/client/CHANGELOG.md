@@ -2,6 +2,11 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.1.11 - 2026-12-01
+
+### Behoben
+- Signierter Windows-Release mit korrigiertem Tauri-Signing-Key erneut ausgerollt.
+
 ## 0.1.10 - 2026-12-01
 
 ### Hinzugefügt
