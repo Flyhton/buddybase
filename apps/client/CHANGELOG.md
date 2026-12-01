@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.19 - 2026-12-01
+
+- Zeitregeln: Eltern k?nnen im Web-Dashboard jetzt **getrennte Fenster f?r Chat und Voice** setzen (z. B. Chat nur 10?18 Uhr am Wochenende, Voice nur 12?14 Uhr) ? der Server erzwingt beide serverseitig, auch mitten in laufenden Voice-Sessions.
+- **Bonuszeit**: Eltern schenken Bonusminuten (+5?120), die zum Tagesbudget addiert werden.
+- **Lern-Bonus** im Kids-Client: ??-Button in der Sidebar ? Mathe/Deutsch/Englisch-Aufgaben passend zur Klassenstufe ? +5 Min pro gel?ster Aufgabe (max. 30 Min/Tag), servergepr?ft.
+- Klassenstufe (1?13) wird im Dashboard pro Kind gesetzt und steuert die Aufgabenschwierigkeit.
+- Klare Fehlermeldungen statt Codes (z. B. ?Chat ist gerade au?erhalb deiner erlaubten Zeit?).
+
 ## 0.1.18 - 2026-12-01
 
 - Tauri: rahmenloses Fenster (decorations: false) mit nativer 40px-Titelbar ? Brand, Version/Server, Kids-Safe-Badge, Timer-Pill, Drag-Region und Minimieren/Maximieren/Schlie?en (Schlie?en landet im Tray).

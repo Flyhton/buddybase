@@ -424,3 +424,8 @@ input:focus { outline: 2px solid rgba(79,219,200,.28); border-color: var(--kp-te
 @media (max-width: 820px) {
   .sb-mid { display: none; }
 }
+
+/* ===== Lern-Bonus ===== */
+.bonus-rail-btn { background: linear-gradient(180deg, #d9a92c, var(--kp-volt-500, #edc157)); color: #251a00; box-shadow: 0 3px 0 #5b4300, 0 6px 16px rgba(237,193,87,.25); font-size: 12px; padding: 9px 10px; text-align: center; }
+.bonus-rail-btn:hover { filter: brightness(1.05); }
+.bonus-success { background: rgba(16,185,129,.14); border: 1px solid rgba(16,185,129,.35); color: #d1fae5; padding: 12px 14px; border-radius: 12px; margin-top: 12px; font-weight: 600; }

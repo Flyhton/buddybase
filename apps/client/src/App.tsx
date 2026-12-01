@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { AVATARS, type ChildProfile, type FriendshipView, type MessageView, type PublicAccount, type RoomView, type ScreenTimeRules, type TimeWindow, type UsageStatus } from '@kidsplace/shared';
+import { AVATARS, BONUS_SUBJECTS, type BonusTaskView, type ChildProfile, type FriendshipView, type MessageView, type PublicAccount, type RoomView, type ScreenTimeRules, type TimeWindow, type UsageStatus } from '@kidsplace/shared';
 import { api, apiBase, patch, post, wsUrl } from './api';
 import { persistServerUrl, DEFAULT_SERVER_URL } from './server-setting';
 import { currentAutostart, setAutostart } from './autostart';
@@ -134,6 +134,10 @@ export function App() {
   const [pttShortcut, setPttShortcutState] = useState(getPttShortcut());
   const isTauriWindow = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
   const tauriWindow = isTauriWindow ? getCurrentWindow() : null;
+  const [bonusOpen, setBonusOpen] = useState(false);
+  const [bonusTask, setBonusTask] = useState<BonusTaskView | null>(null);
+  const [bonusAnswers, setBonusAnswers] = useState<string[]>([]);
+  const [bonusResult, setBonusResult] = useState<{ correct: boolean; bonusMinutes: number; bonusSecondsToday: number } | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
   const micAnalyserRef = useRef<AnalyserNode | null>(null);
@@ -371,7 +375,46 @@ export function App() {
       await load();
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Aktion fehlgeschlagen.');
+      const message = err instanceof Error ? err.message : 'Aktion fehlgeschlagen.';
+      const texts: Record<string, string> = {
+        USAGE_LIMIT: 'Deine heutige Zeit ist aufgebraucht. Löse Lern-Aufgaben für Bonuszeit!',
+        CHAT_WINDOW: 'Chat ist gerade außerhalb deiner erlaubten Zeit.',
+        VOICE_WINDOW: 'Voice ist gerade außerhalb deiner erlaubten Zeit.',
+        VOICE_LIMIT: 'Voice ist gerade nicht verfügbar (Zeitlimit).',
+        BONUS_TASK_EXPIRED: 'Aufgabe ist abgelaufen — starte eine neue.',
+        BONUS_CAP: 'Heute ist das Aufgaben-Bonuslimit erreicht (30 Min pro Tag).',
+      };
+      setError(texts[message] ?? message);
+    }
+  };
+
+  const startBonusTask = async (subject: typeof BONUS_SUBJECTS[number]) => {
+    try {
+      const task = await post<BonusTaskView>('/me/bonus-task/start', { subject });
+      setBonusTask(task);
+      setBonusAnswers([]);
+      setBonusResult(null);
+      setError('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Aufgabe konnte nicht gestartet werden.');
+    }
+  };
+
+  const submitBonusTask = async () => {
+    if (!bonusTask) return;
+    try {
+      const result = await post<{ correct: boolean; bonusMinutes: number; bonusSecondsToday: number }>('/me/bonus-task/submit', {
+        taskId: bonusTask.taskId,
+        answers: bonusTask.questions.map((_, index) => bonusAnswers[index] ?? ''),
+      });
+      setBonusResult(result);
+      if (result.correct) {
+        setBonusTask(null);
+        setBonusAnswers([]);
+        void load();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Antwort konnte nicht geprüft werden.');
     }
   };
 
@@ -796,9 +839,10 @@ export function App() {
           <div className="usage-badge">
             <div className="usage-head"><strong>Zeit heute</strong><span className="muted">{Math.round(usageInfo.limitSeconds / 60)} Min</span></div>
             <div className="progress"><div style={{ width: `${Math.min(100, Math.round((usageInfo.usedSeconds / Math.max(1, usageInfo.limitSeconds)) * 100))}%` }} /></div>
-            <div className="muted">{remainingMinutes} Min übrig</div>
+            <div className="muted">{remainingMinutes} Min übrig{usageInfo.bonusSeconds > 0 ? ` · ${Math.round(usageInfo.bonusSeconds / 60)} Min Bonus` : ''}</div>
           </div>
         )}
+        <button className="bonus-rail-btn" onClick={() => { setBonusOpen(true); setBonusTask(null); setBonusResult(null); }}>🎓 Lern-Bonus</button>
         <div className="side-scroll">
         <div className="side-section">
           <span className="side-label">Squad Channels</span>
@@ -878,6 +922,54 @@ export function App() {
       <main className="main">
         {usageRemaining !== null && usageRemaining > 0 && (
           <div className="alert warning">Noch {Math.ceil(usageRemaining / 60)} Minuten verfügbar.</div>
+        )}
+        {bonusOpen && (
+          <div className="overlay-root" onClick={(event) => { if (event.target === event.currentTarget) setBonusOpen(false); }}>
+            <div className="audio-modal">
+              <div className="modal-head">
+                <div>
+                  <h2>🎓 Lern-Bonus</h2>
+                  <p className="muted">Löse eine Aufgabe und bekomme +5 Minuten Bonuszeit. Maximal 30 Min pro Tag.</p>
+                </div>
+                <button type="button" className="ghost" onClick={() => setBonusOpen(false)}>Schließen</button>
+              </div>
+              <div className="modal-body">
+                {!bonusTask ? (
+                  <>
+                    <p className="muted">Wähle dein Fach:</p>
+                    <div className="row-actions" style={{ marginTop: 10 }}>
+                      {BONUS_SUBJECTS.map((subject) => (
+                        <button key={subject} type="button" onClick={() => void startBonusTask(subject)}>
+                          {subject === 'mathe' ? '➗ Mathe' : subject === 'deutsch' ? '📖 Deutsch' : '🇬🇧 Englisch'}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <form className="stack" onSubmit={(event: FormEvent) => { event.preventDefault(); void submitBonusTask(); }}>
+                    <p className="muted">{bonusTask.subject === 'mathe' ? '➗ Mathe' : bonusTask.subject === 'deutsch' ? '📖 Deutsch' : '🇬🇧 Englisch'} · {bonusTask.grade}. Klasse · +{bonusTask.rewardMinutes} Min Bonus</p>
+                    {bonusTask.questions.map((question, index) => (
+                      <label key={question.id}>{question.prompt}
+                        <input
+                          value={bonusAnswers[index] ?? ''}
+                          onChange={(e) => setBonusAnswers(bonusAnswers.map((value, i) => i === index ? e.target.value : value))}
+                          required
+                        />
+                      </label>
+                    ))}
+                    <button type="submit">Antworten prüfen (+{bonusTask.rewardMinutes} Min)</button>
+                  </form>
+                )}
+                {bonusResult && (
+                  <div className={bonusResult.correct ? 'bonus-success' : 'alert'}>
+                    {bonusResult.correct
+                      ? `🎉 Richtig! +${bonusResult.bonusMinutes} Min Bonuszeit. Heute insgesamt ${Math.round(bonusResult.bonusSecondsToday / 60)} Min Bonus.`
+                      : '❌ Nicht ganz richtig. Starte eine neue Aufgabe und versuch es nochmal!'}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         )}
         {settingsOpen ? (
           <div className="overlay-root" onClick={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
