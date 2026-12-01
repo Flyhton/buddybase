@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.16 - 2026-12-01
+
+- Elternbereich: Stitch ?Familien-?bersicht? sichtbar ?bernommen ? Sidebar ?Verwaltungszentrale/Eltern-Steuerung? mit Badges, Bento-Metriken (Profile, Offene Freigaben, Zeitstatus, Server), Kinder-Profilkarten mit Statusstreifen, Avatar, Online-Status und Tages-Spielzeit-Balken.
+- Elternbereich: Topbar mit Server-SSL-Pill, ?Adult / Eltern-Modus?-Badge; Benutzerkarte (Eltern-Admin) in der Sidebar.
+- Forms: ?Kind hinzuf?gen? und Freundschaftsanfragen als eigene Panel-Karten.
+
 ## 0.1.15 - 2026-12-01
 
 - Client: Stitch-Desktop-Shell sichtbar ?bernommen ? Topbar mit Brand, Version/Server-Anzeige und ?Kids Safe Mode?-Badge (im Elternmodus dezente Variante).

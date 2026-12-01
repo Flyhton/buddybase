@@ -11,6 +11,12 @@ const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉', '🔥', '😎', '🙏', '👏', '😢', '😡', '💯'];
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
+function formatSeconds(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  if (minutes >= 60) return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  return `${minutes} min`;
+}
+
 interface ParentOverview {
   parent: PublicAccount;
   children: ChildProfile[];
@@ -21,14 +27,33 @@ interface ParentOverview {
 function ParentChildCard({ child, run }: { child: ChildProfile; run: (action: () => Promise<unknown>) => Promise<void> }) {
   const [minutes, setMinutes] = useState(child.rules.dailyMinutes);
   const [open, setOpen] = useState(false);
+  const limitSeconds = child.rules.dailyMinutes * 60;
+  const remaining = Math.max(0, Math.round((limitSeconds - child.usedSeconds) / 60));
+  const usedPct = Math.min(100, Math.round((child.usedSeconds / Math.max(1, limitSeconds)) * 100));
   return (
-    <div className="setting-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
-        <div><strong>{child.avatar || '🦊'} {child.displayName}</strong> <span className="muted">@{child.username}</span></div>
-        <button type="button" onClick={() => setOpen(!open)}>{open ? 'Schließen' : 'Verwalten'}</button>
+    <div className="child-card adult">
+      <div className={`card-strip ${child.online ? 'teal' : ''}`} />
+      <div className="child-top">
+        <div className="child-avatar">
+          <span>{child.avatar || '🦊'}</span>
+          <i className={`status-dot ${child.online ? 'online' : ''}`} />
+        </div>
+        <div className="child-id">
+          <h2>{child.displayName} <span className="tag mono">@{child.username}</span></h2>
+          <span className="muted mono">{child.online ? '● online' : '○ offline'} · {formatSeconds(child.usedSeconds)} heute</span>
+        </div>
+        <button onClick={() => setOpen(!open)}>{open ? 'Schließen' : 'Verwalten'}</button>
+      </div>
+      <div className="budget-box">
+        <div className="budget-head">
+          <span>⏱ Tages-Spielzeit</span>
+          <span className="budget-remaining">{remaining} Min verbleibend</span>
+        </div>
+        <div className="progress big"><div style={{ width: `${usedPct}%` }} /></div>
+        <div className="budget-foot mono"><span>{Math.round(child.usedSeconds / 60)} Min verbraucht</span><span>Gesamtlimit: {child.rules.dailyMinutes} Min</span></div>
       </div>
       {open && (
-        <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
+        <div className="edit-area">
           <label>Minuten pro Tag<input type="number" min={1} max={1440} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>
           <button type="button" onClick={() => void run(() => api(`/parent/children/${child.id}/screen-time`, { method: 'PUT', body: JSON.stringify({ dailyMinutes: minutes, windows: child.rules.windows }) }))}>Zeitlimit speichern</button>
         </div>
@@ -527,24 +552,42 @@ export function App() {
   if (account.accountType === 'adult') {
     return (
       <div className="app adult-mode">
-        <aside className="sidebar">
-          <div className="brand">BuddyBase</div>
-          <p className="muted" style={{ padding: '0 12px' }}>Elternbereich</p>
-          <button className={!settingsOpen ? 'active' : ''} onClick={() => setSettingsOpen(false)}>👨‍👩‍👧 Kinder & Familie</button>
-          <button className={settingsOpen ? 'active' : ''} onClick={() => setSettingsOpen(true)}>⚙ Einstellungen</button>
-          <div className="sidebar-footer">
+        <aside className="sidebar adult-sidebar">
+          <div className="side-head">
+            <div className="side-kicker">Verwaltungszentrale</div>
+            <div className="side-title">Eltern-Steuerung</div>
+          </div>
+          <button className={!settingsOpen ? 'active' : ''} onClick={() => setSettingsOpen(false)}>
+            <span className="side-ico">👨‍👩‍👧</span>
+            <span className="side-label">Kinder &amp; Familie</span>
+            <span className="side-badge">{parentOverview?.children.length ?? 0} Aktiv</span>
+          </button>
+          <button className={settingsOpen ? 'active' : ''} onClick={() => setSettingsOpen(true)}>
+            <span className="side-ico">⚙️</span>
+            <span className="side-label">Einstellungen</span>
+            <span className="side-dot" />
+          </button>
+          <div className="sidebar-footer adult-user-card">
+            <div className="user-line">
+              <div className="user-avatar">{(account.displayName || 'E').slice(0, 1)}</div>
+              <div className="user-meta">
+                <strong>{account.displayName}</strong>
+                <span className="muted">Eltern-Admin</span>
+              </div>
+            </div>
             <button onClick={() => void run(() => post('/auth/logout')).then(() => { setAccount(null); setUsageBlocked(null); setParentOverview(null); })}>Abmelden</button>
-            <small>{account.displayName}</small>
           </div>
         </aside>
         <main className="main">
           <div className="app-topbar adult">
             <div className="app-topbar-left">
+              <span className="brand-chip neutral">🛡</span>
               <span className="app-topbar-title">BuddyBase</span>
-              <span className="app-topbar-meta">{appVersion ? `v${appVersion}` : ''} {appVersion && '·'} Server: {new URL(serverUrl).host}</span>
+              <span className="server-pill">🔒 {new URL(serverUrl).host} SSL</span>
+              {appVersion && <span className="app-topbar-meta">v{appVersion}</span>}
             </div>
             <div className="app-topbar-right">
-              <span className="pill pill-neutral">Elternbereich</span>
+              <span className="pill pill-neutral">✔ Adult / Eltern-Modus</span>
               <button className="nav-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>☰</button>
             </div>
           </div>
@@ -573,37 +616,78 @@ export function App() {
               <div className="setting-row"><div><strong>Version</strong><p className="muted">BuddyBase Client {appVersion || '...'}</p></div></div>
             </section>
           ) : (
-            <section className="settings">
-              <h2>Kinder & Familie</h2>
-              <p className="muted">Kinder konfigurieren, Freigaben und Zeitlimits verwalten. Chat-Inhalte sind hier nicht sichtbar.</p>
-              {(parentOverview?.children ?? []).map((child) => (
-                <ParentChildCard key={child.id} child={child} run={run} />
-              ))}
-              <form className="setting-row" style={{ flexDirection: 'column', alignItems: 'stretch' }} onSubmit={(e) => {
-                e.preventDefault();
-                void run(async () => { await post('/parent/children', newChild); setNewChild({ displayName: '', username: '', pin: '', avatar: '🦊' }); });
-              }}>
-                <strong>Kind hinzufügen</strong>
-                <label>Name<input value={newChild.displayName} onChange={(e) => setNewChild({ ...newChild, displayName: e.target.value })} required /></label>
-                <label>Benutzername<input value={newChild.username} onChange={(e) => setNewChild({ ...newChild, username: e.target.value })} required /></label>
-                <label>PIN<input value={newChild.pin} onChange={(e) => setNewChild({ ...newChild, pin: e.target.value })} required pattern="\d{4,10}" /></label>
-                <label>Avatar
-                  <div className="avatar-picker" role="radiogroup" aria-label="Avatar auswählen">
-                    {AVATARS.map((a) => (
-                      <button key={a} type="button" className={newChild.avatar === a ? 'avatar-option active' : 'avatar-option'} onClick={() => setNewChild({ ...newChild, avatar: a })} aria-label={`Avatar ${a}`}>{a}</button>
-                    ))}
-                  </div>
-                </label>
-                <button type="submit">Kind anlegen</button>
-              </form>
-              <div className="setting-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                <strong>Offene Freundschaftsanfragen</strong>
+            <section className="settings adult-page">
+              <div className="page-head">
+                <div>
+                  <div className="page-kicker"><span className="live-dot" /> Knotenpunkt aktiv <span className="app-topbar-meta">{new URL(serverUrl).host}</span></div>
+                  <h1>Familie &amp; Kinder-Profile</h1>
+                  <p className="muted">Verwalte Zeitlimits und Freigaben auf einen Blick. Chat-Inhalte bleiben konsequent privat und unsichtbar.</p>
+                </div>
+              </div>
+
+              <div className="bento">
+                <div className="bento-card">
+                  <div className="bento-top"><span className="bento-label">Registrierte Profile</span><span className="bento-ico">👥</span></div>
+                  <div className="bento-value">{parentOverview?.children.length ?? 0}<span className="bento-sub">Profile verknüpft</span></div>
+                  <div className="bento-foot mono">{(parentOverview?.children ?? []).map((c) => c.displayName).join(' • ') || '—'}</div>
+                </div>
+                <div className="bento-card">
+                  <div className="bento-top"><span className="bento-label">Offene Freigaben</span><span className="bento-ico warn">👤</span></div>
+                  <div className="bento-value warn">{(parentOverview?.friendships ?? []).filter((f) => f.status !== 'approved').length}<span className="bento-sub">Anfragen warten</span></div>
+                  <div className="bento-foot mono">{(parentOverview?.friendships ?? []).filter((f) => f.status !== 'approved').map((f) => f.peer.displayName).join(', ') || 'Keine offenen Anfragen'}</div>
+                </div>
+                <div className="bento-card">
+                  <div className="bento-top"><span className="bento-label">Zeitstatus Heute</span><span className="bento-ico">⏱</span></div>
+                  <div className="bento-value">{(() => {
+                    const online = (parentOverview?.children ?? []).find((c) => c.online);
+                    if (!online) return <span>Offline</span>;
+                    return <>{Math.max(0, Math.round((online.rules.dailyMinutes * 60 - online.usedSeconds) / 60))}<span className="bento-sub">Min übrig</span></>;
+                  })()}</div>
+                  <div className="bento-foot mono">{(() => {
+                    const online = (parentOverview?.children ?? []).find((c) => c.online);
+                    return online ? `${online.displayName}: aktiv` : 'Kein Kind online';
+                  })()}</div>
+                </div>
+                <div className="bento-card">
+                  <div className="bento-top"><span className="bento-label">Server &amp; Client</span><span className="bento-ico">✅</span></div>
+                  <div className="bento-value">SSL<span className="bento-sub">verbunden</span></div>
+                  <div className="bento-foot mono">{new URL(serverUrl).host}{appVersion ? ` • v${appVersion}` : ''}</div>
+                </div>
+              </div>
+
+              <div className="child-grid">
+                {(parentOverview?.children ?? []).map((child) => (
+                  <ParentChildCard key={child.id} child={child} run={run} />
+                ))}
+              </div>
+
+              <div className="panel">
+                <h3>Kind hinzufügen</h3>
+                <form className="panel-form" onSubmit={(e) => {
+                  e.preventDefault();
+                  void run(async () => { await post('/parent/children', newChild); setNewChild({ displayName: '', username: '', pin: '', avatar: '🦊' }); });
+                }}>
+                  <label>Name<input value={newChild.displayName} onChange={(e) => setNewChild({ ...newChild, displayName: e.target.value })} required /></label>
+                  <label>Benutzername<input value={newChild.username} onChange={(e) => setNewChild({ ...newChild, username: e.target.value })} required /></label>
+                  <label>PIN<input value={newChild.pin} onChange={(e) => setNewChild({ ...newChild, pin: e.target.value })} required pattern="\d{4,10}" /></label>
+                  <label>Avatar
+                    <div className="avatar-picker" role="radiogroup" aria-label="Avatar auswählen">
+                      {AVATARS.map((a) => (
+                        <button key={a} type="button" className={newChild.avatar === a ? 'avatar-option active' : 'avatar-option'} onClick={() => setNewChild({ ...newChild, avatar: a })} aria-label={`Avatar ${a}`}>{a}</button>
+                      ))}
+                    </div>
+                  </label>
+                  <button type="submit">Kind anlegen</button>
+                </form>
+              </div>
+              <div className="panel">
+                <h3>Offene Freundschaftsanfragen</h3>
                 {(parentOverview?.friendships ?? []).filter((f) => f.status !== 'approved').map((f) => (
-                  <div key={f.id} style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span>{f.peer.avatar || '🦊'} {f.peer.displayName} <small className="muted">{f.status}</small></span>
-                    <span style={{ display: 'flex', gap: 8 }}>
+                  <div key={f.id} className="request-row">
+                    <span className="req-peer">{f.peer.avatar || '🦊'} <strong>{f.peer.displayName}</strong> <small className="muted">{f.status}</small></span>
+                    <span className="req-actions">
                       <button onClick={() => void run(() => post(`/parent/friendships/${f.id}/approve`))}>Freigeben</button>
-                      <button onClick={() => void run(() => post(`/parent/friendships/${f.id}/reject`))}>Ablehnen</button>
+                      <button className="ghost" onClick={() => void run(() => post(`/parent/friendships/${f.id}/reject`))}>Ablehnen</button>
                     </span>
                   </div>
                 ))}
