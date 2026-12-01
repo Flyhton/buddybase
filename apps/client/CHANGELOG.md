@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.22 - 2026-12-01
+
+- Fix: Ruhemodus/Limit wird jetzt automatisch aufgehoben, wenn Eltern die Pause beenden ? Server sendet usage:resumed, der Client r?umt den Sperrbildschirm selbstst?ndig ab.
+- Sperrbildschirm pr?ft alle 20 Sekunden erneut und hat einen ?Neu pr?fen?-Button (deckt auch F?lle ab, in denen der Client w?hrend der Pause offline/neu gestartet wurde).
+
 ## 0.1.21 - 2026-12-01
 
 - Avatar-Auswahl mit Micro-Interactions (Spec v1.4.2): elastischer Bounce-Pop (450ms), Teal/Cyan-Ripple-Glow (700ms), gefedertes Check-H?kchen (400ms, -45??+10??0?) und Web-Audio-Chime (D5?A5, 120ms) ? in Setup, Einstellungen und Eltern-Kind-Anlage.

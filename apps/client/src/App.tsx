@@ -150,6 +150,9 @@ export function App() {
       const me = await api<{ account: PublicAccount; usage?: UsageStatus | null }>('/auth/me');
       setAccount(me.account);
       setUsageInfo(me.usage ?? null);
+      if (me.account.accountType === 'child') {
+        setUsageBlocked(me.usage && !me.usage.allowed ? me.usage : null);
+      }
       if (me.account.accountType === 'adult') {
         const overview = await api<ParentOverview>('/parent/overview');
         setParentOverview(overview);
@@ -180,6 +183,13 @@ export function App() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  // Ruhemodus/Limit: regelmäßig nachprüfen, damit die Freigabe durch Eltern sofort ankommt.
+  useEffect(() => {
+    if (!usageBlocked) return;
+    const timer = window.setInterval(() => { void load(); }, 20000);
+    return () => window.clearInterval(timer);
+  }, [usageBlocked, load]);
 
   useEffect(() => {
     let alive = true;
@@ -257,6 +267,10 @@ export function App() {
         if (payload.type === 'usage:ended' && payload.status) {
           setUsageBlocked(payload.status);
           window.dispatchEvent(new Event('buddybase:usage-ended'));
+        }
+        if (payload.type === 'usage:resumed') {
+          setUsageBlocked(null);
+          void load();
         }
       } catch { /* ignore */ }
     };
@@ -548,6 +562,7 @@ export function App() {
                 ? 'Außerhalb der erlaubten Zeitfenster ist BuddyBase geschlossen. Morgen geht es weiter!'
                 : 'Dein tägliches Zeitbudget ist erreicht. Der Voice-Chat wurde automatisch beendet — damit deine Ohren Pause machen und der Akku im echten Leben wieder voll wird.'}
           </p>
+          <button onClick={() => void load()}>Neu prüfen</button>
           <button onClick={() => void post('/auth/logout').then(() => { setAccount(null); setUsageBlocked(null); })}>Zur Anmeldung</button>
         </div>
       </div>
