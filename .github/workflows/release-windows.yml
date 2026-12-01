@@ -64,9 +64,26 @@ jobs:
           $bundle = "apps/client/src-tauri/target/release/bundle/nsis"
           $installer = Get-ChildItem -Path $bundle -Filter "*x64*.exe" | Select-Object -First 1
           if (-not $installer) { throw "Kein NSIS-Installer gefunden." }
-          $signature = Get-ChildItem -Path $bundle -Filter "$($installer.Name).sig" | Select-Object -First 1
           $version = "${{ github.ref_name }}".TrimStart('v')
           $relative = $installer.FullName.Substring($env:GITHUB_WORKSPACE.Length + 1).Replace('\','/')
+
+          # Tauri v2 updater: .nsis.zip + .nsis.zip.sig; fallback to legacy .exe.sig
+          $updaterZip = Get-ChildItem -Path $bundle -Filter "*.nsis.zip" | Select-Object -First 1
+          $signature = $null
+          $updaterName = $installer.Name
+          $updaterRelative = $relative
+          if ($updaterZip) {
+            $sigCandidate = Get-ChildItem -Path $bundle -Filter "$($updaterZip.Name).sig" | Select-Object -First 1
+            if ($sigCandidate) {
+              $signature = $sigCandidate
+              $updaterName = $updaterZip.Name
+              $updaterRelative = $updaterZip.FullName.Substring($env:GITHUB_WORKSPACE.Length + 1).Replace('\','/')
+            }
+          }
+          if (-not $signature) {
+            $signature = Get-ChildItem -Path $bundle -Filter "$($installer.Name).sig" | Select-Object -First 1
+          }
+
           $signatureRelative = ""
           $signatureContent = ""
           $signed = "false"
@@ -77,6 +94,8 @@ jobs:
           }
           "installer=$relative" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "installer_name=$($installer.Name)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "updater_artifact=$updaterRelative" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "updater_name=$updaterName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "signature_file=$signatureRelative" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "signature=$signatureContent" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "signed=$signed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
@@ -90,7 +109,7 @@ jobs:
           VERSION: ${{ steps.artifacts.outputs.version }}
           RELEASE_TAG: ${{ github.ref_name }}
           SIGNATURE: ${{ steps.artifacts.outputs.signature }}
-          INSTALLER_NAME: ${{ steps.artifacts.outputs.installer_name }}
+          INSTALLER_NAME: ${{ steps.artifacts.outputs.updater_name }}
         run: node apps/client/scripts/create-latest-json.mjs
 
       - name: Release Notes aus CHANGELOG extrahieren
@@ -119,6 +138,7 @@ jobs:
           body_path: ${{ steps.notes.outputs.body_path != '' && steps.notes.outputs.body_path || '' }}
           files: |
             ${{ steps.artifacts.outputs.installer }}
+            ${{ steps.artifacts.outputs.updater_artifact }}
             ${{ steps.artifacts.outputs.signature_file }}
             ${{ steps.artifacts.outputs.signed == 'true' && 'latest.json' || '' }}
           generate_release_notes: ${{ steps.notes.outputs.body_path == '' }}

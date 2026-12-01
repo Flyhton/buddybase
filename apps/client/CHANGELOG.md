@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.1.7 - 2026-12-01
+
+### Behoben
+- Tauri Updater-Artefakte aktiviert (`bundle.createUpdaterArtifacts: true`), damit `.nsis.zip/.sig` und `latest.json` erzeugt werden.
+- Release-Workflow erkennt `.nsis.zip.sig` und trägt das Updater-Artefakt korrekt in `latest.json` ein.
+
 ## 0.1.6 - 2026-12-01
 
 ### Geändert
