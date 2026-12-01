@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.25 - 2026-12-01
+
+- **Offizielles BuddyBase-Branding**: eigenes Squircle-Logo (Schild + Headset + l?chelnde Chatblase + Stern) als SVG, Wortmarken (hell/dunkel) und Signet ? in Titlebar, Setup-Sidebar, Login-Karte, Statusbar und Website-Favicons.
+- Neue App-Icons: echtes icon.ico (16?256px), 32/128/128@2x PNGs, favicon.ico, favicon-32.png, apple-touch-icon ? Tauri-Fenster/Taskbar zeigt jetzt das BuddyBase-Signet.
+- Statusbar zeigt ?Server: buddy-base.de (E2E SSL) ? Xms?; Login-Karte mit Logo + Domain-Pill.
+
 ## 0.1.24 - 2026-12-01
 
 - **Neuer 4-Schritt-Setup-Wizard** (Spec v1.4.2) vor dem Login: Modus-Wahl (Kind mit Eltern-Code / Eltern-Admin), 6-stellige Code-Kopplung mit Auto-Advance + Paste-Support und 15-Minuten-Countdown, Profil-Auswahl mit Kinderliste der Familie + Avatar-Galerie (Micro-Interactions) und klickbarem 3x4-PIN-Keypad, Hardware-Check mit Live-Mikrofonpegel (-48 dB bis 0 dB), PTT-Tastenbelegung, Test-Gong und Windows-Autostart-Option.
