@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.1.8 - 2026-12-01
+
+### Hinzugefügt
+- Geräte-Bestätigung beim Kinder-Login: neues Gerät benötigt E-Mail-Code der Eltern.
+
+### Behoben
+- Signierter Windows-Release mit Updater-Artefakten (`latest.json`, `.nsis.zip.sig`).
+
 ## 0.1.7 - 2026-12-01
 
 ### Behoben

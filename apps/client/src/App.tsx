@@ -37,6 +37,25 @@ function ParentChildCard({ child, run }: { child: ChildProfile; run: (action: ()
   );
 }
 
+function getOrCreateDeviceId() {
+  const key = 'buddybase.deviceId';
+  let value = localStorage.getItem(key);
+  if (!value) {
+    value = crypto.randomUUID();
+    localStorage.setItem(key, value);
+  }
+  return value;
+}
+
+function deviceLabel() {
+  const ua = navigator.userAgent;
+  if (/Windows/i.test(ua)) return 'Windows PC';
+  if (/Android/i.test(ua)) return 'Android Gerät';
+  if (/iPhone|iPad/i.test(ua)) return 'Apple Gerät';
+  if (/Mac/i.test(ua)) return 'Mac';
+  return 'Unbekanntes Gerät';
+}
+
 export function App() {
   const [account, setAccount] = useState<PublicAccount | null>(null);
   const [friendships, setFriendships] = useState<FriendshipView[]>([]);
@@ -78,6 +97,8 @@ export function App() {
     displayName: '',
     familyName: '',
   });
+  const [deviceApproval, setDeviceApproval] = useState<{ approvalId: string; expiresAt: number; childId: string } | null>(null);
+  const [deviceCode, setDeviceCode] = useState('');
   const socketRef = useRef<WebSocket | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
   const micAnalyserRef = useRef<AnalyserNode | null>(null);
@@ -250,6 +271,34 @@ export function App() {
   };
 
   if (!account) {
+    if (deviceApproval) {
+      return (
+        <div className="login-page">
+          <form className="login-card" onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            void run(async () => {
+              const result = await post<{ account: PublicAccount }>('/auth/device-approval/confirm', {
+                approvalId: deviceApproval.approvalId,
+                code: deviceCode,
+                deviceId: getOrCreateDeviceId(),
+              });
+              setAccount(result.account);
+              setDeviceApproval(null);
+              setDeviceCode('');
+              setUsageBlocked(null);
+              await load();
+            });
+          }}>
+            <h1>Gerät bestätigen</h1>
+            <p className="muted">Ein neues Gerät wurde erkannt. Wir haben einen 6-stelligen Code an deine Eltern geschickt. Bitte gib den Code hier ein.</p>
+            {error && <div className="alert">{error}</div>}
+            <label>Code aus E-Mail<input inputMode="numeric" pattern="\d{6}" maxLength={6} value={deviceCode} onChange={(e) => setDeviceCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required /></label>
+            <button type="submit">Bestätigen</button>
+            <button type="button" className="ghost" onClick={() => { setDeviceApproval(null); setDeviceCode(''); }}>Zurück</button>
+          </form>
+        </div>
+      );
+    }
     return (
       <div className="login-page">
         <form className="login-card" onSubmit={(event: FormEvent) => {
@@ -270,12 +319,19 @@ export function App() {
             }
 
             const body = login.kind === 'child'
-              ? { kind: 'child', username: login.username, pin: login.pin }
+              ? { kind: 'child', username: login.username, pin: login.pin, deviceId: getOrCreateDeviceId(), deviceLabel: deviceLabel() }
               : { kind: 'adult', email: login.email, password: login.password };
-            const result = await post<{ account: PublicAccount }>('/auth/login', body);
-            setAccount(result.account);
-            setUsageBlocked(null);
-            await load();
+            const result = await post<{ account?: PublicAccount; approvalRequired?: boolean; approvalId?: string; expiresAt?: number; childId?: string }>('/auth/login', body);
+            if (result.approvalRequired && result.approvalId && result.expiresAt && result.childId) {
+              setDeviceApproval({ approvalId: result.approvalId, expiresAt: result.expiresAt, childId: result.childId });
+              setDeviceCode('');
+              return;
+            }
+            if (result.account) {
+              setAccount(result.account);
+              setUsageBlocked(null);
+              await load();
+            }
           });
         }}>
           <h1>BuddyBase</h1>
