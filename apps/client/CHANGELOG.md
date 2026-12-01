@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.27 - 2026-12-01
+
+- Fix: Release-Build brach bei pnpm install --frozen-lockfile ab, weil die Icon-Pipeline-DevDependencies (sharp, png-to-ico) nicht in der Lockfile des Release-Repos standen ? Lockfile synchronisiert.
+- Enth?lt alle Brand-?nderungen aus 0.1.26 (offizielles finales Logo, Icon-Pipeline, BuddyBaseLogo-Komponente).
+
 ## 0.1.26 - 2026-12-01
 
 - **Offizielles finales BuddyBase-Logo** 1:1 ?bernommen (Master-SVG) ? Squircle mit Schutzschild, Gaming-Headset, l?chelnder Chatblase und Golden Star.
