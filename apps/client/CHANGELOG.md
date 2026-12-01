@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.23 - 2026-12-01
+
+- Onboarding-Kopplung: Neue Ger?te k?nnen jetzt alternativ direkt mit dem 6-stelligen **Eltern-Code** aus dem Onboarding verkn?pft werden (15 Min g?ltig, Einmal-Code) ? zus?tzlich zum E-Mail-Best?tigungsweg.
+- Alle Eltern-E-Mails (Ger?te-Best?tigung, Freundschaftsanfragen) kommen jetzt im seri?sen BuddyBase-Layout mit Hinweisen zum offiziellen Absender auth@buddy-base.de.
+
 ## 0.1.22 - 2026-12-01
 
 - Fix: Ruhemodus/Limit wird jetzt automatisch aufgehoben, wenn Eltern die Pause beenden ? Server sendet usage:resumed, der Client r?umt den Sperrbildschirm selbstst?ndig ab.
