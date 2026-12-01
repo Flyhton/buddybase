@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.21 - 2026-12-01
+
+- Avatar-Auswahl mit Micro-Interactions (Spec v1.4.2): elastischer Bounce-Pop (450ms), Teal/Cyan-Ripple-Glow (700ms), gefedertes Check-H?kchen (400ms, -45??+10??0?) und Web-Audio-Chime (D5?A5, 120ms) ? in Setup, Einstellungen und Eltern-Kind-Anlage.
+- Respektiert prefers-reduced-motion.
+
 ## 0.1.20 - 2026-12-01
 
 - Ruhemodus: Eltern k?nnen einzelne Kinder oder die ganze Familie pausieren ? Voice wird sofort serverseitig getrennt, der Client zeigt einen eigenen ?Ruhemodus?-Sperrbildschirm.

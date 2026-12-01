@@ -8,6 +8,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { getVersion } from '@tauri-apps/api/app';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getPttShortcut, setPttShortcut } from './hotkey';
+import { AvatarSelect } from './AvatarSelect';
 const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default: module.VoicePanel })));
 
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉', '🔥', '😎', '🙏', '👏', '😢', '😡', '💯'];
@@ -611,11 +612,7 @@ export function App() {
         <div className="login-card setup-card">
           <h1>Wähle deinen Avatar! 🎨</h1>
           <p className="muted">So sehen dich deine Freunde in BuddyBase.</p>
-          <div className="avatar-picker large" role="radiogroup" aria-label="Avatar auswählen">
-            {AVATARS.map((a) => (
-              <button key={a} type="button" className={(account.avatar || '🦊') === a ? 'avatar-option active' : 'avatar-option'} onClick={() => void run(async () => { await patch('/me/avatar', { avatar: a }); })} aria-label={`Avatar ${a}`}>{a}</button>
-            ))}
-          </div>
+          <AvatarSelect value={account.avatar} onSelect={(avatar) => void run(async () => { await patch('/me/avatar', { avatar }); })} large ariaLabel="Avatar auswählen" />
           <button type="button" onClick={() => { window.localStorage.setItem(`buddybase.avatarSetup.${account.id}`, '1'); setNeedsAvatarSetup(false); }}>Fertig - los geht's!</button>
         </div>
       </div>
@@ -752,11 +749,7 @@ export function App() {
                   <label>Benutzername<input value={newChild.username} onChange={(e) => setNewChild({ ...newChild, username: e.target.value })} required /></label>
                   <label>PIN<input value={newChild.pin} onChange={(e) => setNewChild({ ...newChild, pin: e.target.value })} required pattern="\d{4,10}" /></label>
                   <label>Avatar
-                    <div className="avatar-picker" role="radiogroup" aria-label="Avatar auswählen">
-                      {AVATARS.map((a) => (
-                        <button key={a} type="button" className={newChild.avatar === a ? 'avatar-option active' : 'avatar-option'} onClick={() => setNewChild({ ...newChild, avatar: a })} aria-label={`Avatar ${a}`}>{a}</button>
-                      ))}
-                    </div>
+                    <AvatarSelect value={newChild.avatar} onSelect={(avatar) => setNewChild({ ...newChild, avatar })} />
                   </label>
                   <button type="submit">Kind anlegen</button>
                 </form>
@@ -1004,11 +997,7 @@ export function App() {
                   <div>
                     <strong>Mein Avatar</strong>
                     <p className="muted">Wähle dein Profilbild für BuddyBase.</p>
-                    <div className="avatar-picker" role="radiogroup" aria-label="Avatar auswählen">
-                      {AVATARS.map((a) => (
-                        <button key={a} type="button" className={(account.avatar || '🦊') === a ? 'avatar-option active' : 'avatar-option'} onClick={() => void run(async () => { await patch('/me/avatar', { avatar: a }); })} aria-label={`Avatar ${a}`}>{a}</button>
-                      ))}
-                    </div>
+                    <AvatarSelect value={account.avatar} onSelect={(avatar) => void run(async () => { await patch('/me/avatar', { avatar }); })} />
                   </div>
                 </div>
                 <div className="setting-row">
