@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.24 - 2026-12-01
+
+- **Neuer 4-Schritt-Setup-Wizard** (Spec v1.4.2) vor dem Login: Modus-Wahl (Kind mit Eltern-Code / Eltern-Admin), 6-stellige Code-Kopplung mit Auto-Advance + Paste-Support und 15-Minuten-Countdown, Profil-Auswahl mit Kinderliste der Familie + Avatar-Galerie (Micro-Interactions) und klickbarem 3x4-PIN-Keypad, Hardware-Check mit Live-Mikrofonpegel (-48 dB bis 0 dB), PTT-Tastenbelegung, Test-Gong und Windows-Autostart-Option.
+- Sound-FX: Web-Audio-Synthesizer (Erfolgs-Chime, Keypad-Klicks, Test-Gong) ? keine Sounddateien n?tig.
+- Setup-Sidebar mit Fortschritt, Footer mit TLS/Latenz/PTT-Anzeige; responsive.
+- Der Eltern-Code aus dem Onboarding (Schritt 4) ist der direkte Weg in diesen Wizard.
+
 ## 0.1.23 - 2026-12-01
 
 - Onboarding-Kopplung: Neue Ger?te k?nnen jetzt alternativ direkt mit dem 6-stelligen **Eltern-Code** aus dem Onboarding verkn?pft werden (15 Min g?ltig, Einmal-Code) ? zus?tzlich zum E-Mail-Best?tigungsweg.
