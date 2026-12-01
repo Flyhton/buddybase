@@ -556,6 +556,20 @@ input:focus { outline: 2px solid rgba(79,219,200,.28); border-color: var(--kp-te
 .login-brand-domain { font-family: var(--kp-font-mono); font-size: 11px; color: var(--kp-teal-400); }
 .teal { color: var(--kp-teal-400); }
 
+/* ===== BuddyBaseLogo (Client, ohne Tailwind) ===== */
+.bb-logo-icon { display: block; flex-shrink: 0; }
+.bb-logo { display: flex; align-items: center; gap: 12px; user-select: none; }
+.bb-logo-meta { display: flex; flex-direction: column; gap: 2px; }
+.bb-logo-row { display: flex; align-items: center; gap: 8px; }
+.bb-logo-word { font-family: var(--kp-font-heading); font-weight: 700; font-size: 19px; letter-spacing: -0.02em; line-height: 1; }
+.bb-logo-dark .bb-logo-word { color: #f8fafc; }
+.bb-logo-light .bb-logo-word { color: #0f172a; }
+.bb-logo-accent { color: #00b4a2; }
+.bb-logo-domain { display: inline-flex; align-items: center; gap: 6px; font-family: var(--kp-font-mono); font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(0,180,162,.5); background: rgba(0,180,162,.12); color: var(--kp-teal-400); }
+.bb-logo-light .bb-logo-domain { background: #f1f5f9; border-color: #e2e8f0; color: #475569; }
+.bb-logo-domain-dot { width: 6px; height: 6px; border-radius: 50%; background: #00b4a2; animation: pulse 2s ease-in-out infinite; }
+.bb-logo-kicker { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #00b4a2; margin-top: 2px; }
+
 @media (max-width: 900px) {
   .setup-cards.narrow { grid-template-columns: 1fr; }
   .setup-sidebar { width: 200px; }

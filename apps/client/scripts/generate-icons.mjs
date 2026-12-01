@@ -1,87 +1,74 @@
-import fs from 'node:fs';
+import fs from 'node:fs/promises';
 import path from 'node:path';
-import zlib from 'node:zlib';
-import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+import pngToIco from 'png-to-ico';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const iconDir = path.resolve(here, '../src-tauri/icons');
-fs.mkdirSync(iconDir, { recursive: true });
+const SVG_SRC = path.resolve('public/assets/branding/buddybase-app-icon.svg');
+const WEB_OUT = path.resolve('public');
+const BRAND_OUT = path.resolve('public/assets/branding');
+const TAURI_ICONS_OUT = path.resolve('src-tauri/icons');
 
-const CRC_TABLE = new Uint32Array(256);
-for (let n = 0; n < 256; n += 1) {
-  let c = n;
-  for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  CRC_TABLE[n] = c >>> 0;
+/** Zusätzliche Zielordner für Web-Favicons (z. B. apps/web/public): node scripts/generate-icons.mjs ../../web/public ../../www/public */
+const extraWebDirs = process.argv.slice(2).map((dir) => path.resolve(dir));
+
+async function ensureDir(dir) {
+  await fs.mkdir(dir, { recursive: true });
 }
 
-function crc32(buffer) {
-  let crc = 0xffffffff;
-  for (const byte of buffer) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
-}
+async function generate() {
+  console.log('🚀 Starte BuddyBase Icon- & Favicon-Generierung...');
+  await ensureDir(WEB_OUT);
+  await ensureDir(BRAND_OUT);
+  await ensureDir(TAURI_ICONS_OUT);
 
-function chunk(type, data) {
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(body));
-  return Buffer.concat([length, body, crc]);
-}
+  const svgBuffer = await fs.readFile(SVG_SRC);
 
-function png(size) {
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8;  // bit depth
-  ihdr[9] = 6;  // RGBA
-  const raw = Buffer.alloc(size * (1 + size * 4));
-  for (let y = 0; y < size; y += 1) {
-    const row = y * (1 + size * 4);
-    raw[row] = 0; // filter: none
-    for (let x = 0; x < size; x += 1) {
-      const offset = row + 1 + x * 4;
-      const edge = Math.min(x, y, size - 1 - x, size - 1 - y);
-      raw[offset] = edge < 2 ? 35 : 88;     // R
-      raw[offset + 1] = edge < 2 ? 40 : 101; // G
-      raw[offset + 2] = edge < 2 ? 60 : 242; // B
-      raw[offset + 3] = 255;                 // A
-    }
-  }
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk('IHDR', ihdr),
-    chunk('IDAT', zlib.deflateSync(raw)),
-    chunk('IEND', Buffer.alloc(0)),
+  console.log('📦 Erzeuge Web-Assets...');
+  await sharp(svgBuffer).resize(16, 16).png().toFile(path.join(BRAND_OUT, 'favicon-16x16.png'));
+  await sharp(svgBuffer).resize(32, 32).png().toFile(path.join(BRAND_OUT, 'favicon-32x32.png'));
+  await sharp(svgBuffer).resize(180, 180).png().toFile(path.join(BRAND_OUT, 'apple-touch-icon.png'));
+  await sharp(svgBuffer).resize(192, 192).png().toFile(path.join(BRAND_OUT, 'android-chrome-192x192.png'));
+  await sharp(svgBuffer).resize(512, 512).png().toFile(path.join(BRAND_OUT, 'android-chrome-512x512.png'));
+
+  const icoPng48 = await sharp(svgBuffer).resize(48, 48).png().toBuffer();
+  const icoPng32 = await sharp(svgBuffer).resize(32, 32).png().toBuffer();
+  const icoPng16 = await sharp(svgBuffer).resize(16, 16).png().toBuffer();
+  const icoBuffer = await pngToIco([icoPng16, icoPng32, icoPng48]);
+  await fs.writeFile(path.join(BRAND_OUT, 'favicon.ico'), icoBuffer);
+  await fs.writeFile(path.join(WEB_OUT, 'favicon.ico'), icoBuffer);
+
+  console.log('🖥️ Erzeuge Tauri v2 Desktop-Icons...');
+  await sharp(svgBuffer).resize(32, 32).png().toFile(path.join(TAURI_ICONS_OUT, '32x32.png'));
+  await sharp(svgBuffer).resize(128, 128).png().toFile(path.join(TAURI_ICONS_OUT, '128x128.png'));
+  await sharp(svgBuffer).resize(256, 256).png().toFile(path.join(TAURI_ICONS_OUT, '128x128@2x.png'));
+  await sharp(svgBuffer).resize(512, 512).png().toFile(path.join(TAURI_ICONS_OUT, 'icon.png'));
+  const tauriIco = await pngToIco([
+    await sharp(svgBuffer).resize(16, 16).png().toBuffer(),
+    await sharp(svgBuffer).resize(32, 32).png().toBuffer(),
+    await sharp(svgBuffer).resize(48, 48).png().toBuffer(),
+    await sharp(svgBuffer).resize(64, 64).png().toBuffer(),
+    await sharp(svgBuffer).resize(128, 128).png().toBuffer(),
+    await sharp(svgBuffer).resize(256, 256).png().toBuffer(),
   ]);
-}
+  await fs.writeFile(path.join(TAURI_ICONS_OUT, 'icon.ico'), tauriIco);
 
-function ico(images) {
-  const header = Buffer.alloc(6);
-  header.writeUInt16LE(0, 0);
-  header.writeUInt16LE(1, 2);
-  header.writeUInt16LE(images.length, 4);
+  console.log('✅ Alle Icons für Tauri v2 Windows/macOS & Web erfolgreich generiert!');
 
-  const entries = [];
-  let offset = 6 + images.length * 16;
-  for (const { size, data } of images) {
-    const entry = Buffer.alloc(16);
-    entry[0] = size === 256 ? 0 : size;
-    entry[1] = size === 256 ? 0 : size;
-    entry[2] = 0;
-    entry[3] = 0;
-    entry.writeUInt16LE(1, 4);
-    entry.writeUInt16LE(32, 6);
-    entry.writeUInt32LE(data.length, 8);
-    entry.writeUInt32LE(offset, 12);
-    offset += data.length;
-    entries.push(entry);
+  for (const extra of extraWebDirs) {
+    const brandDir = path.join(extra, 'assets/branding');
+    await ensureDir(brandDir);
+    console.log('🌐 Zusätzliche Web-Assets:', brandDir);
+    await sharp(svgBuffer).resize(16, 16).png().toFile(path.join(brandDir, 'favicon-16x16.png'));
+    await sharp(svgBuffer).resize(32, 32).png().toFile(path.join(brandDir, 'favicon-32x32.png'));
+    await sharp(svgBuffer).resize(180, 180).png().toFile(path.join(brandDir, 'apple-touch-icon.png'));
+    await sharp(svgBuffer).resize(192, 192).png().toFile(path.join(brandDir, 'android-chrome-192x192.png'));
+    await sharp(svgBuffer).resize(512, 512).png().toFile(path.join(brandDir, 'android-chrome-512x512.png'));
+    await fs.writeFile(path.join(brandDir, 'favicon.ico'), icoBuffer);
+    await fs.copyFile(SVG_SRC, path.join(brandDir, 'buddybase-app-icon.svg'));
   }
-  return Buffer.concat([header, ...entries, ...images.map((image) => image.data)]);
 }
 
-const images = [16, 32, 48, 256].map((size) => ({ size, data: png(size) }));
-fs.writeFileSync(path.join(iconDir, 'icon.ico'), ico(images));
-fs.writeFileSync(path.join(iconDir, 'icon.png'), images[3].data);
-fs.writeFileSync(path.join(iconDir, '32x32.png'), images[1].data);
-console.log('[BuddyBase] Icons erzeugt.');
+generate().catch((err) => {
+  console.error('❌ Fehler bei der Icon-Generierung:', err);
+  process.exit(1);
+});

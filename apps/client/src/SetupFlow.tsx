@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { post } from './api';
 import { getPttShortcut, setPttShortcut, PUSH_TO_TALK_SHORTCUT } from './hotkey';
 import { playAvatarChime } from './AvatarSelect';
+import { BuddyBaseLogo } from './branding/BuddyBaseLogo';
 import { AVATARS } from '@kidsplace/shared';
 
 export type SetupStep = 1 | 2 | 3 | 4;
@@ -107,7 +108,7 @@ export function SetupShell({ step, onStep, serverHost, latency, pttLabel, onBack
             </button>
           ))}
           <div className="setup-side-foot">
-            <img src="/assets/branding/buddybase-app-icon.svg" alt="BuddyBase Logo" className="brand-logo-img" />
+            <BuddyBaseLogo theme="dark" size={26} />
             <div className="flex flex-col">
               <strong>Family Guard</strong>
               <span className="muted">Safe Gaming Shell aktiv</span>

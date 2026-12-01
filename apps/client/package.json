@@ -1,6 +1,6 @@
 {
   "name": "@kidsplace/client",
-  "version": "0.1.25",
+  "version": "0.1.26",
   "private": false,
   "license": "MIT",
   "repository": {
@@ -22,12 +22,12 @@
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-autostart": "^2.7.0",
     "@tauri-apps/plugin-global-shortcut": "^2.4.1",
+    "@tauri-apps/plugin-opener": "^2.5.3",
     "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-updater": "^2.14.1",
-    "@tauri-apps/plugin-opener": "^2.5.3",
+    "livekit-client": "^2.25.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "livekit-client": "^2.25.0"
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0",
@@ -35,6 +35,8 @@
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.1",
     "@vitejs/plugin-react": "^5.0.4",
+    "png-to-ico": "^3.0.2",
+    "sharp": "^0.35.6",
     "typescript": "^5.9.2",
     "vite": "^7.1.11",
     "vitest": "^5.1.2"

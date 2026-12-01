@@ -9,6 +9,7 @@ import { getVersion } from '@tauri-apps/api/app';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getPttShortcut, setPttShortcut } from './hotkey';
 import { AvatarSelect } from './AvatarSelect';
+import { BuddyBaseLogo, BuddyBaseIcon } from './branding/BuddyBaseLogo';
 import { SetupShell, StepModeSelect, StepCodePairing, StepProfilePin, StepHardwarePtt, playSuccessChime, prettyShortcut, type SetupStep } from './SetupFlow';
 const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default: module.VoicePanel })));
 
@@ -652,11 +653,7 @@ export function App() {
           });
         }}>
           <div className="login-brand">
-            <img src="/assets/branding/buddybase-app-icon.svg" alt="BuddyBase Logo" />
-            <div className="login-brand-meta">
-              <h1>Buddy<span className="teal">Base</span></h1>
-              <span className="login-brand-domain">{(() => { try { return new URL(serverUrl).host; } catch { return 'buddy-base.de'; } })()} (E2E SSL)</span>
-            </div>
+            <BuddyBaseLogo variant="badge" theme="dark" size={48} />
           </div>
           <p className="muted">{authMode === 'register' ? 'Elternkonto erstellen' : 'Chatte mit deinen Freunden'}</p>
           {error && <div className="alert">{error}</div>}
@@ -818,9 +815,7 @@ export function App() {
         <main className="main">
           <div className="app-topbar adult" data-tauri-drag-region>
             <div className="app-topbar-left">
-              <img src="/assets/branding/buddybase-app-icon.svg" alt="BuddyBase Logo" className="brand-logo-img" />
-              <span className="app-topbar-title">BuddyBase</span>
-              <span className="server-pill">🔒 {new URL(serverUrl).host} SSL</span>
+              <BuddyBaseLogo theme="dark" size={26} showDomain />
               {appVersion && <span className="app-topbar-meta">v{appVersion}</span>}
             </div>
             <div className="app-topbar-right">
@@ -957,9 +952,8 @@ export function App() {
     <div className={`app kid-shell ${sidebarOpen ? 'nav-open' : ''}`}>
       <div className="app-topbar kid" data-tauri-drag-region>
         <div className="app-topbar-left">
-          <img src="/assets/branding/buddybase-app-icon.svg" alt="BuddyBase Logo" className="brand-logo-img" />
-          <span className="app-topbar-title">BuddyBase Desktop</span>
-          <span className="app-topbar-meta">{appVersion ? `• v${appVersion} ` : ''}[Server: {new URL(serverUrl).host}]</span>
+          <BuddyBaseLogo theme="dark" size={26} />
+          {appVersion && <span className="app-topbar-meta">v{appVersion}</span>}
         </div>
         <div className="app-topbar-right">
           <span className="pill pill-teal"><span className="msr">verified_user</span> Kids Safe Mode</span>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.26 - 2026-12-01
+
+- **Offizielles finales BuddyBase-Logo** 1:1 ?bernommen (Master-SVG) ? Squircle mit Schutzschild, Gaming-Headset, l?chelnder Chatblase und Golden Star.
+- Neue einheitliche BuddyBaseLogo-Komponente (variant full/icon/badge, theme dark/light, Domain-Pill mit Live-Dot) in Titlebar, Setup, Login und Web-Dashboard.
+- Icon-Pipeline pps/client/scripts/generate-icons.mjs (sharp + png-to-ico): erzeugt 32/128/128@2x/512 PNGs, multi-size icon.ico, favicons (16/32/48/ico), Apple-Touch- und Android-Chrome-Icons aus dem Master-SVG ? f?r Client und Web.
+- undle.icon enth?lt jetzt die PNG-Set-Varianten; src-tauri/icons/icon.svg ist die Master-Quelle.
+
 ## 0.1.25 - 2026-12-01
 
 - **Offizielles BuddyBase-Branding**: eigenes Squircle-Logo (Schild + Headset + l?chelnde Chatblase + Stern) als SVG, Wortmarken (hell/dunkel) und Signet ? in Titlebar, Setup-Sidebar, Login-Karte, Statusbar und Website-Favicons.
