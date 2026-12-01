@@ -6,6 +6,8 @@ import { currentAutostart, setAutostart } from './autostart';
 import { checkOnStartup, installUpdate, type UpdateState } from './updater';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { getVersion } from '@tauri-apps/api/app';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { getPttShortcut, setPttShortcut } from './hotkey';
 const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default: module.VoicePanel })));
 
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉', '🔥', '😎', '🙏', '👏', '😢', '😡', '💯'];
@@ -128,6 +130,10 @@ export function App() {
   const [incomingCall, setIncomingCall] = useState<{ callId: string; roomId: string; roomName: string; from: { displayName: string; avatar: string }; kind: 'dm' | 'room' } | null>(null);
   const [outgoingCall, setOutgoingCall] = useState<{ callId: string; roomId: string } | null>(null);
   const [activeCallRoomId, setActiveCallRoomId] = useState<string | null>(null);
+  const [latency, setLatency] = useState<number | null>(null);
+  const [pttShortcut, setPttShortcutState] = useState(getPttShortcut());
+  const isTauriWindow = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+  const tauriWindow = isTauriWindow ? getCurrentWindow() : null;
   const socketRef = useRef<WebSocket | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
   const micAnalyserRef = useRef<AnalyserNode | null>(null);
@@ -169,6 +175,22 @@ export function App() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    let alive = true;
+    const measure = async () => {
+      try {
+        const started = performance.now();
+        await fetch(`${apiBase()}/`, { method: 'HEAD', cache: 'no-store' });
+        if (alive) setLatency(Math.round(performance.now() - started));
+      } catch {
+        if (alive) setLatency(null);
+      }
+    };
+    void measure();
+    const timer = window.setInterval(measure, 30000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, []);
 
   useEffect(() => {
     void checkOnStartup(setUpdateState);
@@ -581,7 +603,7 @@ export function App() {
           </div>
         </aside>
         <main className="main">
-          <div className="app-topbar adult">
+          <div className="app-topbar adult" data-tauri-drag-region>
             <div className="app-topbar-left">
               <span className="brand-chip neutral">🛡</span>
               <span className="app-topbar-title">BuddyBase</span>
@@ -590,6 +612,13 @@ export function App() {
             </div>
             <div className="app-topbar-right">
               <span className="pill pill-neutral">✔ Adult / Eltern-Modus</span>
+              {tauriWindow && (
+                <div className="win-controls">
+                  <button className="win-btn" title="Minimieren" onClick={() => void tauriWindow.minimize()}><span className="msr">minimize</span></button>
+                  <button className="win-btn" title="Maximieren" onClick={() => void tauriWindow.toggleMaximize()}><span className="msr">crop_square</span></button>
+                  <button className="win-btn close" title="Schließen (in Tray)" onClick={() => void tauriWindow.close()}><span className="msr">close</span></button>
+                </div>
+              )}
               <button className="nav-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>☰</button>
             </div>
           </div>
@@ -717,7 +746,7 @@ export function App() {
   const remainingMinutes = usageInfo ? Math.max(0, Math.ceil((usageInfo.limitSeconds - usageInfo.usedSeconds) / 60)) : null;
   return (
     <div className={`app kid-shell ${sidebarOpen ? 'nav-open' : ''}`}>
-      <div className="app-topbar kid">
+      <div className="app-topbar kid" data-tauri-drag-region>
         <div className="app-topbar-left">
           <span className="brand-chip"><span className="msr fill">fort</span></span>
           <span className="app-topbar-title">BuddyBase Desktop</span>
@@ -727,6 +756,13 @@ export function App() {
           <span className="pill pill-teal"><span className="msr">verified_user</span> Kids Safe Mode</span>
           {remainingMinutes !== null && (
             <span className="pill pill-timer"><span className="msr">timer</span> ⏳ {remainingMinutes}m übrig</span>
+          )}
+          {tauriWindow && (
+            <div className="win-controls">
+              <button className="win-btn" title="Minimieren" onClick={() => void tauriWindow.minimize()}><span className="msr">minimize</span></button>
+              <button className="win-btn" title="Maximieren" onClick={() => void tauriWindow.toggleMaximize()}><span className="msr">crop_square</span></button>
+              <button className="win-btn close" title="Schließen (in Tray)" onClick={() => void tauriWindow.close()}><span className="msr">close</span></button>
+            </div>
           )}
           <button className="nav-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>☰</button>
         </div>
@@ -844,8 +880,20 @@ export function App() {
           <div className="alert warning">Noch {Math.ceil(usageRemaining / 60)} Minuten verfügbar.</div>
         )}
         {settingsOpen ? (
-          <section className="settings">
-            <h2>Einstellungen</h2>
+          <div className="overlay-root" onClick={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
+            <div className="audio-modal">
+              <div className="modal-head">
+                <div>
+                  <h2>Audio &amp; Einstellungen</h2>
+                  <div className="modal-badges">
+                    <span className="pill-mini teal"><span className="msr">verified</span> E2EE verschlüsselt</span>
+                    <span className="pill-mini"><span className="msr">lock</span> Eltern-Leitplanke aktiv</span>
+                  </div>
+                </div>
+                <button type="button" className="ghost" onClick={() => setSettingsOpen(false)}>Zurück zum Chat</button>
+              </div>
+          <section className="settings modal-body">
+            <h2 className="visually-hidden">Einstellungen</h2>
             <div className="settings-tabs">
               <button type="button" className={settingsTab === 'general' ? 'active' : ''} onClick={() => setSettingsTab('general')}>Allgemein</button>
               <button type="button" className={settingsTab === 'audio' ? 'active' : ''} onClick={() => setSettingsTab('audio')}>Audio</button>
@@ -872,6 +920,32 @@ export function App() {
                   <label className="switch">
                     <input type="checkbox" checked={autostart} onChange={async (e) => { setAutostartState(await setAutostart(e.target.checked)); }} />
                   </label>
+                </div>
+                <div className="setting-row">
+                  <div>
+                    <strong>Push-to-Talk Taste</strong>
+                    <p className="muted">Gilt beim nächsten Voice-Beitritt. Taste gedrückt halten, um im Squad zu sprechen.</p>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <span className="tag mono">{pttShortcut}</span>
+                      <button type="button" className="ghost" onClick={() => {
+                        const handler = (event: KeyboardEvent) => {
+                          event.preventDefault();
+                          if (event.key === 'Escape') { window.removeEventListener('keydown', handler); return; }
+                          const mods: string[] = [];
+                          if (event.ctrlKey) mods.push('Control');
+                          if (event.shiftKey) mods.push('Shift');
+                          if (event.altKey) mods.push('Alt');
+                          const keyName = event.code === 'Space' ? 'Space' : event.code;
+                          if (!keyName || ['ControlLeft', 'ControlRight', 'ShiftLeft', 'ShiftRight', 'AltLeft', 'AltRight'].includes(keyName)) return;
+                          const shortcut = [...mods, keyName].join('+');
+                          setPttShortcut(shortcut);
+                          setPttShortcutState(shortcut);
+                          window.removeEventListener('keydown', handler);
+                        };
+                        window.addEventListener('keydown', handler);
+                      }}>Neu belegen (Taste drücken · Esc bricht ab)</button>
+                    </div>
+                  </div>
                 </div>
                 <div className="setting-row"><div><strong>Version</strong><p className="muted">BuddyBase Client {appVersion || '...'}</p></div></div>
               </>
@@ -903,6 +977,8 @@ export function App() {
               </>
             )}
           </section>
+            </div>
+          </div>
         ) : activeRoom && rooms.find((room) => room.id === activeRoom)?.type === 'voice' ? (
           <>
             <header className="channel-hero voice-hero">
@@ -944,6 +1020,7 @@ export function App() {
                 <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)?.name ?? 'Anruf'} waitingCount={voiceWaiting} autoJoin />
               </Suspense>
             )}
+            <div className="chat-body">
             <div className="messages">
               {messages.map((message) => {
                 const ts = new Date(message.createdAt);
@@ -968,12 +1045,45 @@ export function App() {
                 );
               })}
             </div>
+            <aside className="member-rail">
+              <div className="mr-head">
+                <strong>Buddies</strong>
+                <span className="mr-count">{friendships.filter((f) => f.status === 'approved' && f.peerOnline).length} online</span>
+              </div>
+              {friendships.filter((f) => f.status === 'approved').map((friendship) => (
+                <div className="mr-row" key={friendship.id}>
+                  <span className="mr-avatar">{friendship.peer.avatar || '🦊'}<i className={`status-dot ${friendship.peerOnline ? 'online' : ''}`} /></span>
+                  <div className="mr-meta">
+                    <strong>{friendship.peer.displayName}</strong>
+                    <small>{friendship.peerOnline ? 'online' : 'offline'}</small>
+                  </div>
+                  {friendship.roomId && (
+                    <button title="Chat öffnen" onClick={() => void openRoom(friendship.roomId!)}><span className="msr">forum</span></button>
+                  )}
+                </div>
+              ))}
+              {friendships.filter((f) => f.status !== 'approved' && f.status !== 'rejected').map((friendship) => (
+                <div className="mr-row muted-row" key={friendship.id}>
+                  <span className="mr-avatar">{friendship.peer.avatar || '🦊'}</span>
+                  <div className="mr-meta">
+                    <strong>{friendship.peer.displayName}</strong>
+                    <small>{friendship.status === 'pending_child' ? 'wartet auf Bestätigung' : 'wartet auf Eltern-Freigabe'}</small>
+                  </div>
+                </div>
+              ))}
+              <div className="mr-note"><span className="msr">lock</span> Geschlossener Squad: Chat &amp; Voice erst nach Freigabe beider Eltern.</div>
+            </aside>
+            </div>
             {replyTo && (
               <div className="muted" style={{ padding: '4px 12px', fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
                 <span>Antwort an <strong>{replyTo.authorId === account.id ? 'Du' : replyTo.authorId.slice(-6)}</strong>: {replyTo.body.slice(0, 60)}</span>
                 <button type="button" className="ghost" onClick={() => setReplyTo(null)}>✕</button>
               </div>
             )}
+            <div className="composer-strip">
+              <span><i className="live-dot" /> Kanal: {rooms.find((room) => room.id === activeRoom)?.type === 'dm' ? '@' : '#'}{rooms.find((room) => room.id === activeRoom)?.name ?? 'chat'}</span>
+              <span className="mono">🎙 PTT: {pttShortcut} halten</span>
+            </div>
             <form className="composer" onSubmit={(event: FormEvent) => {
               event.preventDefault();
               void run(async () => {
@@ -1022,6 +1132,11 @@ export function App() {
         {error && <div className="alert floating">{error}</div>}
       </main>
       </div>
+      <footer className="statusbar" data-tauri-drag-region>
+        <span className="sb-left"><i className="sb-dot" /> {new URL(serverUrl).host} (SSL){latency !== null ? ` • ${latency}ms` : ' • verbinde…'}</span>
+        <span className="sb-mid">Family Guard: Safe Gaming Shell aktiv</span>
+        <span className="sb-right">PTT aktiv: [ {pttShortcut} ]</span>
+      </footer>
     </div>
   );
 }

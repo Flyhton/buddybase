@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.18 - 2026-12-01
+
+- Tauri: rahmenloses Fenster (decorations: false) mit nativer 40px-Titelbar ? Brand, Version/Server, Kids-Safe-Badge, Timer-Pill, Drag-Region und Minimieren/Maximieren/Schlie?en (Schlie?en landet im Tray).
+- Spec-Tokens 1:1: Canvas #0a0e17, Sidebar #0f131c, Cards #141924, Inset #090d14, Slate-Textfarben, Online #10b981, Warning #f59e0b, Danger #ef4444.
+- Status-Footerleiste (28px): Server (SSL) mit echt gemessener Latenz, ?Family Guard: Safe Gaming Shell aktiv?, PTT-Belegung.
+- Chat: rechte Member-Sidebar (Buddies online/offline, Wartende, Hinweis geschlossener Squad), Composer-Strip mit Kanal- und PTT-Hinweis.
+- Einstellungen jetzt als Audio-Settings-Overlay (820px Modal, E2EE/Leitplanke-Badges, ?Zur?ck zum Chat?); Push-to-Talk-Taste neu belegbar (persistiert, gilt beim n?chsten Voice-Beitritt).
+
 ## 0.1.17 - 2026-12-01
 
 - Kids-Modus: Stitch-Shell 1:1 ? Topbar mit ?Kids Safe Mode? + ?? X m ?brig?-Timer-Pill, Icon-Rail (Squads/Voice/Freunde/Einstellungen) mit geb?ndeltem Material-Symbols-Font (offline-f?hig), Stitch-Sidebar (Squad Channels, Voice R?ume, Best?tigte Buddies) mit Benutzerkarte und Zeitfortschritt.
