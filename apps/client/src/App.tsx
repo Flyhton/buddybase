@@ -10,6 +10,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getPttShortcut, setPttShortcut } from './hotkey';
 import { AvatarSelect } from './AvatarSelect';
 import { AvatarFace } from './AvatarFace';
+import { InfoPanel } from './InfoPanel';
 import { BuddyBaseLogo, BuddyBaseIcon } from './branding/BuddyBaseLogo';
 import { SetupShell, StepModeSelect, StepCodePairing, StepProfilePin, StepHardwarePtt, StepParentAccount, StepEmailVerify, StepChildProfile, StepRulesFinish, playSuccessChime, prettyShortcut, type SetupStep, type ParentAccountDraft, type ChildProfileDraft, type OnboardingRulesDraft } from './SetupFlow';
 import { readMicVolume, readSpeakerVolume } from './audio-settings';
@@ -66,6 +67,7 @@ export function App() {
   const [error, setError] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'general' | 'audio'>('general');
+  const [lang, setLang] = useState<'de' | 'en'>(() => (window.localStorage.getItem('buddybase.lang') === 'en' ? 'en' : 'de'));
   const [updateState, setUpdateState] = useState<UpdateState>({ status: 'idle' });
   const [autostart, setAutostartState] = useState(false);
   const [audioInputs, setAudioInputs] = useState<MediaDeviceInfo[]>([]);
@@ -347,6 +349,14 @@ export function App() {
   }, [settingsOpen, settingsTab, selectedMic]);
 
   const openRoom = async (roomId: string) => {
+    const targetRoom = rooms.find((room) => room.id === roomId);
+    if (targetRoom?.system) {
+      setSettingsOpen(false);
+      setReplyTo(null);
+      setActiveRoom(roomId);
+      setMessages([]);
+      return;
+    }
     setSettingsOpen(false);
     setReplyTo(null);
     setActiveRoom(roomId);
@@ -1035,7 +1045,7 @@ export function App() {
           {textRooms.length === 0 && <p className="muted" style={{ padding: '0 6px' }}>Noch keine Channels.</p>}
           {textRooms.map((room) => (
             <button key={room.id} className={activeRoom === room.id ? 'active' : ''} onClick={() => void openRoom(room.id)}>
-              <span className="msr">{room.type === 'dm' ? 'forum' : 'tag'}</span>
+              <span className="msr">{room.system ? 'info' : room.type === 'dm' ? 'forum' : 'tag'}</span>
               <span className="side-room-name">{room.name}</span>
             </button>
           ))}
@@ -1223,6 +1233,23 @@ export function App() {
                 </div>
                 <div className="setting-row">
                   <div>
+                    <strong>Sprache der Infos</strong>
+                    <p className="muted">FAQ, Änderungshinweise und To-Dos im Info-Kanal.</p>
+                  </div>
+                  <select
+                    value={lang}
+                    onChange={(e) => {
+                      const value = e.target.value === 'en' ? 'en' : 'de';
+                      setLang(value);
+                      window.localStorage.setItem('buddybase.lang', value);
+                    }}
+                  >
+                    <option value="de">Deutsch</option>
+                    <option value="en">English</option>
+                  </select>
+                </div>
+                <div className="setting-row">
+                  <div>
                     <strong>Mit Windows starten</strong>
                     <p className="muted">Optional; standardmäßig aus.</p>
                   </div>
@@ -1357,6 +1384,8 @@ export function App() {
               <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)!.name} waitingCount={voiceWaiting} />
             </Suspense>
           </>
+        ) : activeRoomObj?.system ? (
+          <InfoPanel lang={lang} />
         ) : activeRoom ? (
           <>
             <header className="channel-hero">

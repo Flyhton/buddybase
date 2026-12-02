@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.32 - 2026-12-02
+
+- **Audio-Qualitaet:** Mono-Aufnahme (48 kHz), Opus-Speech-Preset (24 kbps) mit DTX/RED, nur noch ein Mikrofon-Capture fuer VAD. Verbindungsqualitaet wird im Voice-Panel angezeigt.
+- **Info-Kanal:** Globaler ?BuddyBase Info?-Kanal mit FAQ fuer Eltern, Aenderungshinweisen und To-Dos (Eltern/Kind), inkl. Sprachwahl Deutsch/Englisch.
+- **Keine Scrollbalken** mehr in der Sidebar/App (Scrollen bleibt).
+- **Familienname:** Hinweis im Onboarding, dass der Name einmalig gesetzt wird.
+- Server: Login-Rate-Limit, kuerzere Sessions (7 Tage), Familienname einmalig bestaetigbar.
+
 ## 0.1.31 - 2026-12-02
 
 - **Autorennamen im Chat:** Nachrichten zeigen jetzt den Anzeigenamen des Kindes (z. B. ?Finn?) statt einer ID-Kurzform.

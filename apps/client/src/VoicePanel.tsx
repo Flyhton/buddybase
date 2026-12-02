@@ -14,7 +14,7 @@ interface Props {
 export function VoicePanel({ roomId, roomName, waitingCount, autoJoin }: Props) {
   const [mode, setMode] = useState<VoiceMode>('open');
   const [noiseSuppression, setNoiseSuppression] = useState(true);
-  const [state, setState] = useState<VoiceState>({ connected: false, participants: 0, microphone: false, speaking: false, peers: [] });
+  const [state, setState] = useState<VoiceState>({ connected: false, participants: 0, microphone: false, speaking: false, peers: [], quality: 'unknown' });
   const [waiting, setWaiting] = useState(waitingCount < 2);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

@@ -545,6 +545,7 @@ export function StepParentAccount({
 
       <form className="stack" style={{ maxWidth: 560 }} onSubmit={(event: FormEvent) => { event.preventDefault(); onSubmit(); }}>
         <label>Familienname<input value={value.familyName} onChange={(e) => onChange({ ...value, familyName: e.target.value })} required minLength={2} placeholder="z. B. Familie Weber" /></label>
+        <p className="muted" style={{ fontSize: 12 }}>Der Familienname wird einmalig festgelegt und kann später nur über den Support geändert werden.</p>
         <label>Dein Name<input value={value.displayName} onChange={(e) => onChange({ ...value, displayName: e.target.value })} required minLength={2} placeholder="z. B. Markus" /></label>
         <label>E-Mail<input type="email" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })} required autoComplete="email" placeholder="eltern@beispiel.de" /></label>
         <label>Passwort (mindestens 8 Zeichen)<input type="password" value={value.password} onChange={(e) => onChange({ ...value, password: e.target.value })} required minLength={8} autoComplete="new-password" /></label>

@@ -1,4 +1,4 @@
-import { LocalAudioTrack, Room, RoomEvent, Track, type Participant } from 'livekit-client';
+import { AudioPresets, LocalAudioTrack, Room, RoomEvent, Track, type Participant } from 'livekit-client';
 import { MIC_VOLUME_KEY, SPEAKER_VOLUME_KEY, readMicVolume, readSpeakerVolume } from './audio-settings';
 
 export type VoiceMode = 'open' | 'ptt' | 'vad';
@@ -10,12 +10,15 @@ export interface VoicePeer {
   microphone: boolean;
 }
 
+export type VoiceQuality = 'excellent' | 'good' | 'poor' | 'unknown';
+
 export interface VoiceState {
   connected: boolean;
   participants: number;
   microphone: boolean;
   speaking: boolean;
   peers: VoicePeer[];
+  quality: VoiceQuality;
 }
 
 export interface JoinVoiceOptions {
@@ -35,6 +38,7 @@ export class VoiceSession {
   private speaking = false;
   private microphone = true;
   private noiseSuppression = true;
+  private quality: VoiceQuality = 'unknown';
 
   private micTrack: LocalAudioTrack | null = null;
   private micSourceStream: MediaStream | null = null;
@@ -62,6 +66,7 @@ export class VoiceSession {
       microphone: this.microphone,
       speaking: this.speaking,
       peers: this.peers(),
+      quality: this.quality,
     });
   }
 
@@ -92,6 +97,12 @@ export class VoiceSession {
     room.on(RoomEvent.ParticipantConnected, () => this.emit());
     room.on(RoomEvent.ParticipantDisconnected, () => this.emit());
     room.on(RoomEvent.ActiveSpeakersChanged, () => this.emit());
+    room.on(RoomEvent.ConnectionQualityChanged, (quality: string, participant: Participant) => {
+      if (participant.identity === room.localParticipant.identity) {
+        this.quality = quality === 'excellent' ? 'excellent' : quality === 'good' ? 'good' : quality === 'poor' ? 'poor' : 'unknown';
+        this.emit();
+      }
+    });
     room.on(RoomEvent.TrackMuted, () => this.emit());
     room.on(RoomEvent.TrackUnmuted, () => this.emit());
     room.on(RoomEvent.TrackSubscribed, (track: Track) => {
@@ -113,6 +124,11 @@ export class VoiceSession {
     });
 
     await room.connect(options.url, options.token);
+    this.quality = (room.localParticipant.connectionQuality as string) === 'excellent'
+      ? 'excellent'
+      : (room.localParticipant.connectionQuality as string) === 'good'
+        ? 'good'
+        : (room.localParticipant.connectionQuality as string) === 'poor' ? 'poor' : 'unknown';
     await this.publishMicrophone();
     await this.setMicrophone(options.mode === 'open');
     if (options.mode === 'vad') await this.startVad();
@@ -126,6 +142,8 @@ export class VoiceSession {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+        channelCount: 1,
+        sampleRate: 48000,
         echoCancellation: true,
         noiseSuppression: this.noiseSuppression,
         autoGainControl: true,
@@ -136,7 +154,11 @@ export class VoiceSession {
     const source = context.createMediaStreamSource(stream);
     const gain = context.createGain();
     gain.gain.value = this.micVolume;
-    const destination = context.createMediaStreamDestination();
+    const destination = new MediaStreamAudioDestinationNode(context, {
+      channelCount: 1,
+      channelCountMode: 'explicit',
+      channelInterpretation: 'speakers',
+    });
     source.connect(gain);
     gain.connect(destination);
     this.micContext = context;
@@ -145,7 +167,12 @@ export class VoiceSession {
     const track = new LocalAudioTrack(destination.stream.getAudioTracks()[0]!, undefined, true);
     this.micTrack = track;
     await track.mute();
-    await this.room.localParticipant.publishTrack(track, { source: Track.Source.Microphone });
+    await this.room.localParticipant.publishTrack(track, {
+      source: Track.Source.Microphone,
+      audioPreset: AudioPresets.speech,
+      dtx: true,
+      red: true,
+    });
   }
 
   async setMode(mode: VoiceMode): Promise<void> {
@@ -188,15 +215,15 @@ export class VoiceSession {
 
   private async startVad(): Promise<void> {
     this.stopVad();
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true },
-    });
+    const stream = this.micSourceStream;
+    if (!stream) return;
     const context = new AudioContext();
     const source = context.createMediaStreamSource(stream);
     const analyser = context.createAnalyser();
     analyser.fftSize = 512;
     source.connect(analyser);
-    this.stream = stream;
+    // Wichtig: nicht dieser Stream wird gestoppt – er gehoert dem Mikrofon-Track.
+    this.stream = null;
     this.audioContext = context;
     const data = new Uint8Array(analyser.fftSize);
 
