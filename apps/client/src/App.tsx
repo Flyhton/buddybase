@@ -12,7 +12,7 @@ import { AvatarSelect } from './AvatarSelect';
 import { AvatarFace } from './AvatarFace';
 import { InfoPanel } from './InfoPanel';
 import { BuddyBaseLogo, BuddyBaseIcon } from './branding/BuddyBaseLogo';
-import { SetupShell, StepModeSelect, StepCodePairing, StepProfilePin, StepHardwarePtt, StepParentAccount, StepEmailVerify, StepChildProfile, StepRulesFinish, playSuccessChime, prettyShortcut, type SetupStep, type ParentAccountDraft, type ChildProfileDraft, type OnboardingRulesDraft } from './SetupFlow';
+import { SetupShell, StepModeSelect, StepCodePairing, StepProfilePin, StepHardwarePtt, StepParentAccount, StepEmailVerify, StepChildProfile, StepRulesFinish, playSuccessChime, playTestGong, prettyShortcut, type SetupStep, type ParentAccountDraft, type ChildProfileDraft, type OnboardingRulesDraft } from './SetupFlow';
 import { readMicVolume, readSpeakerVolume } from './audio-settings';
 const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default: module.VoicePanel })));
 
@@ -275,6 +275,8 @@ export function App() {
         if (payload.type === 'usage:warning') {
           setUsageRemaining(payload.remainingSeconds ?? null);
           if (payload.status) setUsageInfo(payload.status);
+          // Sanfter Vorwarn-Gong 5 Minuten vor Ende.
+          try { playTestGong(); } catch { /* Audio optional */ }
         }
         if (payload.type === 'usage:ended' && payload.status) {
           setUsageBlocked(payload.status);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.33 - 2026-12-02
+
+- **Vorwarn-Gong:** 5 Minuten vor Ablauf der Spielzeit ertoent ein sanfter Gong im Client.
+- **Wochenend-Mittagspause:** Im Dashboard l?sst sich per Knopfdruck ein Zeitfenster mit Mittagspause (Sa/So 12:30-14:00) einplanen.
+
 ## 0.1.32 - 2026-12-02
 
 - **Audio-Qualitaet:** Mono-Aufnahme (48 kHz), Opus-Speech-Preset (24 kbps) mit DTX/RED, nur noch ein Mikrofon-Capture fuer VAD. Verbindungsqualitaet wird im Voice-Panel angezeigt.
