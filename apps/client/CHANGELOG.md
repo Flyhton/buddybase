@@ -2,6 +2,9 @@
 
 ## 0.1.30 - 2026-12-02
 
+- **Onboarding beim ersten Start:** Neue Familien richten alles direkt im Client ein ? Elternkonto, E-Mail-Bestaetigung, Kinderprofil mit PIN, Zeitregeln ? und der PC wird am Ende automatisch mit dem Kind gekoppelt. Danach ist der Client Kids-only.
+- **Zwei Wege beim Start:** ?Neue Familie einrichten? oder ?Mit Eltern-Code verbinden? (bestehende Familien). Ueber ?Zur Anmeldung? geht es direkt zum Kinder-Login.
+- **Eltern-Absprung:** Auf Login- und Abschluss-Schritt fuehrt ein Link ins Browser-Dashboard (buddy-base.de/dashboard).
 - **Kids-only Client:** Kein Eltern-Login und keine Selbst-Registrierung mehr im Desktop-Client. Anmeldung nur mit Benutzername + PIN, Kopplung per Eltern-Code; bestehende Erwachsenen-Sessions sehen einen Hinweis mit Link zum Browser-Portal.
 - **Update-Hinweis beim Start:** Ist eine neue Version verfuegbar, erscheint ein Banner mit ?Jetzt aktualisieren?. Kinder duerfen das Update selbst installieren (mit Fortschritt und automatischem Neustart).
 - **Eltern-Infos raus:** Der Kinderclient zeigt kein Eltern-Dashboard mehr. Die Verwaltung laeuft ausschliesslich im Browser-Portal (Direktlink bleibt).
