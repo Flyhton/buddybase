@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, del, post } from './api';
+import { del, post } from './api';
 import { registerPushToTalk, PUSH_TO_TALK_SHORTCUT } from './hotkey';
 import { VoiceSession, type VoiceMode, type VoiceState } from './voice';
+import { MIC_VOLUME_KEY, SPEAKER_VOLUME_KEY, readMicVolume, readSpeakerVolume } from './audio-settings';
 
 interface Props {
   roomId: string;
@@ -13,10 +14,12 @@ interface Props {
 export function VoicePanel({ roomId, roomName, waitingCount, autoJoin }: Props) {
   const [mode, setMode] = useState<VoiceMode>('open');
   const [noiseSuppression, setNoiseSuppression] = useState(true);
-  const [state, setState] = useState<VoiceState>({ connected: false, participants: 0, microphone: false, speaking: false });
+  const [state, setState] = useState<VoiceState>({ connected: false, participants: 0, microphone: false, speaking: false, peers: [] });
   const [waiting, setWaiting] = useState(waitingCount < 2);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [micVolume, setMicVolume] = useState(readMicVolume());
+  const [speakerVolume, setSpeakerVolume] = useState(readSpeakerVolume());
   const sessionRef = useRef<VoiceSession | null>(null);
   const autoJoinDone = useRef(false);
 
@@ -29,6 +32,37 @@ export function VoicePanel({ roomId, roomName, waitingCount, autoJoin }: Props) 
     ).then((fn) => { cleanup = fn; });
     return () => cleanup?.();
   }, [mode, state.connected]);
+
+  // Änderungen aus dem Einstellungs-Dialog live übernehmen.
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ mic?: number; speaker?: number }>).detail ?? {};
+      if (typeof detail.mic === 'number') {
+        setMicVolume(detail.mic);
+        sessionRef.current?.setMicVolume(detail.mic);
+      }
+      if (typeof detail.speaker === 'number') {
+        setSpeakerVolume(detail.speaker);
+        sessionRef.current?.setOutputVolume(detail.speaker);
+      }
+    };
+    window.addEventListener('buddybase:audio-volume', handler);
+    return () => window.removeEventListener('buddybase:audio-volume', handler);
+  }, []);
+
+  const changeMicVolume = (value: number) => {
+    setMicVolume(value);
+    localStorage.setItem(MIC_VOLUME_KEY, String(value));
+    sessionRef.current?.setMicVolume(value);
+    window.dispatchEvent(new CustomEvent('buddybase:audio-volume', { detail: { mic: value } }));
+  };
+
+  const changeSpeakerVolume = (value: number) => {
+    setSpeakerVolume(value);
+    localStorage.setItem(SPEAKER_VOLUME_KEY, String(value));
+    sessionRef.current?.setOutputVolume(value);
+    window.dispatchEvent(new CustomEvent('buddybase:audio-volume', { detail: { speaker: value } }));
+  };
 
   const join = async () => {
     setBusy(true);
@@ -49,6 +83,8 @@ export function VoicePanel({ roomId, roomName, waitingCount, autoJoin }: Props) 
         mode,
         noiseSuppression,
       });
+      session.setMicVolume(micVolume);
+      session.setOutputVolume(speakerVolume);
       sessionRef.current = session;
       setWaiting(result.waiting);
     } catch (err) {
@@ -78,6 +114,19 @@ export function VoicePanel({ roomId, roomName, waitingCount, autoJoin }: Props) 
     return () => window.removeEventListener('buddybase:usage-ended', handler);
   });
 
+  const volumeControls = (
+    <div className="voice-volume">
+      <label>
+        <span>🎙️ Mikrofon <em>{Math.round(micVolume * 100)}%</em></span>
+        <input type="range" min={0} max={200} step={5} value={Math.round(micVolume * 100)} onChange={(e) => changeMicVolume(Number(e.target.value) / 100)} />
+      </label>
+      <label>
+        <span>🎧 Lautsprecher <em>{Math.round(speakerVolume * 100)}%</em></span>
+        <input type="range" min={0} max={100} step={5} value={Math.round(speakerVolume * 100)} onChange={(e) => changeSpeakerVolume(Number(e.target.value) / 100)} />
+      </label>
+    </div>
+  );
+
   return (
     <div className="voice">
       <h2>🔊 {roomName}</h2>
@@ -104,6 +153,7 @@ export function VoicePanel({ roomId, roomName, waitingCount, autoJoin }: Props) 
               Rauschunterdrückung
             </label>
           </div>
+          {volumeControls}
           <button onClick={() => void join()} disabled={busy}>{busy ? 'Verbinde …' : 'Raum betreten'}</button>
         </>
       ) : (
@@ -114,15 +164,33 @@ export function VoicePanel({ roomId, roomName, waitingCount, autoJoin }: Props) 
               : `Verbunden mit ${state.participants} Personen`}
             {state.speaking ? ' · du sprichst' : ''}
           </p>
+          <div className="voice-peers">
+            <div className={`voice-peer ${state.speaking ? 'speaking' : ''}`}>
+              <span className="vp-avatar">🙂</span>
+              <span className="vp-name">Du</span>
+              {!state.microphone && <span className="vp-tag muted">stumm</span>}
+              {state.speaking && <span className="vp-tag speaking">spricht</span>}
+            </div>
+            {state.peers.map((peer) => (
+              <div key={peer.identity} className={`voice-peer ${peer.speaking ? 'speaking' : ''}`}>
+                <span className="vp-avatar">🎧</span>
+                <span className="vp-name">{peer.name}</span>
+                {!peer.microphone && <span className="vp-tag muted">stumm</span>}
+                {peer.speaking && <span className="vp-tag speaking">spricht</span>}
+              </div>
+            ))}
+            {state.peers.length === 0 && <p className="muted">Noch niemand sonst hier.</p>}
+          </div>
           <div className="voice-actions">
             <button onClick={() => void sessionRef.current?.pushToTalk(true)} disabled={mode !== 'ptt'}>Mikrofon halten</button>
-            <button onClick={() => void sessionRef.current?.setMode(mode === 'vad' ? 'open' : mode)}>
+            <button onClick={() => void sessionRef.current?.toggleMicrophone()}>
               {state.microphone ? 'Mikrofon stummschalten' : 'Mikrofon aktivieren'}
             </button>
             <button onClick={() => void leave()}>Raum verlassen</button>
           </div>
           {mode === 'ptt' && <p className="muted">Hotkey: Strg + Umschalt + M</p>}
           <p className="muted">{PUSH_TO_TALK_SHORTCUT}</p>
+          {volumeControls}
         </>
       )}
     </div>

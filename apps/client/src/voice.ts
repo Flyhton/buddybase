@@ -1,12 +1,21 @@
-import { Room, RoomEvent, Track } from 'livekit-client';
+import { LocalAudioTrack, Room, RoomEvent, Track, type Participant } from 'livekit-client';
+import { MIC_VOLUME_KEY, SPEAKER_VOLUME_KEY, readMicVolume, readSpeakerVolume } from './audio-settings';
 
 export type VoiceMode = 'open' | 'ptt' | 'vad';
+
+export interface VoicePeer {
+  identity: string;
+  name: string;
+  speaking: boolean;
+  microphone: boolean;
+}
 
 export interface VoiceState {
   connected: boolean;
   participants: number;
   microphone: boolean;
   speaking: boolean;
+  peers: VoicePeer[];
 }
 
 export interface JoinVoiceOptions {
@@ -25,8 +34,26 @@ export class VoiceSession {
   private raf = 0;
   private speaking = false;
   private microphone = true;
+  private noiseSuppression = true;
+
+  private micTrack: LocalAudioTrack | null = null;
+  private micSourceStream: MediaStream | null = null;
+  private micContext: AudioContext | null = null;
+  private micGain: GainNode | null = null;
+  private micVolume = readMicVolume();
+  private outputVolume = readSpeakerVolume();
 
   onState?: (state: VoiceState) => void;
+
+  private peers(): VoicePeer[] {
+    if (!this.room) return [];
+    return [...this.room.remoteParticipants.values()].map((participant: Participant) => ({
+      identity: participant.identity,
+      name: participant.name || participant.identity.slice(-6),
+      speaking: participant.isSpeaking,
+      microphone: participant.isMicrophoneEnabled,
+    }));
+  }
 
   private emit(): void {
     this.onState?.({
@@ -34,12 +61,22 @@ export class VoiceSession {
       participants: this.room ? this.room.remoteParticipants.size + 1 : 0,
       microphone: this.microphone,
       speaking: this.speaking,
+      peers: this.peers(),
+    });
+  }
+
+  private applyOutputVolume(): void {
+    document.querySelectorAll<HTMLAudioElement>('audio[data-buddybase-voice="true"]').forEach((element) => {
+      element.volume = this.outputVolume;
     });
   }
 
   async join(options: JoinVoiceOptions): Promise<void> {
     await this.leave();
     this.mode = options.mode;
+    this.noiseSuppression = options.noiseSuppression;
+    this.micVolume = readMicVolume();
+    this.outputVolume = readSpeakerVolume();
 
     const room = new Room({
       adaptiveStream: true,
@@ -54,12 +91,16 @@ export class VoiceSession {
 
     room.on(RoomEvent.ParticipantConnected, () => this.emit());
     room.on(RoomEvent.ParticipantDisconnected, () => this.emit());
+    room.on(RoomEvent.ActiveSpeakersChanged, () => this.emit());
+    room.on(RoomEvent.TrackMuted, () => this.emit());
+    room.on(RoomEvent.TrackUnmuted, () => this.emit());
     room.on(RoomEvent.TrackSubscribed, (track: Track) => {
       if (track.kind !== Track.Kind.Audio) return;
-      const element = track.attach();
+      const element = track.attach() as HTMLAudioElement;
       element.autoplay = true;
+      element.volume = this.outputVolume;
+      element.dataset.buddybaseVoice = 'true';
       document.body.appendChild(element);
-      (element as HTMLAudioElement).dataset.buddybaseVoice = 'true';
     });
     room.on(RoomEvent.TrackUnsubscribed, (track: Track) => {
       document.querySelectorAll('audio[data-buddybase-voice="true"]').forEach((element) => element.remove());
@@ -72,9 +113,39 @@ export class VoiceSession {
     });
 
     await room.connect(options.url, options.token);
+    await this.publishMicrophone();
     await this.setMicrophone(options.mode === 'open');
     if (options.mode === 'vad') await this.startVad();
     this.emit();
+  }
+
+  /** Eigenes Mikrofon mit Gain-Regler veröffentlichen (Lautstärke pro Kind einstellbar). */
+  private async publishMicrophone(): Promise<void> {
+    if (!this.room) return;
+    const deviceId = localStorage.getItem('buddybase.mic') ?? '';
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+        echoCancellation: true,
+        noiseSuppression: this.noiseSuppression,
+        autoGainControl: true,
+      },
+    });
+    this.micSourceStream = stream;
+    const context = new AudioContext();
+    const source = context.createMediaStreamSource(stream);
+    const gain = context.createGain();
+    gain.gain.value = this.micVolume;
+    const destination = context.createMediaStreamDestination();
+    source.connect(gain);
+    gain.connect(destination);
+    this.micContext = context;
+    this.micGain = gain;
+
+    const track = new LocalAudioTrack(destination.stream.getAudioTracks()[0]!, undefined, true);
+    this.micTrack = track;
+    await track.mute();
+    await this.room.localParticipant.publishTrack(track, { source: Track.Source.Microphone });
   }
 
   async setMode(mode: VoiceMode): Promise<void> {
@@ -91,9 +162,26 @@ export class VoiceSession {
     await this.setMicrophone(active);
   }
 
+  async toggleMicrophone(): Promise<void> {
+    await this.setMicrophone(!this.microphone);
+  }
+
+  /** Mikrofon-Lautstärke (0 = stumm … 2 = doppelt so laut). */
+  setMicVolume(volume: number): void {
+    this.micVolume = Math.min(2, Math.max(0, volume));
+    if (this.micGain) this.micGain.gain.value = this.micVolume;
+  }
+
+  /** Lautstärke aller Stimmen im Raum (0 … 1). */
+  setOutputVolume(volume: number): void {
+    this.outputVolume = Math.min(1, Math.max(0, volume));
+    this.applyOutputVolume();
+  }
+
   private async setMicrophone(enabled: boolean): Promise<void> {
-    if (!this.room) return;
-    await this.room.localParticipant.setMicrophoneEnabled(enabled);
+    if (this.micTrack) {
+      await (enabled ? this.micTrack.unmute() : this.micTrack.mute());
+    }
     this.microphone = enabled;
     this.emit();
   }
@@ -141,6 +229,14 @@ export class VoiceSession {
 
   async leave(): Promise<void> {
     this.stopVad();
+    this.micTrack?.stop();
+    this.micTrack = null;
+    this.micSourceStream?.getTracks().forEach((track) => track.stop());
+    this.micSourceStream = null;
+    this.micGain?.disconnect();
+    this.micGain = null;
+    void this.micContext?.close();
+    this.micContext = null;
     if (this.room) {
       const room = this.room;
       this.room = null;

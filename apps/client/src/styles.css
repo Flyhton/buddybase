@@ -296,6 +296,58 @@ input:focus { outline: 2px solid rgba(79,219,200,.28); border-color: var(--kp-te
   color: var(--kp-teal-400);
 }
 .friend-group-label:first-of-type { padding-top: 2px; }
+
+/* ===== Update-Hinweis für Kinder ===== */
+.update-banner {
+  display: flex; align-items: center; gap: 12px; margin: 10px 16px; padding: 12px 14px;
+  border-radius: 14px; background: linear-gradient(90deg, rgba(0,180,162,.16), rgba(2,132,199,.14));
+  border: 1px solid rgba(79,219,200,.35); box-shadow: var(--kp-shadow-card-dark);
+}
+.update-banner .msr { color: var(--kp-teal-400); font-size: 26px; }
+.update-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.update-text strong { font-size: 13px; }
+.update-text span { font-size: 11px; color: var(--kp-dark-text-secondary); }
+.update-banner button { white-space: nowrap; }
+.update-banner.installing { background: rgba(79,219,200,.08); }
+
+/* ===== Eingehender Anruf ===== */
+.call-overlay { z-index: 120; }
+.call-modal { text-align: center; display: grid; justify-items: center; gap: 4px; padding: 26px; max-width: 420px; }
+.call-pulse {
+  width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 8px;
+  background: rgba(79,219,200,.16); color: var(--kp-teal-400); animation: callPulse 1.6s ease-in-out infinite;
+}
+.call-pulse .msr { font-size: 34px; }
+@keyframes callPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(79,219,200,.35); }
+  50% { transform: scale(1.06); box-shadow: 0 0 0 14px rgba(79,219,200,0); }
+}
+.call-actions { display: flex; gap: 10px; margin-top: 16px; }
+.call-accept { background: var(--kp-teal-500); color: #04120f; box-shadow: 0 3px 0 #005048; }
+.call-decline { background: rgba(255,107,91,.15); color: #ff8f84; border: 1px solid rgba(255,107,91,.35); box-shadow: none; }
+
+/* ===== Voice: Teilnehmer & Lautstärke ===== */
+.voice-peers { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(187,202,198,.1); }
+.voice-peer { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.voice-peer .vp-avatar { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: rgba(79,219,200,.12); }
+.voice-peer.speaking { color: var(--kp-teal-400); }
+.voice-peer.speaking .vp-avatar { box-shadow: 0 0 0 2px rgba(79,219,200,.5); }
+.vp-tag { margin-left: auto; font-size: 10px; font-family: var(--kp-font-mono); padding: 1px 6px; border-radius: 999px; }
+.vp-tag.speaking { background: rgba(79,219,200,.18); color: #8ff5e6; }
+.vp-tag.muted { color: var(--kp-dark-text-secondary); }
+.voice-volume { display: grid; gap: 8px; margin: 10px 0; }
+.voice-volume label { display: grid; gap: 4px; font-size: 12px; }
+.voice-volume label span { display: flex; justify-content: space-between; color: var(--kp-dark-text-secondary); }
+.voice-volume em { font-style: normal; font-family: var(--kp-font-mono); color: var(--kp-teal-400); }
+.voice-volume input[type="range"] { width: 100%; accent-color: var(--kp-teal-400); }
+.side-room-live { display: block; font-size: 10px; color: var(--kp-teal-400); opacity: .9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-room-count { margin-left: auto; font-family: var(--kp-font-mono); font-size: 10px; background: rgba(79,219,200,.16); color: #8ff5e6; border-radius: 999px; padding: 1px 6px; }
+
+/* ===== Einstellungen: Lautstärke-Regler ===== */
+.volume-slider { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.volume-slider input[type="range"] { flex: 1; accent-color: var(--kp-teal-400); }
+.volume-slider .mono { font-family: var(--kp-font-mono); font-size: 12px; color: var(--kp-teal-400); min-width: 44px; text-align: right; }
+.login-page .update-banner { width: min(520px, 100%); margin: 0 0 14px; }
 .reply-quote { display: flex; gap: 8px; align-items: center; margin: 2px 0 6px; padding: 6px 10px; border-left: 3px solid var(--kp-teal-400); background: rgba(79,219,200,.06); border-radius: 8px; font-size: 12px; color: var(--kp-dark-text-secondary); }
 .reply-quote strong { color: var(--kp-teal-400); font-size: 12px; }
 .reply-quote span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

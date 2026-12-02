@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.30 - 2026-12-02
+
+- **Update-Hinweis beim Start:** Ist eine neue Version verfuegbar, erscheint ein Banner mit ?Jetzt aktualisieren?. Kinder duerfen das Update selbst installieren (mit Fortschritt und automatischem Neustart).
+- **Eltern-Infos raus:** Der Kinderclient zeigt kein Eltern-Dashboard mehr. Die Verwaltung laeuft ausschliesslich im Browser-Portal (Direktlink bleibt).
+- **Mikrofon- & Lautsprecher-Lautstaerke:** Neue Regler in den Einstellungen (Mikrofon 0?200 %, Lautsprecher 0?100 %) und direkt im Voice-Panel. Werte werden gespeichert und live angewendet.
+- **Anrufe:** Familienraum ist jetzt anrufbar (auch als Textraum). Freundschafts-Anrufe funktionieren mit dem reparierten DM-Raum.
+- **Eingehender Anruf:** Grosser Anruf-Dialog mit Klingelton und Annehmen/Ablehnen statt kleiner Leiste.
+- **Wer ist im Raum:** Voice-Raeume zeigen in der Seitenleiste und im Raumkopf die Namen der Kinder; im Voice-Panel werden Teilnehmer mit ?spricht?/?stumm? live angezeigt.
+- **Mikrofon-Toggle repariert:** Stummschalten/Aktivieren funktioniert jetzt als echter Umschalter.
+
 ## 0.1.29 - 2026-12-02
 
 - **Freundschafts-Freigabe repariert:** Bestaetigt das Kind als letzter Schritt, wird jetzt der DM-/Chatraum angelegt (vorher blieb die Freundschaft ohne Chat). Beim Serverstart werden fehlende R?ume bestehender Freigaben automatisch nachgezogen.

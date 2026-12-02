@@ -11,6 +11,7 @@ import { getPttShortcut, setPttShortcut } from './hotkey';
 import { AvatarSelect } from './AvatarSelect';
 import { BuddyBaseLogo, BuddyBaseIcon } from './branding/BuddyBaseLogo';
 import { SetupShell, StepModeSelect, StepCodePairing, StepProfilePin, StepHardwarePtt, playSuccessChime, prettyShortcut, type SetupStep } from './SetupFlow';
+import { readMicVolume, readSpeakerVolume } from './audio-settings';
 const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default: module.VoicePanel })));
 
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉', '🔥', '😎', '🙏', '👏', '😢', '😡', '💯'];
@@ -27,44 +28,6 @@ interface ParentOverview {
   children: ChildProfile[];
   friendships: FriendshipView[];
   rooms: RoomView[];
-}
-
-function ParentChildCard({ child, run }: { child: ChildProfile; run: (action: () => Promise<unknown>) => Promise<void> }) {
-  const [minutes, setMinutes] = useState(child.rules.dailyMinutes);
-  const [open, setOpen] = useState(false);
-  const limitSeconds = child.rules.dailyMinutes * 60;
-  const remaining = Math.max(0, Math.round((limitSeconds - child.usedSeconds) / 60));
-  const usedPct = Math.min(100, Math.round((child.usedSeconds / Math.max(1, limitSeconds)) * 100));
-  return (
-    <div className="child-card adult">
-      <div className={`card-strip ${child.online ? 'teal' : ''}`} />
-      <div className="child-top">
-        <div className="child-avatar">
-          <span>{child.avatar || '🦊'}</span>
-          <i className={`status-dot ${child.online ? 'online' : ''}`} />
-        </div>
-        <div className="child-id">
-          <h2>{child.displayName} <span className="tag mono">@{child.username}</span></h2>
-          <span className="muted mono">{child.online ? '● online' : '○ offline'} · {formatSeconds(child.usedSeconds)} heute</span>
-        </div>
-        <button onClick={() => setOpen(!open)}>{open ? 'Schließen' : 'Verwalten'}</button>
-      </div>
-      <div className="budget-box">
-        <div className="budget-head">
-          <span>⏱ Tages-Spielzeit</span>
-          <span className="budget-remaining">{remaining} Min verbleibend</span>
-        </div>
-        <div className="progress big"><div style={{ width: `${usedPct}%` }} /></div>
-        <div className="budget-foot mono"><span>{Math.round(child.usedSeconds / 60)} Min verbraucht</span><span>Gesamtlimit: {child.rules.dailyMinutes} Min</span></div>
-      </div>
-      {open && (
-        <div className="edit-area">
-          <label>Minuten pro Tag<input type="number" min={1} max={1440} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>
-          <button type="button" onClick={() => void run(() => api(`/parent/children/${child.id}/screen-time`, { method: 'PUT', body: JSON.stringify({ dailyMinutes: minutes, windows: child.rules.windows }) }))}>Zeitlimit speichern</button>
-        </div>
-      )}
-    </div>
-  );
 }
 
 function getOrCreateDeviceId() {
@@ -111,6 +74,9 @@ export function App() {
   const [newChild, setNewChild] = useState({ displayName: '', username: '', pin: '', avatar: '🦊' });
   const [appVersion, setAppVersion] = useState('');
   const [voiceWaiting, setVoiceWaiting] = useState(0);
+  const [voiceOccupancy, setVoiceOccupancy] = useState<Record<string, { identity: string; name: string }[]>>({});
+  const [micVolume, setMicVolumeState] = useState(readMicVolume());
+  const [speakerVolume, setSpeakerVolumeState] = useState(readSpeakerVolume());
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [usageRemaining, setUsageRemaining] = useState<number | null>(null);
   const [usageBlocked, setUsageBlocked] = useState<UsageStatus | null>(null);
@@ -171,12 +137,15 @@ export function App() {
         setFriendships([]);
         setRooms(overview.rooms);
       } else {
-        const [friends, roomList] = await Promise.all([
+        const [friends, roomList, occupancy] = await Promise.all([
           api<{ friendships: FriendshipView[] }>('/friends'),
           api<{ rooms: RoomView[] }>('/rooms'),
+          api<{ rooms: Record<string, { identity: string; name: string }[]> }>('/voice/occupancy')
+            .catch(() => ({ rooms: {} as Record<string, { identity: string; name: string }[]> })),
         ]);
         setFriendships(friends.friendships);
         setRooms(roomList.rooms);
+        setVoiceOccupancy(occupancy.rooms ?? {});
         setParentOverview(null);
         const key = `buddybase.avatarSetup.${me.account.id}`;
         if (!window.localStorage.getItem(key)) setNeedsAvatarSetup(true);
@@ -225,6 +194,28 @@ export function App() {
     void currentAutostart().then(setAutostartState);
     void getVersion().then(setAppVersion).catch(() => {});
   }, []);
+
+  // Update-Hinweis: Kinder dürfen selbst aktualisieren.
+  const updateBanner = updateState.status === 'available' || updateState.status === 'installing' ? (
+    <div className={`update-banner ${updateState.status === 'installing' ? 'installing' : ''}`}>
+      <span className="msr">{updateState.status === 'installing' ? 'downloading' : 'system_update'}</span>
+      <div className="update-text">
+        <strong>
+          {updateState.status === 'installing'
+            ? `Update wird installiert … ${updateState.progress}%`
+            : `Neues Update verfügbar: v${updateState.version}`}
+        </strong>
+        <span>
+          {updateState.status === 'installing'
+            ? 'Die App startet danach automatisch neu.'
+            : 'Du kannst BuddyBase selbst aktualisieren – dauert nur einen Moment.'}
+        </span>
+      </div>
+      {updateState.status === 'available' && (
+        <button type="button" onClick={() => void installUpdate(setUpdateState)}>Jetzt aktualisieren</button>
+      )}
+    </div>
+  ) : null;
 
   useEffect(() => {
     if (!account) return;
@@ -397,6 +388,36 @@ export function App() {
     setOutgoingCall(null);
   };
 
+  // Klingelton, solange ein Anruf eingeht.
+  useEffect(() => {
+    if (!incomingCall) return;
+    let context: AudioContext | null = null;
+    let stopped = false;
+    try { context = new AudioContext(); } catch { context = null; }
+    const beep = (offset: number) => {
+      if (!context || stopped) return;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      const at = context.currentTime + offset;
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(880, at);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.22, at + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.45);
+      oscillator.connect(gain).connect(context.destination);
+      oscillator.start(at);
+      oscillator.stop(at + 0.5);
+    };
+    const ring = () => { beep(0); beep(0.6); };
+    ring();
+    const timer = window.setInterval(ring, 2400);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      void context?.close();
+    };
+  }, [incomingCall?.callId]);
+
   const run = async (action: () => Promise<unknown>) => {
     try {
       await action();
@@ -564,7 +585,7 @@ export function App() {
   if (!account) {
     if (deviceApproval) {
       return (
-        <div className="login-page"><div className="drag-strip" data-tauri-drag-region />
+        <div className="login-page"><div className="drag-strip" data-tauri-drag-region />{updateBanner}
           <form className="login-card" onSubmit={(event: FormEvent) => {
             event.preventDefault();
             void run(async () => {
@@ -619,7 +640,7 @@ export function App() {
       );
     }
     return (
-      <div className="login-page"><div className="drag-strip" data-tauri-drag-region />
+      <div className="login-page"><div className="drag-strip" data-tauri-drag-region />{updateBanner}
         <form className="login-card" onSubmit={(event: FormEvent) => {
           event.preventDefault();
           void run(async () => {
@@ -772,7 +793,7 @@ export function App() {
 
   if (needsAvatarSetup && account.accountType === 'child') {
     return (
-      <div className="login-page"><div className="drag-strip" data-tauri-drag-region />
+      <div className="login-page"><div className="drag-strip" data-tauri-drag-region />{updateBanner}
         <div className="login-card setup-card">
           <h1>Wähle deinen Avatar! 🎨</h1>
           <p className="muted">So sehen dich deine Freunde in BuddyBase.</p>
@@ -783,36 +804,10 @@ export function App() {
     );
   }
 
-  // --- Parent/adult view ---
+  // --- Parent/adult view: Verwaltung läuft im Browser-Dashboard ---
   if (account.accountType === 'adult') {
     return (
       <div className="app adult-mode">
-        <aside className="sidebar adult-sidebar">
-          <div className="side-head">
-            <div className="side-kicker">Verwaltungszentrale</div>
-            <div className="side-title">Eltern-Steuerung</div>
-          </div>
-          <button className={!settingsOpen ? 'active' : ''} onClick={() => setSettingsOpen(false)}>
-            <span className="side-ico">👨‍👩‍👧</span>
-            <span className="side-label">Kinder &amp; Familie</span>
-            <span className="side-badge">{parentOverview?.children.length ?? 0} Aktiv</span>
-          </button>
-          <button className={settingsOpen ? 'active' : ''} onClick={() => setSettingsOpen(true)}>
-            <span className="side-ico">⚙️</span>
-            <span className="side-label">Einstellungen</span>
-            <span className="side-dot" />
-          </button>
-          <div className="sidebar-footer adult-user-card">
-            <div className="user-line">
-              <div className="user-avatar">{(account.displayName || 'E').slice(0, 1)}</div>
-              <div className="user-meta">
-                <strong>{account.displayName}</strong>
-                <span className="muted">Eltern-Admin</span>
-              </div>
-            </div>
-            <button onClick={() => void run(() => post('/auth/logout')).then(() => { setAccount(null); setUsageBlocked(null); setParentOverview(null); })}>Abmelden</button>
-          </div>
-        </aside>
         <main className="main">
           <div className="app-topbar adult" data-tauri-drag-region>
             <div className="app-topbar-left">
@@ -828,109 +823,42 @@ export function App() {
                   <button className="win-btn close" title="Schließen (in Tray)" onClick={() => void tauriWindow.close()}><span className="msr">close</span></button>
                 </div>
               )}
-              <button className="nav-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>☰</button>
             </div>
           </div>
-          {settingsOpen ? (
-            <section className="settings">
-              <h2>Einstellungen</h2>
-              <div className="setting-row">
-                <div><strong>Eltern-Dashboard</strong><p className="muted">Vollständiges Dashboard im Browser öffnen.</p></div>
-                <button onClick={() => void openExternal('https://buddy-base.de/dashboard/')}>Eltern-Dashboard öffnen</button>
-              </div>
-              <div className="setting-row">
-                <div><strong>Server-Adresse</strong><p className="muted">Standard: {DEFAULT_SERVER_URL}</p></div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', minWidth: 260 }}>
-                  <input value={serverUrl} onChange={(e) => setServerUrlState(e.target.value)} placeholder={DEFAULT_SERVER_URL} />
-                  <button onClick={() => { void persistServerUrl(serverUrl).then(() => { setServerUrlState(apiBase()); window.location.reload(); }); }}>Speichern</button>
-                </div>
-              </div>
-              <div className="setting-row">
-                <div><strong>Updates</strong><p className="muted">{updateLabel || 'Version prüfen'}</p></div>
-                <button disabled={updateState.status === 'checking' || updateState.status === 'installing'} onClick={() => void installUpdate(setUpdateState)}>Nach Updates prüfen</button>
-              </div>
-              <div className="setting-row">
-                <div><strong>Mit Windows starten</strong><p className="muted">Optional.</p></div>
-                <label className="switch"><input type="checkbox" checked={autostart} onChange={async (e) => { setAutostartState(await setAutostart(e.target.checked)); }} /></label>
-              </div>
-              <div className="setting-row"><div><strong>Version</strong><p className="muted">BuddyBase Client {appVersion || '...'}</p></div></div>
-            </section>
-          ) : (
-            <section className="settings adult-page">
-              <div className="page-head">
-                <div>
-                  <div className="page-kicker"><span className="live-dot" /> Knotenpunkt aktiv <span className="app-topbar-meta">{new URL(serverUrl).host}</span></div>
-                  <h1>Familie &amp; Kinder-Profile</h1>
-                  <p className="muted">Verwalte Zeitlimits und Freigaben auf einen Blick. Chat-Inhalte bleiben konsequent privat und unsichtbar.</p>
-                </div>
-              </div>
 
-              <div className="bento">
-                <div className="bento-card">
-                  <div className="bento-top"><span className="bento-label">Registrierte Profile</span><span className="bento-ico">👥</span></div>
-                  <div className="bento-value">{parentOverview?.children.length ?? 0}<span className="bento-sub">Profile verknüpft</span></div>
-                  <div className="bento-foot mono">{(parentOverview?.children ?? []).map((c) => c.displayName).join(' • ') || '—'}</div>
-                </div>
-                <div className="bento-card">
-                  <div className="bento-top"><span className="bento-label">Offene Freigaben</span><span className="bento-ico warn">👤</span></div>
-                  <div className="bento-value warn">{(parentOverview?.friendships ?? []).filter((f) => f.status !== 'approved').length}<span className="bento-sub">Anfragen warten</span></div>
-                  <div className="bento-foot mono">{(parentOverview?.friendships ?? []).filter((f) => f.status !== 'approved').map((f) => f.peer.displayName).join(', ') || 'Keine offenen Anfragen'}</div>
-                </div>
-                <div className="bento-card">
-                  <div className="bento-top"><span className="bento-label">Zeitstatus Heute</span><span className="bento-ico">⏱</span></div>
-                  <div className="bento-value">{(() => {
-                    const online = (parentOverview?.children ?? []).find((c) => c.online);
-                    if (!online) return <span>Offline</span>;
-                    return <>{Math.max(0, Math.round((online.rules.dailyMinutes * 60 - online.usedSeconds) / 60))}<span className="bento-sub">Min übrig</span></>;
-                  })()}</div>
-                  <div className="bento-foot mono">{(() => {
-                    const online = (parentOverview?.children ?? []).find((c) => c.online);
-                    return online ? `${online.displayName}: aktiv` : 'Kein Kind online';
-                  })()}</div>
-                </div>
-                <div className="bento-card">
-                  <div className="bento-top"><span className="bento-label">Server &amp; Client</span><span className="bento-ico">✅</span></div>
-                  <div className="bento-value">SSL<span className="bento-sub">verbunden</span></div>
-                  <div className="bento-foot mono">{new URL(serverUrl).host}{appVersion ? ` • v${appVersion}` : ''}</div>
-                </div>
+          <section className="settings adult-page">
+            <div className="page-head">
+              <div>
+                <div className="page-kicker"><span className="live-dot" /> Verwaltung im Browser</div>
+                <h1>Eltern-Dashboard</h1>
+                <p className="muted">
+                  Zeitlimits, Kinderprofile, Freundschafts-Freigaben und gekoppelte Geräte verwaltest du im geschützten
+                  Eltern-Portal. Der Client bleibt der Chat- und Voice-Ort für die Familie.
+                </p>
               </div>
+            </div>
 
-              <div className="child-grid">
-                {(parentOverview?.children ?? []).map((child) => (
-                  <ParentChildCard key={child.id} child={child} run={run} />
-                ))}
+            <div className="setting-row">
+              <div><strong>Eltern-Portal öffnen</strong><p className="muted">buddy-base.de/dashboard</p></div>
+              <button onClick={() => void openExternal('https://buddy-base.de/dashboard/')}>Dashboard öffnen</button>
+            </div>
+            <div className="setting-row">
+              <div><strong>Updates</strong><p className="muted">{updateLabel || 'Version prüfen'}</p></div>
+              <button disabled={updateState.status === 'checking' || updateState.status === 'installing'} onClick={() => void installUpdate(setUpdateState)}>Nach Updates prüfen</button>
+            </div>
+            <div className="setting-row">
+              <div><strong>Server-Adresse</strong><p className="muted">Standard: {DEFAULT_SERVER_URL}</p></div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', minWidth: 260 }}>
+                <input value={serverUrl} onChange={(e) => setServerUrlState(e.target.value)} placeholder={DEFAULT_SERVER_URL} />
+                <button onClick={() => { void persistServerUrl(serverUrl).then(() => { setServerUrlState(apiBase()); window.location.reload(); }); }}>Speichern</button>
               </div>
+            </div>
+            <div className="setting-row">
+              <div><strong>Version</strong><p className="muted">BuddyBase Client {appVersion || '...'}</p></div>
+              <button onClick={() => void run(() => post('/auth/logout')).then(() => { setAccount(null); setParentOverview(null); })}>Abmelden</button>
+            </div>
+          </section>
 
-              <div className="panel">
-                <h3>Kind hinzufügen</h3>
-                <form className="panel-form" onSubmit={(e) => {
-                  e.preventDefault();
-                  void run(async () => { await post('/parent/children', newChild); setNewChild({ displayName: '', username: '', pin: '', avatar: '🦊' }); });
-                }}>
-                  <label>Name<input value={newChild.displayName} onChange={(e) => setNewChild({ ...newChild, displayName: e.target.value })} required /></label>
-                  <label>Benutzername<input value={newChild.username} onChange={(e) => setNewChild({ ...newChild, username: e.target.value })} required /></label>
-                  <label>PIN<input value={newChild.pin} onChange={(e) => setNewChild({ ...newChild, pin: e.target.value })} required pattern="\d{4,10}" /></label>
-                  <label>Avatar
-                    <AvatarSelect value={newChild.avatar} onSelect={(avatar) => setNewChild({ ...newChild, avatar })} />
-                  </label>
-                  <button type="submit">Kind anlegen</button>
-                </form>
-              </div>
-              <div className="panel">
-                <h3>Offene Freundschaftsanfragen</h3>
-                {(parentOverview?.friendships ?? []).filter((f) => f.status !== 'approved').map((f) => (
-                  <div key={f.id} className="request-row">
-                    <span className="req-peer">{f.peer.avatar || '🦊'} <strong>{f.peer.displayName}</strong> <small className="muted">{f.status}</small></span>
-                    <span className="req-actions">
-                      <button onClick={() => void run(() => post(`/parent/friendships/${f.id}/approve`))}>Freigeben</button>
-                      <button className="ghost" onClick={() => void run(() => post(`/parent/friendships/${f.id}/reject`))}>Ablehnen</button>
-                    </span>
-                  </div>
-                ))}
-                {!(parentOverview?.friendships ?? []).some((f) => f.status !== 'approved') && <p className="muted">Keine offenen Anfragen.</p>}
-              </div>
-            </section>
-          )}
           {error && <div className="alert floating">{error}</div>}
         </main>
       </div>
@@ -971,6 +899,7 @@ export function App() {
           <button className="nav-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>☰</button>
         </div>
       </div>
+      {updateBanner}
       <div className="shell-body">
         <nav className="icon-rail">
           <button title="Squads" className={railActive === 'squads' ? 'active' : ''} onClick={() => openFirstRoom('text')}>
@@ -1017,12 +946,19 @@ export function App() {
         </div>
         <div className="side-section">
           <span className="side-label">Voice Räume</span>
-          {voiceRooms.map((room) => (
-            <button key={room.id} className={activeRoom === room.id ? 'active' : ''} onClick={() => void openRoom(room.id)}>
-              <span className="msr">volume_down</span>
-              <span className="side-room-name">{room.name}</span>
-            </button>
-          ))}
+          {voiceRooms.map((room) => {
+            const occupants = voiceOccupancy[room.id] ?? [];
+            return (
+              <button key={room.id} className={activeRoom === room.id ? 'active' : ''} onClick={() => void openRoom(room.id)}>
+                <span className="msr">volume_down</span>
+                <span className="side-room-name">
+                  {room.name}
+                  {occupants.length > 0 && <small className="side-room-live">{occupants.map((person) => person.name).join(', ')}</small>}
+                </span>
+                {occupants.length > 0 && <span className="side-room-count">{occupants.length}</span>}
+              </button>
+            );
+          })}
           {voiceRooms.length === 0 && <p className="muted" style={{ padding: '0 6px' }}>Keine Voice-Räume.</p>}
         </div>
         <div className="side-section">
@@ -1251,6 +1187,50 @@ export function App() {
                     <button type="button" onClick={() => void testSpeaker()}>Ton testen</button>
                   </div>
                 </div>
+                <div className="setting-row">
+                  <div style={{ width: '100%' }}>
+                    <strong>Mikrofon-Lautstärke</strong>
+                    <p className="muted">So laut hören dich deine Freunde.</p>
+                    <div className="volume-slider">
+                      <input
+                        type="range"
+                        min={0}
+                        max={200}
+                        step={5}
+                        value={Math.round(micVolume * 100)}
+                        onChange={(e) => {
+                          const value = Number(e.target.value) / 100;
+                          setMicVolumeState(value);
+                          localStorage.setItem('buddybase.micVolume', String(value));
+                          window.dispatchEvent(new CustomEvent('buddybase:audio-volume', { detail: { mic: value } }));
+                        }}
+                      />
+                      <span className="mono">{Math.round(micVolume * 100)}%</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="setting-row">
+                  <div style={{ width: '100%' }}>
+                    <strong>Lautsprecher-Lautstärke</strong>
+                    <p className="muted">So laut hörst du deine Freunde.</p>
+                    <div className="volume-slider">
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={Math.round(speakerVolume * 100)}
+                        onChange={(e) => {
+                          const value = Number(e.target.value) / 100;
+                          setSpeakerVolumeState(value);
+                          localStorage.setItem('buddybase.speakerVolume', String(value));
+                          window.dispatchEvent(new CustomEvent('buddybase:audio-volume', { detail: { speaker: value } }));
+                        }}
+                      />
+                      <span className="mono">{Math.round(speakerVolume * 100)}%</span>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
           </section>
@@ -1267,6 +1247,12 @@ export function App() {
                     <span className="pill-mini teal"><i className="live-dot" /> Sprachraum</span>
                   </div>
                   <p className="muted"><span className="msr">lock</span> Gesicherter Squad-Channel • Push-to-Talk oder offen</p>
+                  {(() => {
+                    const occupants = voiceOccupancy[activeRoom] ?? [];
+                    return occupants.length > 0
+                      ? <p className="muted">🎧 Jetzt drin: <strong>{occupants.map((person) => person.name).join(', ')}</strong></p>
+                      : <p className="muted">🎧 Noch niemand im Raum – sei die/der Erste!</p>;
+                  })()}
                 </div>
               </div>
               <button type="button" className="ghost hero-action" onClick={() => void startCall(activeRoom)}><span className="msr">call</span> Raum anrufen</button>
@@ -1279,18 +1265,26 @@ export function App() {
           <>
             <header className="channel-hero">
               <div className="hero-left">
-                <div className="hero-ico"><span className="msr">{rooms.find((room) => room.id === activeRoom)?.type === 'dm' ? 'forum' : 'tag'}</span></div>
+                <div className="hero-ico"><span className="msr">{activeRoomObj?.type === 'dm' ? 'forum' : activeRoomObj?.id.startsWith('fam_') ? 'family_restroom' : 'tag'}</span></div>
                 <div className="hero-meta">
                   <div className="hero-title-row">
-                    <h1>{rooms.find((room) => room.id === activeRoom)?.name ?? 'Direktnachricht'}</h1>
-                    <span className="pill-mini teal"><span className="msr">verified</span> Nur freigegebene Freunde</span>
+                    <h1>{activeRoomObj?.name ?? 'Direktnachricht'}</h1>
+                    <span className="pill-mini teal"><span className="msr">verified</span> {activeRoomObj?.id.startsWith('fam_') ? 'Familie' : 'Nur freigegebene Freunde'}</span>
                   </div>
-                  <p className="muted">{rooms.find((room) => room.id === activeRoom)?.type === 'dm' ? 'Direkter Chat — nur ihr zwei' : 'Squad-Channel — nur freigegebene Freunde'}</p>
+                  <p className="muted">
+                    {activeRoomObj?.type === 'dm'
+                      ? 'Direkter Chat — nur ihr zwei'
+                      : activeRoomObj?.id.startsWith('fam_')
+                        ? 'Familien-Chat — nur eure Familie'
+                        : 'Squad-Channel — nur freigegebene Freunde'}
+                  </p>
                 </div>
               </div>
-              <button type="button" className="ghost hero-action" onClick={() => void startCall(activeRoom)}>
-                <span className="msr">call</span> {rooms.find((room) => room.id === activeRoom)?.type === 'dm' ? 'Anrufen' : 'Raum anrufen'}
-              </button>
+              {(activeRoomObj?.type === 'dm' || activeRoomObj?.id.startsWith('fam_')) && (
+                <button type="button" className="ghost hero-action" onClick={() => void startCall(activeRoom!)}>
+                  <span className="msr">call</span> {activeRoomObj?.type === 'dm' ? 'Anrufen' : 'Familie anrufen'}
+                </button>
+              )}
             </header>
             {activeCallRoomId === activeRoom && (
               <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
@@ -1390,18 +1384,27 @@ export function App() {
           </div>
         )}
         {incomingCall && (
-          <div className="alert floating" style={{ bottom: 80, display: 'grid', gap: 8 }}>
-            <strong>📞 Eingehender {incomingCall.kind === 'dm' ? 'Anruf' : 'Raum-Anruf'}</strong>
-            <span>{incomingCall.from.avatar} {incomingCall.from.displayName} ruft in „{incomingCall.roomName}“ an.</span>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" onClick={() => void acceptCall(incomingCall)}>Annehmen</button>
-              <button type="button" onClick={() => void declineCall(incomingCall.callId)}>Ablehnen</button>
+          <div className="overlay-root call-overlay">
+            <div className="audio-modal call-modal">
+              <div className="call-pulse"><span className="msr">call</span></div>
+              <h2>Eingehender {incomingCall.kind === 'dm' ? 'Anruf' : 'Raum-Anruf'}</h2>
+              <p className="muted" style={{ margin: '6px 0 2px' }}>
+                <strong>{incomingCall.from.avatar} {incomingCall.from.displayName}</strong> ruft in „{incomingCall.roomName}“ an.
+              </p>
+              <div className="call-actions">
+                <button type="button" className="call-accept" onClick={() => void acceptCall(incomingCall)}>
+                  <span className="msr">call</span> Annehmen
+                </button>
+                <button type="button" className="call-decline" onClick={() => void declineCall(incomingCall.callId)}>
+                  <span className="msr">call_end</span> Ablehnen
+                </button>
+              </div>
             </div>
           </div>
         )}
         {outgoingCall && (
-          <div className="alert floating" style={{ bottom: incomingCall ? 180 : 80, display: 'grid', gap: 8 }}>
-            <strong>📞 Es klingelt…</strong>
+          <div className="alert floating" style={{ bottom: 80, display: 'grid', gap: 8 }}>
+            <strong>📞 Es klingelt.</strong>
             <span>Warte auf Antwort.</span>
             <button type="button" onClick={() => void cancelCall(outgoingCall.callId)}>Abbrechen</button>
           </div>
