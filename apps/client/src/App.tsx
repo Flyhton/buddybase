@@ -9,6 +9,7 @@ import { getVersion } from '@tauri-apps/api/app';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getPttShortcut, setPttShortcut } from './hotkey';
 import { AvatarSelect } from './AvatarSelect';
+import { AvatarFace } from './AvatarFace';
 import { BuddyBaseLogo, BuddyBaseIcon } from './branding/BuddyBaseLogo';
 import { SetupShell, StepModeSelect, StepCodePairing, StepProfilePin, StepHardwarePtt, StepParentAccount, StepEmailVerify, StepChildProfile, StepRulesFinish, playSuccessChime, prettyShortcut, type SetupStep, type ParentAccountDraft, type ChildProfileDraft, type OnboardingRulesDraft } from './SetupFlow';
 import { readMicVolume, readSpeakerVolume } from './audio-settings';
@@ -1010,11 +1011,11 @@ export function App() {
           <button title="Einstellungen" className={railActive === 'settings' ? 'active' : ''} onClick={() => setSettingsOpen(!settingsOpen)}>
             <span className="msr">tune</span>
           </button>
-          <div className="rail-avatar" title={account.displayName}>{account.avatar || '🦊'}</div>
+          <div className="rail-avatar" title={account.displayName}><AvatarFace value={account.avatar} /></div>
         </nav>
       <aside className="sidebar kid-sidebar">
         <div className="side-user">
-          <div className="side-avatar">{account.avatar || '🦊'}<i className="status-dot online" /></div>
+          <div className="side-avatar"><AvatarFace value={account.avatar} /><i className="status-dot online" /></div>
           <div className="user-meta">
             <strong>{account.displayName}</strong>
             <span className="muted side-status">online</span>
@@ -1077,7 +1078,7 @@ export function App() {
           const row = (friendship: (typeof visible)[number]) => (
             <div className="friend" key={friendship.id}>
               <span className="dot" style={{ position: 'relative' }}>
-                {friendship.peer.avatar || '🦊'}
+                <AvatarFace value={friendship.peer.avatar} />
                 <span title={friendship.peerOnline ? 'Online' : 'Offline'} className={`status-dot ${friendship.peerOnline ? 'online' : ''}`} />
               </span>
               <span className="friend-name">{friendship.peer.displayName}</span>
@@ -1395,14 +1396,14 @@ export function App() {
                 return (
                   <div className={`message ${message.authorId === account.id ? 'own' : ''}`} key={message.id}>
                     <div className="msg-head">
-                      <span className="msg-avatar">{message.authorId === account.id ? (account.avatar || '🦊') : '🦊'}</span>
-                      <strong>{message.authorId === account.id ? 'Du' : message.authorId.slice(-6)}</strong>
+                      <span className="msg-avatar"><AvatarFace value={message.authorId === account.id ? account.avatar : message.author?.avatar} /></span>
+                      <strong title={message.author ? `@${message.author.username}` : undefined}>{message.authorId === account.id ? 'Du' : (message.author?.displayName || message.authorId.slice(-6))}</strong>
                       <small className="msg-time" title={`${date} ${time}`}>{time}</small>
                       <button type="button" className="ghost msg-reply-btn" onClick={() => setReplyTo(message)}>↩</button>
                     </div>
                     {message.replyTo && (
                       <div className="reply-quote">
-                        <strong>{message.replyTo.authorId === account.id ? 'Du' : message.replyTo.authorId.slice(-6)}</strong>
+                        <strong>{message.replyTo.authorId === account.id ? 'Du' : (message.replyTo.author?.displayName || message.replyTo.authorId.slice(-6))}</strong>
                         <span>{message.replyTo.body.slice(0, 80)}</span>
                       </div>
                     )}
@@ -1418,7 +1419,7 @@ export function App() {
               </div>
               {friendships.filter((f) => f.status === 'approved').map((friendship) => (
                 <div className="mr-row" key={friendship.id}>
-                  <span className="mr-avatar">{friendship.peer.avatar || '🦊'}<i className={`status-dot ${friendship.peerOnline ? 'online' : ''}`} /></span>
+                  <span className="mr-avatar"><AvatarFace value={friendship.peer.avatar} /><i className={`status-dot ${friendship.peerOnline ? 'online' : ''}`} /></span>
                   <div className="mr-meta">
                     <strong>{friendship.peer.displayName}</strong>
                     <small>{friendship.peerOnline ? 'online' : 'offline'}</small>
@@ -1430,7 +1431,7 @@ export function App() {
               ))}
               {friendships.filter((f) => f.status !== 'approved' && f.status !== 'rejected').map((friendship) => (
                 <div className="mr-row muted-row" key={friendship.id}>
-                  <span className="mr-avatar">{friendship.peer.avatar || '🦊'}</span>
+                  <span className="mr-avatar"><AvatarFace value={friendship.peer.avatar} /></span>
                   <div className="mr-meta">
                     <strong>{friendship.peer.displayName}</strong>
                     <small>{friendship.status === 'pending_child' ? 'wartet auf Bestätigung' : 'wartet auf Eltern-Freigabe'}</small>
@@ -1442,7 +1443,7 @@ export function App() {
             </div>
             {replyTo && (
               <div className="muted" style={{ padding: '4px 12px', fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
-                <span>Antwort an <strong>{replyTo.authorId === account.id ? 'Du' : replyTo.authorId.slice(-6)}</strong>: {replyTo.body.slice(0, 60)}</span>
+                <span>Antwort an <strong>{replyTo.authorId === account.id ? 'Du' : (replyTo.author?.displayName || replyTo.authorId.slice(-6))}</strong>: {replyTo.body.slice(0, 60)}</span>
                 <button type="button" className="ghost" onClick={() => setReplyTo(null)}>✕</button>
               </div>
             )}
@@ -1484,7 +1485,7 @@ export function App() {
               <div className="call-pulse"><span className="msr">call</span></div>
               <h2>Eingehender {incomingCall.kind === 'dm' ? 'Anruf' : 'Raum-Anruf'}</h2>
               <p className="muted" style={{ margin: '6px 0 2px' }}>
-                <strong>{incomingCall.from.avatar} {incomingCall.from.displayName}</strong> ruft in „{incomingCall.roomName}“ an.
+                <strong><AvatarFace value={incomingCall.from.avatar} inline /> {incomingCall.from.displayName}</strong> ruft in „{incomingCall.roomName}“ an.
               </p>
               <div className="call-actions">
                 <button type="button" className="call-accept" onClick={() => void acceptCall(incomingCall)}>

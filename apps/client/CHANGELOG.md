@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.31 - 2026-12-02
+
+- **Autorennamen im Chat:** Nachrichten zeigen jetzt den Anzeigenamen des Kindes (z. B. ?Finn?) statt einer ID-Kurzform.
+- **Neue Avatare aus Stitch:** Drei illustrierte Character-Avatare (Cyber-Fuchs, Nova-Bot, Kitten) plus 12 neue Emoji-Avatare. Bild-Avatare werden in Chat, Freundesliste, Voice und Profilen angezeigt.
+- **Eltern-Dashboard:** Kopplungscode wird direkt beim Kind angezeigt (15 Minuten g?ltig, automatische Erneuerung).
+- Server: Raeume sind jetzt strikt pro Familie (Text-, Voice- und Warteraum nur fuer die eigene Familie).
+
 ## 0.1.30 - 2026-12-02
 
 - **Onboarding beim ersten Start:** Neue Familien richten alles direkt im Client ein ? Elternkonto, E-Mail-Bestaetigung, Kinderprofil mit PIN, Zeitregeln ? und der PC wird am Ende automatisch mit dem Kind gekoppelt. Danach ist der Client Kids-only.

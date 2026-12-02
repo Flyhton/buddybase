@@ -3,7 +3,8 @@ import { post } from './api';
 import { getPttShortcut, setPttShortcut, PUSH_TO_TALK_SHORTCUT } from './hotkey';
 import { AvatarSelect, playAvatarChime } from './AvatarSelect';
 import { BuddyBaseLogo } from './branding/BuddyBaseLogo';
-import { AVATARS } from '@kidsplace/shared';
+import { AVATAR_OPTIONS } from '@kidsplace/shared';
+import { AvatarFace } from './AvatarFace';
 
 export type SetupStep = number;
 
@@ -297,7 +298,7 @@ export function StepProfilePin({
             <strong className="setup-panel-title">Erkannte Profile</strong>
             {children.map((child) => (
               <div key={child.id} className={`setup-profile-row ${selectedId === child.id ? 'active' : ''}`} onClick={() => { setSelectedId(child.id); onChildSelect(child.id); onPin(''); }}>
-                <div className={`setup-profile-avatar ${selectedId === child.id ? 'active' : ''}`}>{child.avatar || '🦊'}</div>
+                <div className={`setup-profile-avatar ${selectedId === child.id ? 'active' : ''}`}><AvatarFace value={child.avatar} /></div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <strong>{child.displayName}</strong>
@@ -314,13 +315,13 @@ export function StepProfilePin({
 
           {selected && (
             <div className="setup-panel dark">
-              <strong className="setup-panel-title">🎮 Gaming-Avatar Galerie ({AVATARS.length}) • Klick zum Wechseln</strong>
+              <strong className="setup-panel-title">🎮 Gaming-Avatar Galerie ({AVATAR_OPTIONS.length}) • Klick zum Wechseln</strong>
               <div className="setup-avatar-grid">
-                {AVATARS.map((avatar) => {
+                {AVATAR_OPTIONS.map((avatar) => {
                   const isSel = (selected.avatar || '🦊') === avatar;
                   return (
                     <button key={avatar} type="button" className={`setup-avatar ${isSel ? 'active' : ''}`} onClick={() => { onAvatar(avatar); playAvatarChime(); }}>
-                      {avatar}
+                      <AvatarFace value={avatar} />
                       {isSel && <span className="setup-avatar-check">✓</span>}
                     </button>
                   );
