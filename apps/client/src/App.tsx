@@ -196,12 +196,13 @@ export function App() {
 
   useEffect(() => { void load(); }, [load]);
 
-  // Ruhemodus/Limit: regelmäßig nachprüfen, damit die Freigabe durch Eltern sofort ankommt.
+  // Regelmäßig aktualisieren: neue Räume aus dem Eltern-Dashboard, Freundschafts-
+  // anfragen und Eltern-Freigaben sollen ohne Neustart ankommen.
   useEffect(() => {
-    if (!usageBlocked) return;
+    if (!account) return;
     const timer = window.setInterval(() => { void load(); }, 20000);
     return () => window.clearInterval(timer);
-  }, [usageBlocked, load]);
+  }, [account, load]);
 
   useEffect(() => {
     let alive = true;
@@ -1035,42 +1036,59 @@ export function App() {
           <button type="submit">+</button>
         </form>
         {friendships.length === 0 && <p className="muted" style={{ padding: '0 12px' }}>Noch keine Freunde. Füge oben einen Benutzernamen hinzu.</p>}
-        {[...friendships].filter((f) => f.status !== 'rejected').sort((a, b) => {
-          const score = (f: typeof a) => f.status === 'approved' ? (f.peerOnline ? 0 : 1) : f.status === 'pending_child' ? 2 : 3;
-          return score(a) - score(b) || a.peer.displayName.localeCompare(b.peer.displayName);
-        }).map((friendship) => (
-          <div className="friend" key={friendship.id}>
-            <span className="dot" style={{ position: 'relative' }}>
-              {friendship.peer.avatar || '🦊'}
-              <span title={friendship.peerOnline ? 'Online' : 'Offline'} className={`status-dot ${friendship.peerOnline ? 'online' : ''}`} />
-            </span>
-            <span className="friend-name">{friendship.peer.displayName}</span>
-            <small>{friendship.status === 'approved' ? (friendship.peerOnline ? 'online' : 'offline') : friendship.status}</small>
-            {friendship.status === 'pending_child' && friendship.requesterId !== account.id && (
-              <button onClick={() => void run(() => post(`/friends/${friendship.id}/child-approve`))}>✓</button>
-            )}
-            {friendship.status === 'approved' && friendship.roomId && (
-              <>
-                <button onClick={() => void openRoom(friendship.roomId!)}>Chat</button>
-                <button onClick={() => void startCall(friendship.roomId!)}>Anrufen</button>
-              </>
-            )}
-            <button title="Freund entfernen" onClick={() => {
-              if (!window.confirm(`${friendship.peer.displayName} wirklich entfernen?`)) return;
-              void run(async () => {
-                await api(`/friends/${friendship.id}`, { method: 'DELETE' });
-                if (activeRoom === friendship.roomId) { setActiveRoom(null); setMessages([]); }
-              });
-            }}>✕</button>
-            <button title="Blockieren" onClick={() => {
-              if (!window.confirm(`${friendship.peer.displayName} blockieren? Der Nutzer kann dir dann keine Anfrage mehr senden.`)) return;
-              void run(async () => {
-                await post(`/friends/${friendship.id}/block`);
-                if (activeRoom === friendship.roomId) { setActiveRoom(null); setMessages([]); }
-              });
-            }}>⛔</button>
-          </div>
-        ))}
+        {(() => {
+          const visible = [...friendships].filter((f) => f.status !== 'rejected').sort((a, b) => {
+            const score = (f: typeof a) => f.status === 'approved' ? (f.peerOnline ? 0 : 1) : f.status === 'pending_child' ? 2 : 3;
+            return score(a) - score(b) || a.peer.displayName.localeCompare(b.peer.displayName);
+          });
+          const family = visible.filter((f) => f.family);
+          const others = visible.filter((f) => !f.family);
+          const row = (friendship: (typeof visible)[number]) => (
+            <div className="friend" key={friendship.id}>
+              <span className="dot" style={{ position: 'relative' }}>
+                {friendship.peer.avatar || '🦊'}
+                <span title={friendship.peerOnline ? 'Online' : 'Offline'} className={`status-dot ${friendship.peerOnline ? 'online' : ''}`} />
+              </span>
+              <span className="friend-name">{friendship.peer.displayName}</span>
+              <small>{friendship.status === 'approved' ? (friendship.peerOnline ? 'online' : 'offline') : friendship.status}</small>
+              {friendship.status === 'pending_child' && friendship.requesterId !== account.id && (
+                <button onClick={() => void run(() => post(`/friends/${friendship.id}/child-approve`))}>✓</button>
+              )}
+              {friendship.status === 'approved' && friendship.roomId && (
+                <>
+                  <button onClick={() => void openRoom(friendship.roomId!)}>Chat</button>
+                  <button onClick={() => void startCall(friendship.roomId!)}>Anrufen</button>
+                </>
+              )}
+              {!friendship.family && (
+                <>
+                  <button title="Freund entfernen" onClick={() => {
+                    if (!window.confirm(`${friendship.peer.displayName} wirklich entfernen?`)) return;
+                    void run(async () => {
+                      await api(`/friends/${friendship.id}`, { method: 'DELETE' });
+                      if (activeRoom === friendship.roomId) { setActiveRoom(null); setMessages([]); }
+                    });
+                  }}>✕</button>
+                  <button title="Blockieren" onClick={() => {
+                    if (!window.confirm(`${friendship.peer.displayName} blockieren? Der Nutzer kann dir dann keine Anfrage mehr senden.`)) return;
+                    void run(async () => {
+                      await post(`/friends/${friendship.id}/block`);
+                      if (activeRoom === friendship.roomId) { setActiveRoom(null); setMessages([]); }
+                    });
+                  }}>⛔</button>
+                </>
+              )}
+            </div>
+          );
+          return (
+            <>
+              {family.length > 0 && <div className="friend-group-label">Familie</div>}
+              {family.map(row)}
+              {others.length > 0 && family.length > 0 && <div className="friend-group-label">Freunde</div>}
+              {others.map(row)}
+            </>
+          );
+        })()}
         </div>
         </div>
 
@@ -1112,7 +1130,11 @@ export function App() {
                       <label key={question.id}>{question.prompt}
                         <input
                           value={bonusAnswers[index] ?? ''}
-                          onChange={(e) => setBonusAnswers(bonusAnswers.map((value, i) => i === index ? e.target.value : value))}
+                          onChange={(e) => setBonusAnswers((current) => {
+                            const next = [...current];
+                            next[index] = e.target.value;
+                            return next;
+                          })}
                           required
                         />
                       </label>
@@ -1121,10 +1143,17 @@ export function App() {
                   </form>
                 )}
                 {bonusResult && (
-                  <div className={bonusResult.correct ? 'bonus-success' : 'alert'}>
-                    {bonusResult.correct
-                      ? `🎉 Richtig! +${bonusResult.bonusMinutes} Min Bonuszeit. Heute insgesamt ${Math.round(bonusResult.bonusSecondsToday / 60)} Min Bonus.`
-                      : '❌ Nicht ganz richtig. Starte eine neue Aufgabe und versuch es nochmal!'}
+                  <div className="stack" style={{ marginTop: 10 }}>
+                    <div className={bonusResult.correct ? 'bonus-success' : 'alert'}>
+                      {bonusResult.correct
+                        ? `🎉 Richtig! +${bonusResult.bonusMinutes} Min Bonuszeit. Heute insgesamt ${Math.round(bonusResult.bonusSecondsToday / 60)} Min Bonus.`
+                        : '❌ Nicht ganz richtig. Versuch es gleich nochmal!'}
+                    </div>
+                    {!bonusResult.correct && (
+                      <button type="button" onClick={() => void startBonusTask(bonusTask?.subject ?? 'mathe')}>
+                        Neue Aufgabe starten
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

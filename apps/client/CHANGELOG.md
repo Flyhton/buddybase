@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.29 - 2026-12-02
+
+- **Freundschafts-Freigabe repariert:** Bestaetigt das Kind als letzter Schritt, wird jetzt der DM-/Chatraum angelegt (vorher blieb die Freundschaft ohne Chat). Beim Serverstart werden fehlende R?ume bestehender Freigaben automatisch nachgezogen.
+- **Familie:** Geschwister eines Elternkontos stehen automatisch in der Freundesliste unter ?Familie? und teilen sich einen gemeinsamen Familienraum (Chat + Anruf).
+- **Lernbonus:** Die Antwortfelder nehmen Eingaben wieder an (Array-Update-Bug); nach einer falschen Antwort gibt es ?Neue Aufgabe starten?.
+- **Chat-Bubbles:** Eigene Nachrichten rechts, Nachrichten anderer links ? WhatsApp-/iMessage-Stil mit Sprechblasen-Ecke.
+- **Auto-Aktualisierung:** Client laedt Raeume und Freundschaftsanfragen alle 20 Sekunden neu; das Eltern-Dashboard alle 30 Sekunden. Neue Raeume aus dem Dashboard erscheinen damit ohne Neustart.
+- Eltern-Dashboard zeigt den Freigabe-Status verstaendlich an (?Wartet auf Bestaetigung des Kindes?, ?Von dir freigegeben?).
+
 ## 0.1.28 - 2026-12-01
 
 - **Frameless-Fix:** Der Release-Workflow baut aus 	auri.conf.template.json ? dort fehlte decorations: false. Dadurch zeigten alle Releases seit v0.1.18 die wei?e Windows-Standardleiste. Template korrigiert: jetzt erscheint die dunkle BuddyBase-Titelleiste mit Logo, Kids-Safe-Badge, Timer und eigenen Fenster-Buttons.
