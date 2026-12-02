@@ -130,37 +130,25 @@ export function SetupShell({ step, onStep, serverHost, latency, pttLabel, onBack
 
 /* ---------------- Schritt 1: Modus-Wahl ---------------- */
 
-export function StepModeSelect({ onMode, serverHost }: { onMode: (mode: 'child' | 'adult') => void; serverHost: string }) {
+export function StepModeSelect({ onMode, serverHost }: { onMode: () => void; serverHost: string }) {
   return (
     <div className="setup-step">
-      <div className="setup-kicker"><i className="live-dot" /> SCHRITT 01 / 04 • Setup-Modus wählen</div>
+      <div className="setup-kicker"><i className="live-dot" /> SCHRITT 01 / 04 • Los geht's</div>
       <h1 className="setup-headline">Willkommen bei <span className="teal-glow-text">BuddyBase!</span></h1>
-      <p className="muted setup-subline">Dein sicheres Sprach- und Chat-Hauptquartier für Gaming mit echten Schulfreunden. Wähle aus, wie dieser Computer eingerichtet werden soll.</p>
+      <p className="muted setup-subline">Dein sicheres Sprach- und Chat-Hauptquartier für Gaming mit echten Schulfreunden. Dieser Computer wird als Kinder-Client eingerichtet.</p>
 
       <div className="setup-cards">
         <div className="setup-card primary">
-          <div className="setup-card-badge teal">★ Empfohlen für Kinder-PCs</div>
+          <div className="setup-card-badge teal">★ Kinder-Client</div>
           <div className="setup-card-icon">🎮</div>
-          <h2>Kind-Login mit Eltern-Code</h2>
-          <p className="muted">Kopple diesen Computer ganz einfach mit dem 6-stelligen Freigabe-Code aus dem Eltern-Dashboard. Kein langes Passwort nötig!</p>
+          <h2>Mit Eltern-Code verbinden</h2>
+          <p className="muted">Kopple diesen Computer mit dem 6-stelligen Freigabe-Code aus dem Eltern-Dashboard. Kein langes Passwort nötig!</p>
           <ul className="setup-usps">
             <li>✓ Kein komplexes Passwort merken</li>
             <li>✓ Automatische Sicherheitsleitplanken</li>
             <li>✓ Sofort mit deinen Squads loslegen</li>
           </ul>
-          <button type="button" onClick={() => onMode('child')}>Mit Code verbinden →</button>
-        </div>
-        <div className="setup-card secondary">
-          <div className="setup-card-badge">🔒 Für Erziehungsberechtigte</div>
-          <div className="setup-card-icon dim">🛡</div>
-          <h2>Eltern-Login &amp; Admin-Modus</h2>
-          <p className="muted">Melde dich mit deiner Master-E-Mail und deinem Passwort an, um Regeln vor Ort zu ändern oder Kinderprofile zu verwalten.</p>
-          <ul className="setup-usps">
-            <li>⏱ Voller Zugriff auf Spielzeitlimits</li>
-            <li>👤 Profile verwalten &amp; anlegen</li>
-            <li>🔒 Client-Berechtigungen vor Ort</li>
-          </ul>
-          <button type="button" className="ghost" onClick={() => onMode('adult')}>Als Elternteil einloggen 🛡</button>
+          <button type="button" onClick={() => onMode()}>Mit Code verbinden →</button>
         </div>
       </div>
 

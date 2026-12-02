@@ -49,6 +49,10 @@ function deviceLabel() {
   return 'Unbekanntes Gerät';
 }
 
+async function openExternalUrl(url: string): Promise<void> {
+  try { await openUrl(url); } catch { window.open(url, '_blank', 'noopener,noreferrer'); }
+}
+
 export function App() {
   const [account, setAccount] = useState<PublicAccount | null>(null);
   const [friendships, setFriendships] = useState<FriendshipView[]>([]);
@@ -83,17 +87,8 @@ export function App() {
   const [usageInfo, setUsageInfo] = useState<UsageStatus | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [serverUrl, setServerUrlState] = useState(apiBase());
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [needsAvatarSetup, setNeedsAvatarSetup] = useState(false);
-  const [login, setLogin] = useState({
-    kind: 'child' as 'child' | 'adult',
-    username: '',
-    pin: '',
-    email: '',
-    password: '',
-    displayName: '',
-    familyName: '',
-  });
+  const [login, setLogin] = useState({ username: '', pin: '' });
   const [deviceApproval, setDeviceApproval] = useState<{ approvalId: string; expiresAt: number; childId: string } | null>(null);
   const [deviceCode, setDeviceCode] = useState('');
   const [pairingCode, setPairingCode] = useState('');
@@ -505,10 +500,7 @@ export function App() {
         {setupStep === 1 && (
           <StepModeSelect
             serverHost={serverHost}
-            onMode={(mode) => {
-              if (mode === 'adult') { setLogin({ ...login, kind: 'adult' }); setSetupActive(false); }
-              else setSetupStep(2);
-            }}
+            onMode={() => setSetupStep(2)}
           />
         )}
         {setupStep === 2 && (
@@ -617,7 +609,7 @@ export function App() {
               disabled={pairingCode.length !== 6}
               onClick={() => void run(async () => {
                 const result = await post<{ account: PublicAccount }>('/auth/login', {
-                  kind: login.kind,
+                  kind: 'child',
                   username: login.username,
                   pin: login.pin,
                   deviceId: getOrCreateDeviceId(),
@@ -644,24 +636,13 @@ export function App() {
         <form className="login-card" onSubmit={(event: FormEvent) => {
           event.preventDefault();
           void run(async () => {
-            if (authMode === 'register') {
-              const result = await post<{ account: PublicAccount }>('/auth/register-adult', {
-                email: login.email,
-                password: login.password,
-                displayName: login.displayName,
-                familyName: login.familyName,
-              });
-              setAccount(result.account);
-              setUsageBlocked(null);
-              setAuthMode('login');
-              await load();
-              return;
-            }
-
-            const body = login.kind === 'child'
-              ? { kind: 'child', username: login.username, pin: login.pin, deviceId: getOrCreateDeviceId(), deviceLabel: deviceLabel() }
-              : { kind: 'adult', email: login.email, password: login.password };
-            const result = await post<{ account?: PublicAccount; approvalRequired?: boolean; approvalId?: string; expiresAt?: number; childId?: string }>('/auth/login', body);
+            const result = await post<{ account?: PublicAccount; approvalRequired?: boolean; approvalId?: string; expiresAt?: number; childId?: string }>('/auth/login', {
+              kind: 'child',
+              username: login.username,
+              pin: login.pin,
+              deviceId: getOrCreateDeviceId(),
+              deviceLabel: deviceLabel(),
+            });
             if (result.approvalRequired && result.approvalId && result.expiresAt && result.childId) {
               setDeviceApproval({ approvalId: result.approvalId, expiresAt: result.expiresAt, childId: result.childId });
               setDeviceCode('');
@@ -677,41 +658,15 @@ export function App() {
           <div className="login-brand">
             <BuddyBaseLogo variant="badge" theme="dark" size={48} />
           </div>
-          <p className="muted">{authMode === 'register' ? 'Elternkonto erstellen' : 'Chatte mit deinen Freunden'}</p>
+          <p className="muted">Chatte mit deinen Freunden</p>
           {error && <div className="alert">{error}</div>}
-          <div className="tabs">
-            <button type="button" className={authMode === 'login' ? 'active' : ''} onClick={() => setAuthMode('login')}>Anmelden</button>
-            <button type="button" className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setLogin({ ...login, kind: 'adult' }); }}>Registrieren</button>
-          </div>
-          {authMode === 'register' ? (
-            <>
-              <label>Name der Familie<input value={login.familyName} onChange={(e) => setLogin({ ...login, familyName: e.target.value })} required minLength={2} /></label>
-              <label>Dein Name<input value={login.displayName} onChange={(e) => setLogin({ ...login, displayName: e.target.value })} required minLength={2} /></label>
-              <label>E-Mail<input type="email" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} required /></label>
-              <label>Passwort<input type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} required minLength={8} /></label>
-              <p className="muted">Kind-Konten werden von einem Elternteil angelegt; Kinder registrieren sich nicht selbst.</p>
-              <button type="submit">Familie erstellen</button>
-            </>
-          ) : (
-            <>
-              <div className="tabs">
-                <button type="button" className={login.kind === 'child' ? 'active' : ''} onClick={() => setLogin({ ...login, kind: 'child' })}>Kind</button>
-                <button type="button" className={login.kind === 'adult' ? 'active' : ''} onClick={() => setLogin({ ...login, kind: 'adult' })}>Erwachsener</button>
-              </div>
-              {login.kind === 'child' ? (
-                <>
-                  <label>Benutzername<input value={login.username} onChange={(e) => setLogin({ ...login, username: e.target.value })} required /></label>
-                  <label>PIN<input inputMode="numeric" value={login.pin} onChange={(e) => setLogin({ ...login, pin: e.target.value })} required /></label>
-                </>
-              ) : (
-                <>
-                  <label>E-Mail<input type="email" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} required /></label>
-                  <label>Passwort<input type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} required /></label>
-                </>
-              )}
-              <button type="submit">Anmelden</button>
-            </>
-          )}
+          <label>Benutzername<input value={login.username} onChange={(e) => setLogin({ ...login, username: e.target.value })} required autoComplete="username" /></label>
+          <label>PIN<input inputMode="numeric" type="password" value={login.pin} onChange={(e) => setLogin({ ...login, pin: e.target.value })} required autoComplete="current-password" /></label>
+          <button type="submit">Los geht's</button>
+          <p className="muted login-parent-hint">
+            Zeitlimits &amp; Freigaben verwaltet ihr im{' '}
+            <button type="button" className="linklike" onClick={() => void openExternalUrl('https://buddy-base.de/dashboard/')}>Eltern-Portal</button>.
+          </p>
         </form>
       </div>
     );
@@ -738,10 +693,6 @@ export function App() {
       </div>
     );
   }
-
-  const openExternal = async (url: string) => {
-    try { await openUrl(url); } catch { window.open(url, '_blank', 'noopener,noreferrer'); }
-  };
 
   const testSpeaker = async () => {
     try {
@@ -804,63 +755,23 @@ export function App() {
     );
   }
 
-  // --- Parent/adult view: Verwaltung läuft im Browser-Dashboard ---
+  // --- Erwachsenen-Konten: dieser Client ist Kids-only ---
   if (account.accountType === 'adult') {
     return (
-      <div className="app adult-mode">
-        <main className="main">
-          <div className="app-topbar adult" data-tauri-drag-region>
-            <div className="app-topbar-left">
-              <BuddyBaseLogo theme="dark" size={26} showDomain />
-              {appVersion && <span className="app-topbar-meta">v{appVersion}</span>}
-            </div>
-            <div className="app-topbar-right">
-              <span className="pill pill-neutral">✔ Adult / Eltern-Modus</span>
-              {tauriWindow && (
-                <div className="win-controls">
-                  <button className="win-btn" title="Minimieren" onClick={() => void tauriWindow.minimize()}><span className="msr">minimize</span></button>
-                  <button className="win-btn" title="Maximieren" onClick={() => void tauriWindow.toggleMaximize()}><span className="msr">crop_square</span></button>
-                  <button className="win-btn close" title="Schließen (in Tray)" onClick={() => void tauriWindow.close()}><span className="msr">close</span></button>
-                </div>
-              )}
-            </div>
+      <div className="login-page">
+        <div className="drag-strip" data-tauri-drag-region />
+        <div className="login-card">
+          <div className="login-brand">
+            <BuddyBaseLogo variant="badge" theme="dark" size={48} />
           </div>
-
-          <section className="settings adult-page">
-            <div className="page-head">
-              <div>
-                <div className="page-kicker"><span className="live-dot" /> Verwaltung im Browser</div>
-                <h1>Eltern-Dashboard</h1>
-                <p className="muted">
-                  Zeitlimits, Kinderprofile, Freundschafts-Freigaben und gekoppelte Geräte verwaltest du im geschützten
-                  Eltern-Portal. Der Client bleibt der Chat- und Voice-Ort für die Familie.
-                </p>
-              </div>
-            </div>
-
-            <div className="setting-row">
-              <div><strong>Eltern-Portal öffnen</strong><p className="muted">buddy-base.de/dashboard</p></div>
-              <button onClick={() => void openExternal('https://buddy-base.de/dashboard/')}>Dashboard öffnen</button>
-            </div>
-            <div className="setting-row">
-              <div><strong>Updates</strong><p className="muted">{updateLabel || 'Version prüfen'}</p></div>
-              <button disabled={updateState.status === 'checking' || updateState.status === 'installing'} onClick={() => void installUpdate(setUpdateState)}>Nach Updates prüfen</button>
-            </div>
-            <div className="setting-row">
-              <div><strong>Server-Adresse</strong><p className="muted">Standard: {DEFAULT_SERVER_URL}</p></div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', minWidth: 260 }}>
-                <input value={serverUrl} onChange={(e) => setServerUrlState(e.target.value)} placeholder={DEFAULT_SERVER_URL} />
-                <button onClick={() => { void persistServerUrl(serverUrl).then(() => { setServerUrlState(apiBase()); window.location.reload(); }); }}>Speichern</button>
-              </div>
-            </div>
-            <div className="setting-row">
-              <div><strong>Version</strong><p className="muted">BuddyBase Client {appVersion || '...'}</p></div>
-              <button onClick={() => void run(() => post('/auth/logout')).then(() => { setAccount(null); setParentOverview(null); })}>Abmelden</button>
-            </div>
-          </section>
-
-          {error && <div className="alert floating">{error}</div>}
-        </main>
+          <h1>Eltern-Portal im Browser</h1>
+          <p className="muted">
+            Der BuddyBase-Client ist für Kinder gedacht. Zeitlimits, Freigaben, Kinderprofile und gekoppelte
+            Geräte verwaltest du im geschützten Eltern-Portal.
+          </p>
+          <button type="button" onClick={() => void openExternalUrl('https://buddy-base.de/dashboard/')}>Eltern-Portal öffnen</button>
+          <button type="button" className="ghost" onClick={() => void run(() => post('/auth/logout')).then(() => { setAccount(null); setParentOverview(null); })}>Abmelden</button>
+        </div>
       </div>
     );
   }

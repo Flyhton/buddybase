@@ -2,6 +2,7 @@
 
 ## 0.1.30 - 2026-12-02
 
+- **Kids-only Client:** Kein Eltern-Login und keine Selbst-Registrierung mehr im Desktop-Client. Anmeldung nur mit Benutzername + PIN, Kopplung per Eltern-Code; bestehende Erwachsenen-Sessions sehen einen Hinweis mit Link zum Browser-Portal.
 - **Update-Hinweis beim Start:** Ist eine neue Version verfuegbar, erscheint ein Banner mit ?Jetzt aktualisieren?. Kinder duerfen das Update selbst installieren (mit Fortschritt und automatischem Neustart).
 - **Eltern-Infos raus:** Der Kinderclient zeigt kein Eltern-Dashboard mehr. Die Verwaltung laeuft ausschliesslich im Browser-Portal (Direktlink bleibt).
 - **Mikrofon- & Lautsprecher-Lautstaerke:** Neue Regler in den Einstellungen (Mikrofon 0?200 %, Lautsprecher 0?100 %) und direkt im Voice-Panel. Werte werden gespeichert und live angewendet.
