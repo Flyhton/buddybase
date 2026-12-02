@@ -1,18 +1,13 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { post } from './api';
 import { getPttShortcut, setPttShortcut, PUSH_TO_TALK_SHORTCUT } from './hotkey';
-import { playAvatarChime } from './AvatarSelect';
+import { AvatarSelect, playAvatarChime } from './AvatarSelect';
 import { BuddyBaseLogo } from './branding/BuddyBaseLogo';
 import { AVATARS } from '@kidsplace/shared';
 
-export type SetupStep = 1 | 2 | 3 | 4;
+export type SetupStep = number;
 
-const STEPS: Array<{ n: SetupStep; label: string; icon: string }> = [
-  { n: 1, label: 'Modus-Wahl', icon: '🎮' },
-  { n: 2, label: 'Code-Kopplung', icon: '🔢' },
-  { n: 3, label: 'Profil & PIN', icon: '🔒' },
-  { n: 4, label: 'Hardware & PTT', icon: '🎤' },
-];
+const DEFAULT_STEPS = ['Start', 'Code-Kopplung', 'Profil & PIN', 'Hardware & PTT'];
 
 /* ---------------- soundFx: Web-Audio-Synthesizer ---------------- */
 
@@ -87,33 +82,34 @@ interface SetupShellProps {
   latency: number | null;
   pttLabel: string;
   onBackToLogin: () => void;
+  labels?: string[];
   children: ReactNode;
 }
 
-export function SetupShell({ step, onStep, serverHost, latency, pttLabel, onBackToLogin, children }: SetupShellProps) {
+export function SetupShell({ step, onStep, serverHost, latency, pttLabel, onBackToLogin, labels, children }: SetupShellProps) {
+  const steps = labels && labels.length > 0 ? labels : DEFAULT_STEPS;
   return (
     <div className="setup-shell">
       <div className="drag-strip" data-tauri-drag-region />
       <div className="setup-body">
         <nav className="setup-sidebar">
           <div className="setup-side-head">SETUP FORTSCHRITT</div>
-          {STEPS.map((entry) => (
-            <button
-              key={entry.n}
-              type="button"
-              className={`setup-side-item ${step === entry.n ? 'active' : ''} ${step > entry.n ? 'done' : ''}`}
-              onClick={() => step > entry.n && onStep(entry.n)}
-            >
-              <span className="setup-side-num">{step > entry.n ? '✓' : entry.n}</span>
-              <span>{entry.label}</span>
-            </button>
-          ))}
+          {steps.map((label, index) => {
+            const n = index + 1;
+            return (
+              <button
+                key={label}
+                type="button"
+                className={`setup-side-item ${step === n ? 'active' : ''} ${step > n ? 'done' : ''}`}
+                onClick={() => step > n && onStep(n)}
+              >
+                <span className="setup-side-num">{step > n ? '✓' : n}</span>
+                <span>{label}</span>
+              </button>
+            );
+          })}
           <div className="setup-side-foot">
-            <BuddyBaseLogo theme="dark" size={26} />
-            <div className="flex flex-col">
-              <strong>Family Guard</strong>
-              <span className="muted">Safe Gaming Shell aktiv</span>
-            </div>
+            <BuddyBaseLogo theme="dark" size={24} showDomain={false} />
           </div>
         </nav>
         <main className="setup-main">{children}</main>
@@ -130,27 +126,48 @@ export function SetupShell({ step, onStep, serverHost, latency, pttLabel, onBack
 
 /* ---------------- Schritt 1: Modus-Wahl ---------------- */
 
-export function StepModeSelect({ onMode, serverHost }: { onMode: () => void; serverHost: string }) {
+export function StepModeSelect({ onFamily, onPair, onLogin, serverHost }: {
+  onFamily: () => void;
+  onPair: () => void;
+  onLogin: () => void;
+  serverHost: string;
+}) {
   return (
     <div className="setup-step">
-      <div className="setup-kicker"><i className="live-dot" /> SCHRITT 01 / 04 • Los geht's</div>
+      <div className="setup-kicker"><i className="live-dot" /> SCHRITT 01 • Willkommen</div>
       <h1 className="setup-headline">Willkommen bei <span className="teal-glow-text">BuddyBase!</span></h1>
-      <p className="muted setup-subline">Dein sicheres Sprach- und Chat-Hauptquartier für Gaming mit echten Schulfreunden. Dieser Computer wird als Kinder-Client eingerichtet.</p>
+      <p className="muted setup-subline">Richte hier zum ersten Mal eure Familie ein – oder verbinde diesen Computer mit einem bestehenden Familienkonto.</p>
 
       <div className="setup-cards">
         <div className="setup-card primary">
-          <div className="setup-card-badge teal">★ Kinder-Client</div>
-          <div className="setup-card-icon">🎮</div>
-          <h2>Mit Eltern-Code verbinden</h2>
-          <p className="muted">Kopple diesen Computer mit dem 6-stelligen Freigabe-Code aus dem Eltern-Dashboard. Kein langes Passwort nötig!</p>
+          <div className="setup-card-badge teal">★ Neu hier</div>
+          <div className="setup-card-icon">👨‍👩‍👧</div>
+          <h2>Neue Familie einrichten</h2>
+          <p className="muted">Elternkonto anlegen, Kinderprofil mit PIN erstellen und diesen PC direkt koppeln. Danach ist der Client nur noch fürs Kind.</p>
           <ul className="setup-usps">
-            <li>✓ Kein komplexes Passwort merken</li>
-            <li>✓ Automatische Sicherheitsleitplanken</li>
+            <li>✓ Elternkonto mit E-Mail</li>
+            <li>✓ Kinderprofil &amp; PIN</li>
+            <li>✓ Zeitregeln in 2 Minuten</li>
+          </ul>
+          <button type="button" onClick={onFamily}>Familie einrichten →</button>
+        </div>
+        <div className="setup-card secondary">
+          <div className="setup-card-badge">🔗 Schon dabei</div>
+          <div className="setup-card-icon dim">🎮</div>
+          <h2>Mit Eltern-Code verbinden</h2>
+          <p className="muted">Deine Eltern haben BuddyBase schon im Browser eingerichtet? Dann verbinde diesen Computer mit dem 6-stelligen Code aus dem Eltern-Dashboard.</p>
+          <ul className="setup-usps">
+            <li>✓ Kein Passwort nötig</li>
+            <li>✓ Profil &amp; PIN werden übernommen</li>
             <li>✓ Sofort mit deinen Squads loslegen</li>
           </ul>
-          <button type="button" onClick={() => onMode()}>Mit Code verbinden →</button>
+          <button type="button" className="ghost" onClick={onPair}>Mit Code verbinden →</button>
         </div>
       </div>
+
+      <p className="muted setup-subline" style={{ marginTop: 16 }}>
+        Schon ein Kinderprofil auf diesem PC? <button type="button" className="linklike" onClick={onLogin}>Zur Anmeldung</button>
+      </p>
 
       <div className="setup-infobar">
         <span>🎧 Audio-Hardware erkannt • Kopfhörer &amp; Mikrofon bereit</span>
@@ -497,3 +514,199 @@ export function prettyShortcut(shortcut: string): string {
 }
 
 export { setPttShortcut };
+
+/* ---------------- Familie-Onboarding: Elternkonto ---------------- */
+
+export interface ParentAccountDraft {
+  familyName: string;
+  displayName: string;
+  email: string;
+  password: string;
+}
+
+export function StepParentAccount({
+  value, onChange, onSubmit, onBack, busy, error,
+}: {
+  value: ParentAccountDraft;
+  onChange: (value: ParentAccountDraft) => void;
+  onSubmit: () => void;
+  onBack: () => void;
+  busy: boolean;
+  error: string;
+}) {
+  return (
+    <div className="setup-step">
+      <div className="setup-kicker"><i className="live-dot" /> SCHRITT 02 • Elternkonto</div>
+      <h1 className="setup-headline">Eure Familie, <span className="teal-glow-text">euer Zuhause</span></h1>
+      <p className="muted setup-subline">
+        Ein Elternteil legt das Familienkonto an. Damit kommt ihr später jederzeit ins Eltern-Portal im Browser.
+      </p>
+
+      <form className="stack" style={{ maxWidth: 560 }} onSubmit={(event: FormEvent) => { event.preventDefault(); onSubmit(); }}>
+        <label>Familienname<input value={value.familyName} onChange={(e) => onChange({ ...value, familyName: e.target.value })} required minLength={2} placeholder="z. B. Familie Weber" /></label>
+        <label>Dein Name<input value={value.displayName} onChange={(e) => onChange({ ...value, displayName: e.target.value })} required minLength={2} placeholder="z. B. Markus" /></label>
+        <label>E-Mail<input type="email" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })} required autoComplete="email" placeholder="eltern@beispiel.de" /></label>
+        <label>Passwort (mindestens 8 Zeichen)<input type="password" value={value.password} onChange={(e) => onChange({ ...value, password: e.target.value })} required minLength={8} autoComplete="new-password" /></label>
+        {error && <div className="alert">{error}</div>}
+        <div className="row-actions">
+          <button type="button" className="ghost" onClick={onBack}>Zurück</button>
+          <button type="submit" disabled={busy}>{busy ? 'Konto wird erstellt …' : 'Familienkonto erstellen →'}</button>
+        </div>
+        <p className="muted" style={{ fontSize: 12 }}>
+          Eltern-Portal später: <strong>buddy-base.de/dashboard</strong>
+        </p>
+      </form>
+    </div>
+  );
+}
+
+/* ---------------- Familie-Onboarding: E-Mail bestätigen ---------------- */
+
+export function StepEmailVerify({
+  email, code, onCode, onVerify, onResend, onSkip, onBack, busy, error, skipped,
+}: {
+  email: string;
+  code: string;
+  onCode: (code: string) => void;
+  onVerify: () => void;
+  onResend: () => void;
+  onSkip: () => void;
+  onBack: () => void;
+  busy: boolean;
+  error: string;
+  skipped: boolean;
+}) {
+  return (
+    <div className="setup-step">
+      <div className="setup-kicker"><i className="live-dot" /> SCHRITT 03 • E-Mail bestätigen</div>
+      <h1 className="setup-headline">Fast geschafft – <span className="teal-glow-text">E-Mail bestätigen</span></h1>
+      <p className="muted setup-subline">
+        Wir haben einen 6-stelligen Code an <strong>{email}</strong> geschickt. Damit schützen wir euer Familienkonto.
+      </p>
+
+      <form className="stack" style={{ maxWidth: 460 }} onSubmit={(event: FormEvent) => { event.preventDefault(); onVerify(); }}>
+        <label>Code aus der E-Mail<input inputMode="numeric" pattern="\d{6}" maxLength={6} value={code} onChange={(e) => onCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="123456" /></label>
+        {error && <div className="alert">{error}</div>}
+        {skipped && <div className="alert warning">Ohne Bestätigung kann dein Kind erst angelegt werden, wenn der Mailversand eingerichtet ist. Du kannst es trotzdem versuchen.</div>}
+        <div className="row-actions">
+          <button type="button" className="ghost" onClick={onResend}>Code erneut senden</button>
+          <button type="submit" disabled={busy || code.length !== 6}>{busy ? 'Wird geprüft …' : 'Bestätigen →'}</button>
+        </div>
+        <button type="button" className="ghost" onClick={onSkip} style={{ alignSelf: 'flex-start' }}>Später bestätigen</button>
+        <div className="row-actions">
+          <button type="button" className="ghost" onClick={onBack}>Zurück</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/* ---------------- Familie-Onboarding: Kinderprofil ---------------- */
+
+export interface ChildProfileDraft {
+  displayName: string;
+  username: string;
+  pin: string;
+  grade: number;
+  avatar: string;
+}
+
+export function StepChildProfile({
+  value, onChange, onSubmit, onBack, busy, error,
+}: {
+  value: ChildProfileDraft;
+  onChange: (value: ChildProfileDraft) => void;
+  onSubmit: () => void;
+  onBack: () => void;
+  busy: boolean;
+  error: string;
+}) {
+  return (
+    <div className="setup-step">
+      <div className="setup-kicker"><i className="live-dot" /> SCHRITT 04 • Kinderprofil</div>
+      <h1 className="setup-headline">Wer spielt hier? <span className="teal-glow-text">Dein Profil</span></h1>
+      <p className="muted setup-subline">Mit Benutzername und PIN meldet sich dein Kind ab jetzt im Client an.</p>
+
+      <form className="stack" style={{ maxWidth: 560 }} onSubmit={(event: FormEvent) => { event.preventDefault(); onSubmit(); }}>
+        <label>Anzeigename<input value={value.displayName} onChange={(e) => onChange({ ...value, displayName: e.target.value })} required minLength={2} placeholder="z. B. Finn" /></label>
+        <label>Benutzername<input value={value.username} onChange={(e) => onChange({ ...value, username: e.target.value.replace(/\s+/g, '').toLowerCase() })} required minLength={2} placeholder="z. B. finn" autoComplete="off" /></label>
+        <div className="grid-2">
+          <label>PIN (4–10 Ziffern)<input inputMode="numeric" pattern="\d{4,10}" value={value.pin} onChange={(e) => onChange({ ...value, pin: e.target.value.replace(/\D/g, '').slice(0, 10) })} required placeholder="1234" /></label>
+          <label>Klassenstufe
+            <select value={value.grade} onChange={(e) => onChange({ ...value, grade: Number(e.target.value) })}>
+              {Array.from({ length: 13 }, (_, index) => index + 1).map((grade) => <option key={grade} value={grade}>{grade}. Klasse</option>)}
+            </select>
+          </label>
+        </div>
+        <label>Avatar
+          <AvatarSelect value={value.avatar} onSelect={(avatar) => onChange({ ...value, avatar })} />
+        </label>
+        {error && <div className="alert">{error}</div>}
+        <div className="row-actions">
+          <button type="button" className="ghost" onClick={onBack}>Zurück</button>
+          <button type="submit" disabled={busy}>{busy ? 'Profil wird angelegt …' : 'Profil anlegen →'}</button>
+        </div>
+        <p className="muted" style={{ fontSize: 12 }}>Die PIN braucht dein Kind zum Anmelden – bitte gut merken.</p>
+      </form>
+    </div>
+  );
+}
+
+/* ---------------- Familie-Onboarding: Regeln & Abschluss ---------------- */
+
+export interface OnboardingRulesDraft {
+  dailyMinutes: number;
+  start: string;
+  end: string;
+  blockStrangers: boolean;
+  pttRequired: boolean;
+}
+
+export function StepRulesFinish({
+  childName, value, onChange, onFinish, onBack, onOpenDashboard, busy, error,
+}: {
+  childName: string;
+  value: OnboardingRulesDraft;
+  onChange: (value: OnboardingRulesDraft) => void;
+  onFinish: () => void;
+  onBack: () => void;
+  onOpenDashboard: () => void;
+  busy: boolean;
+  error: string;
+}) {
+  return (
+    <div className="setup-step">
+      <div className="setup-kicker"><i className="live-dot" /> SCHRITT 05 • Regeln &amp; Fertig</div>
+      <h1 className="setup-headline">Spielzeit für <span className="teal-glow-text">{childName}</span></h1>
+      <p className="muted setup-subline">
+        Lege die wichtigsten Regeln fest. Alles Weitere – Freunde, Bonuszeit, Geräte – steuert ihr später im Eltern-Portal.
+      </p>
+
+      <form className="stack" style={{ maxWidth: 560 }} onSubmit={(event: FormEvent) => { event.preventDefault(); onFinish(); }}>
+        <label>Tägliche Spielzeit: <strong>{value.dailyMinutes} Minuten</strong>
+          <input type="range" min={30} max={240} step={15} value={value.dailyMinutes} onChange={(e) => onChange({ ...value, dailyMinutes: Number(e.target.value) })} />
+        </label>
+        <div className="grid-2">
+          <label>Erlaubt ab<input type="time" value={value.start} onChange={(e) => onChange({ ...value, start: e.target.value })} /></label>
+          <label>Erlaubt bis<input type="time" value={value.end} onChange={(e) => onChange({ ...value, end: e.target.value })} /></label>
+        </div>
+        <label className="switch">
+          <input type="checkbox" checked={value.blockStrangers} onChange={(e) => onChange({ ...value, blockStrangers: e.target.checked })} />
+          Nur bekannte Freunde (keine Anfragen von Fremden)
+        </label>
+        <label className="switch">
+          <input type="checkbox" checked={value.pttRequired} onChange={(e) => onChange({ ...value, pttRequired: e.target.checked })} />
+          Push-to-Talk im Voice vorschreiben
+        </label>
+        {error && <div className="alert">{error}</div>}
+        <div className="row-actions">
+          <button type="button" className="ghost" onClick={onBack}>Zurück</button>
+          <button type="submit" disabled={busy}>{busy ? 'Wird eingerichtet …' : 'Fertig – Kind anmelden 🎉'}</button>
+        </div>
+        <button type="button" className="ghost" onClick={onOpenDashboard} style={{ alignSelf: 'flex-start' }}>
+          Eltern-Portal im Browser öffnen
+        </button>
+      </form>
+    </div>
+  );
+}

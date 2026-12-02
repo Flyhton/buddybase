@@ -10,7 +10,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getPttShortcut, setPttShortcut } from './hotkey';
 import { AvatarSelect } from './AvatarSelect';
 import { BuddyBaseLogo, BuddyBaseIcon } from './branding/BuddyBaseLogo';
-import { SetupShell, StepModeSelect, StepCodePairing, StepProfilePin, StepHardwarePtt, playSuccessChime, prettyShortcut, type SetupStep } from './SetupFlow';
+import { SetupShell, StepModeSelect, StepCodePairing, StepProfilePin, StepHardwarePtt, StepParentAccount, StepEmailVerify, StepChildProfile, StepRulesFinish, playSuccessChime, prettyShortcut, type SetupStep, type ParentAccountDraft, type ChildProfileDraft, type OnboardingRulesDraft } from './SetupFlow';
 import { readMicVolume, readSpeakerVolume } from './audio-settings';
 const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default: module.VoicePanel })));
 
@@ -92,8 +92,17 @@ export function App() {
   const [deviceApproval, setDeviceApproval] = useState<{ approvalId: string; expiresAt: number; childId: string } | null>(null);
   const [deviceCode, setDeviceCode] = useState('');
   const [pairingCode, setPairingCode] = useState('');
-  const [setupActive, setSetupActive] = useState(false);
+  const [setupActive, setSetupActive] = useState(() => window.localStorage.getItem('buddybase.onboarded') !== '1');
   const [setupStep, setSetupStep] = useState<SetupStep>(1);
+  const [setupFlow, setSetupFlow] = useState<'start' | 'family' | 'pair'>('start');
+  const [setupBusy, setSetupBusy] = useState(false);
+  const [setupError, setSetupError] = useState('');
+  const [parentDraft, setParentDraft] = useState<ParentAccountDraft>({ familyName: '', displayName: '', email: '', password: '' });
+  const [emailCode, setEmailCode] = useState('');
+  const [emailSkipped, setEmailSkipped] = useState(false);
+  const [childDraft, setChildDraft] = useState<ChildProfileDraft>({ displayName: '', username: '', pin: '', grade: 4, avatar: '🦊' });
+  const [setupChild, setSetupChild] = useState<PublicAccount | null>(null);
+  const [rulesDraft, setRulesDraft] = useState<OnboardingRulesDraft>({ dailyMinutes: 120, start: '07:00', end: '20:30', blockStrangers: true, pttRequired: false });
   type SetupChild = { id: string; displayName: string; username: string; grade: number; avatar: string; online: boolean };
   const [setupFamily, setSetupFamily] = useState<SetupChild[]>([]);
   const [setupSelectedChild, setSetupSelectedChild] = useState<SetupChild | null>(null);
@@ -121,6 +130,7 @@ export function App() {
   const load = useCallback(async () => {
     try {
       const me = await api<{ account: PublicAccount; usage?: UsageStatus | null }>('/auth/me');
+      window.localStorage.setItem('buddybase.onboarded', '1');
       setAccount(me.account);
       setUsageInfo(me.usage ?? null);
       if (me.account.accountType === 'child') {
@@ -484,26 +494,190 @@ export function App() {
         if (setupSelectedChild?.avatar) await patch('/me/avatar', { avatar: setupSelectedChild.avatar });
       } catch { /* Avatar optional */ }
       if (setupAutoStart) void setAutostart(true).then((ok) => setAutostartState(ok));
+      window.localStorage.setItem('buddybase.onboarded', '1');
       setSetupActive(false);
       setSetupStep(1);
+      setSetupFlow('start');
       await load();
     };
+
+    const finishFamilyOnboarding = async () => {
+      if (!setupChild) return;
+      setSetupBusy(true);
+      setSetupError('');
+      try {
+        const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin';
+        await api(`/parent/children/${setupChild.id}/screen-time`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            dailyMinutes: rulesDraft.dailyMinutes,
+            windows: [{ days: [0, 1, 2, 3, 4, 5, 6], start: rulesDraft.start, end: rulesDraft.end }],
+            blockStrangers: rulesDraft.blockStrangers,
+            pttRequired: rulesDraft.pttRequired,
+            timezone: zone,
+          }),
+        });
+        const pairing = await post<{ code: string; expiresAt: number }>(`/parent/children/${setupChild.id}/pairing-code`);
+        const result = await post<{ account?: PublicAccount; approvalRequired?: boolean }>('/auth/login', {
+          kind: 'child',
+          username: childDraft.username,
+          pin: childDraft.pin,
+          deviceId: getOrCreateDeviceId(),
+          deviceLabel: deviceLabel(),
+          pairingCode: pairing.code,
+        });
+        if (!result.account) throw new Error('Anmeldung als Kind fehlgeschlagen.');
+        if (setupAutoStart) void setAutostart(true).then((ok) => setAutostartState(ok));
+        window.localStorage.setItem('buddybase.onboarded', '1');
+        setAccount(result.account);
+        setUsageBlocked(null);
+        setSetupActive(false);
+        setSetupStep(1);
+        setSetupFlow('start');
+        playSuccessChime();
+        await load();
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Einrichtung fehlgeschlagen.';
+        setSetupError(message);
+        if (message === 'EMAIL_NOT_VERIFIED') {
+          setSetupStep(3);
+          setSetupError('Bitte bestätige zuerst deine E-Mail-Adresse.');
+        }
+      } finally {
+        setSetupBusy(false);
+      }
+    };
+
+    const setupLabels = setupFlow === 'family'
+      ? ['Start', 'Elternkonto', 'E-Mail', 'Kind & PIN', 'Regeln & Fertig']
+      : setupFlow === 'pair'
+        ? ['Start', 'Code', 'Profil & PIN', 'Hardware & PTT']
+        : ['Start'];
+
     return (
       <SetupShell
         step={setupStep}
-        onStep={(next) => setSetupStep(next)}
+        onStep={(next) => {
+          if (next === 1) setSetupFlow('start');
+          setSetupStep(next);
+        }}
+        labels={setupLabels}
         serverHost={serverHost}
         latency={latency}
         pttLabel={prettyShortcut(getPttShortcut())}
-        onBackToLogin={() => { setSetupActive(false); setSetupStep(1); }}
+        onBackToLogin={() => { setSetupActive(false); setSetupStep(1); setSetupFlow('start'); }}
       >
-        {setupStep === 1 && (
+        {setupFlow === 'start' && (
           <StepModeSelect
             serverHost={serverHost}
-            onMode={() => setSetupStep(2)}
+            onFamily={() => { setSetupFlow('family'); setSetupStep(2); setSetupError(''); }}
+            onPair={() => { setSetupFlow('pair'); setSetupStep(2); setSetupError(''); }}
+            onLogin={() => { setSetupActive(false); setSetupStep(1); }}
           />
         )}
-        {setupStep === 2 && (
+
+        {setupFlow === 'family' && setupStep === 2 && (
+          <StepParentAccount
+            value={parentDraft}
+            onChange={setParentDraft}
+            busy={setupBusy}
+            error={setupError}
+            onBack={() => { setSetupFlow('start'); setSetupStep(1); }}
+            onSubmit={() => {
+              setSetupBusy(true);
+              setSetupError('');
+              void (async () => {
+                try {
+                  await post('/auth/register-adult', parentDraft);
+                  setSetupStep(3);
+                } catch (err) {
+                  setSetupError(err instanceof Error ? err.message : 'Konto konnte nicht erstellt werden.');
+                } finally {
+                  setSetupBusy(false);
+                }
+              })();
+            }}
+          />
+        )}
+
+        {setupFlow === 'family' && setupStep === 3 && (
+          <StepEmailVerify
+            email={parentDraft.email}
+            code={emailCode}
+            onCode={setEmailCode}
+            busy={setupBusy}
+            error={setupError}
+            skipped={emailSkipped}
+            onBack={() => setSetupStep(2)}
+            onVerify={() => {
+              setSetupBusy(true);
+              setSetupError('');
+              void (async () => {
+                try {
+                  await post('/auth/verify-email', { code: emailCode });
+                  setEmailCode('');
+                  setSetupStep(4);
+                } catch (err) {
+                  setSetupError(err instanceof Error ? err.message : 'Code konnte nicht bestätigt werden.');
+                } finally {
+                  setSetupBusy(false);
+                }
+              })();
+            }}
+            onResend={() => {
+              setSetupError('');
+              void post('/auth/resend-verification').catch((err) => {
+                setSetupError(err instanceof Error ? err.message : 'Code konnte nicht gesendet werden.');
+              });
+            }}
+            onSkip={() => { setEmailSkipped(true); setSetupStep(4); }}
+          />
+        )}
+
+        {setupFlow === 'family' && setupStep === 4 && (
+          <StepChildProfile
+            value={childDraft}
+            onChange={setChildDraft}
+            busy={setupBusy}
+            error={setupError}
+            onBack={() => setSetupStep(3)}
+            onSubmit={() => {
+              setSetupBusy(true);
+              setSetupError('');
+              void (async () => {
+                try {
+                  const result = await post<{ child: PublicAccount }>('/parent/children', {
+                    ...childDraft,
+                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin',
+                  });
+                  setSetupChild(result.child);
+                  setSetupStep(5);
+                } catch (err) {
+                  const message = err instanceof Error ? err.message : 'Profil konnte nicht angelegt werden.';
+                  setSetupError(message);
+                  if (message === 'EMAIL_NOT_VERIFIED') setSetupStep(3);
+                } finally {
+                  setSetupBusy(false);
+                }
+              })();
+            }}
+          />
+        )}
+
+        {setupFlow === 'family' && setupStep === 5 && (
+          <StepRulesFinish
+            childName={setupChild?.displayName ?? childDraft.displayName}
+            value={rulesDraft}
+            onChange={setRulesDraft}
+            busy={setupBusy}
+            error={setupError}
+            onBack={() => setSetupStep(4)}
+            onOpenDashboard={() => void openExternalUrl('https://buddy-base.de/dashboard/')}
+            onFinish={() => void finishFamilyOnboarding()}
+          />
+        )}
+
+        {setupFlow === 'pair' && setupStep === 2 && (
           <StepCodePairing
             serverHost={serverHost}
             latency={latency}
@@ -526,7 +700,8 @@ export function App() {
             }}
           />
         )}
-        {setupStep === 3 && (
+
+        {setupFlow === 'pair' && setupStep === 3 && (
           <StepProfilePin
             children={setupFamily}
             familyName="deiner Familie"
@@ -557,7 +732,8 @@ export function App() {
             }}
           />
         )}
-        {setupStep === 4 && (
+
+        {setupFlow === 'pair' && setupStep === 4 && (
           <StepHardwarePtt
             childName={setupSelectedChild?.displayName ?? 'Buddy'}
             pttLabel={prettyShortcut(getPttShortcut())}
@@ -649,6 +825,7 @@ export function App() {
               return;
             }
             if (result.account) {
+              window.localStorage.setItem('buddybase.onboarded', '1');
               setAccount(result.account);
               setUsageBlocked(null);
               await load();
@@ -667,6 +844,13 @@ export function App() {
             Zeitlimits &amp; Freigaben verwaltet ihr im{' '}
             <button type="button" className="linklike" onClick={() => void openExternalUrl('https://buddy-base.de/dashboard/')}>Eltern-Portal</button>.
           </p>
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => { setSetupStep(1); setSetupFlow('start'); setSetupActive(true); }}
+          >
+            Neu hier? Familie einrichten
+          </button>
         </form>
       </div>
     );
