@@ -12,6 +12,9 @@ export const registerAdultSchema = z.object({
   displayName: z.string().trim().min(2).max(60),
   /** Einmalig gesetzter Familienname (z. B. „Familie Damm"). */
   familyName: z.string().trim().min(2).max(60).optional(),
+  /** Desktop fordert Bearer-Tokens statt Cookie an. */
+  client: z.enum(['desktop', 'web']).optional(),
+  deviceId: z.string().trim().min(8).max(128).optional(),
 });
 
 export const setFamilyNameSchema = z.object({
@@ -48,7 +51,39 @@ export const loginSchema = z.object({
   deviceId: z.string().trim().min(8).max(128).optional(),
   deviceLabel: z.string().trim().min(1).max(120).optional(),
   pairingCode: z.string().regex(/^\d{6}$/).optional(),
+  /** Desktop fordert Bearer-Tokens statt Cookie an. */
+  client: z.enum(['desktop', 'web']).optional(),
 });
+
+export const deviceChallengeSchema = z.object({
+  accountId: z.string().trim().min(1).max(80),
+  deviceId: z.string().trim().min(8).max(128),
+});
+
+export const deviceVerifySchema = z.object({
+  challengeId: z.string().trim().min(1).max(80),
+  signature: z.string().trim().min(80).max(96),
+  accountId: z.string().trim().min(1).max(80).optional(),
+  deviceId: z.string().trim().min(8).max(128).optional(),
+});
+
+export const refreshTokenSchema = z.object({
+  refreshToken: z.string().trim().min(20).max(200),
+  deviceId: z.string().trim().min(8).max(128).optional(),
+});
+
+/** Request für POST /api/ws-ticket – Geräte-ID optional (nur zur Bindung). */
+export const wsTicketRequestSchema = z.object({
+  deviceId: z.string().trim().min(8).max(128).optional(),
+});
+
+/** Erlaubte Client→Server-Nachrichten über den WebSocket (strikt validiert). */
+export const wsClientMessageSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('ping') }),
+  z.object({ type: z.literal('join'), roomId: z.string().min(1).max(80) }),
+]);
+
+export type WsClientMessage = z.infer<typeof wsClientMessageSchema>;
 
 export const AVATARS = ['🦊', '🐼', '🐯', '🐰', '🐸', '🐧', '🦁', '🐨', '🐥', '🐳', '🦖', '🚀', '⭐', '🌈', '🍀', '🎮', '🐙', '🦄', '🐲', '🦉', '🐺', '🦋', '🐢', '🦈', '🦸', '🧙', '👾', '🐉'] as const;
 /** Illustrierte Stitch-Avatare (Pfade relativ zum App-Public-Ordner). */
@@ -141,6 +176,7 @@ export const deviceApprovalConfirmSchema = z.object({
   approvalId: z.string().min(1).max(80),
   code: z.string().regex(/^\d{6}$/),
   deviceId: z.string().trim().min(8).max(128),
+  client: z.enum(['desktop', 'web']).optional(),
 });
 
 export type AccountType = z.infer<typeof accountTypeSchema>;
@@ -356,6 +392,129 @@ export interface CallInviteView {
   kind: 'dm' | 'room';
 }
 
+/** Antwort von GET /api/voice/ice (STUN/TURN mit kurzlebigen Credentials). */
+export interface IceServerEntry {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
+}
+
+export interface WsTicketResponse {
+  ticket: string;
+  expiresIn: number;
+}
+
+/* ------------------------------- E2EE ---------------------------------- */
+
+export const ENVELOPE_TYPES = [
+  'prekey_msg',
+  'ratchet_msg',
+  'sender_key_dist',
+  'group_msg',
+  'voice_room_key',
+  'voice_room_key_request',
+  'voice_presence',
+] as const;
+export type EnvelopeType = (typeof ENVELOPE_TYPES)[number];
+
+export interface DevicePublicBundle {
+  deviceId: string;
+  identityEd25519Pub: string;
+  identityX25519Pub: string;
+  identityX25519Sig: string;
+  signedPreKeyId: number;
+  signedPreKeyPub: string;
+  signedPreKeySig: string;
+  signedPreKeyCreatedAt: number;
+}
+
+export interface PublicPreKey {
+  prekeyId: number;
+  publicKey: string;
+}
+
+/** Antwort von GET /api/keys/bundle/:accountId */
+export interface KeyBundleView extends DevicePublicBundle {
+  accountId: string;
+  oneTimePreKeyId: number | null;
+  oneTimePreKeyPub: string | null;
+}
+
+export interface RoomDeviceView {
+  accountId: string;
+  deviceId: string;
+  deviceName: string | null;
+  identityEd25519Pub: string;
+  identityX25519Pub: string;
+  identityX25519Sig: string;
+  signedPreKeyId: number;
+  signedPreKeyPub: string;
+  signedPreKeySig: string;
+  signedPreKeyCreatedAt: number;
+}
+
+export interface EnvelopeView {
+  id: string;
+  roomId: string;
+  senderAccountId: string;
+  senderDeviceId: string;
+  recipientAccountId: string;
+  recipientDeviceId: string;
+  envelopeType: EnvelopeType;
+  messageId: string;
+  payload: string;
+  createdAt: number;
+}
+
+/** Öffentlicher Identity-Key eines Geräts für Safety Numbers. */
+export interface SafetyKey {
+  accountId: string;
+  deviceId: string;
+  identityEd25519Pub: string;
+}
+
+export const deviceRegistrationSchema = z.object({
+  deviceName: z.string().trim().max(120).optional(),
+  bundle: z.object({
+    deviceId: z.string().trim().min(8).max(128),
+    identityEd25519Pub: z.string().min(40).max(64),
+    identityX25519Pub: z.string().min(40).max(64),
+    identityX25519Sig: z.string().min(80).max(96),
+    signedPreKeyId: z.number().int().min(0).max(2 ** 31),
+    signedPreKeyPub: z.string().min(40).max(64),
+    signedPreKeySig: z.string().min(80).max(96),
+    signedPreKeyCreatedAt: z.number().int().nonnegative(),
+  }),
+  preKeys: z.array(z.object({
+    prekeyId: z.number().int().min(0).max(2 ** 31),
+    publicKey: z.string().min(40).max(64),
+  })).max(200).optional(),
+});
+
+export const preKeyUploadSchema = z.object({
+  preKeys: z.array(z.object({
+    prekeyId: z.number().int().min(0).max(2 ** 31),
+    publicKey: z.string().min(40).max(64),
+  })).min(1).max(200),
+});
+
+export const envelopeBatchSchema = z.object({
+  envelopes: z.array(z.object({
+    roomId: z.string().min(1).max(80),
+    senderDeviceId: z.string().min(8).max(128),
+    recipientAccountId: z.string().min(1).max(80),
+    recipientDeviceId: z.string().min(8).max(128),
+    envelopeType: z.enum(ENVELOPE_TYPES),
+    messageId: z.string().min(8).max(128),
+    payload: z.string().min(1).max(65_536),
+  })).min(1).max(64),
+});
+
+export const envelopeAckSchema = z.object({
+  deviceId: z.string().min(8).max(128),
+  ids: z.array(z.string().min(1).max(80)).max(200),
+});
+
 export interface ServerEvents {
   'message:new': { roomId: string; message: MessageView };
   'presence:update': { accountId: string; online: boolean };
@@ -377,4 +536,5 @@ export const WS_EVENTS = {
   callAccepted: 'call:accepted',
   callDeclined: 'call:declined',
   callEnded: 'call:ended',
+  envelopeNew: 'envelope:new',
 } as const;

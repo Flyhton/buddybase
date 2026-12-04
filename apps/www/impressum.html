@@ -4,37 +4,58 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Impressum – BuddyBase</title>
-    <link rel="stylesheet" href="/src/styles.css" />
-  <link rel="icon" type="image/svg+xml" href="/assets/branding/buddybase-app-icon.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png" /><link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png" /><link rel="manifest" href="/assets/site.webmanifest" /></head>
-  <body>
-    <header class="nav"><a class="brand" href="/">BuddyBase</a><nav><a href="/impressum.html">Impressum</a><a href="mailto:info@buddy-base.de">Kontakt</a></nav></header>
-    <main class="section">
-      <h1>Impressum</h1>
-      <h2>Angaben gemäß § 5 DDG</h2>
-      <p>
-        <strong>Verantwortlich / Inhaber:</strong><br />
-        [Name / Firma]<br />
-        [Straße und Hausnummer]<br />
-        [PLZ Ort]<br />
-        Deutschland
-      </p>
-      <p>
-        <strong>Kontakt:</strong><br />
-        E-Mail: <a href="mailto:info@buddy-base.de">info@buddy-base.de</a><br />
-        Domain: <a href="https://buddy-base.de">buddy-base.de</a>
-      </p>
-      <p>
-        <strong>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV:</strong><br />
-        [Name] (Anschrift wie oben)
-      </p>
-      <h2>Datenschutz</h2>
-      <p>
-        Datenschutz-Kontakt: <a href="mailto:info@buddy-base.de">info@buddy-base.de</a>.
-        Diese Seite ist noch keine vollständige rechtliche Prüfung; vor öffentlichem Betrieb sind Impressum,
-        Datenschutzerklärung, Auftragsverarbeitung (Server-Hosting + 1blu-E-Mail + LiveKit) und
-        Kinder-/Jugendschutz-Vorgaben rechtlich durchzuprüfen.
-      </p>
-      <p><a href="/">Zurück zur Startseite</a></p>
+    <meta name="theme-color" content="#00b4a2" />
+    <link rel="icon" type="image/svg+xml" href="/assets/branding/buddybase-app-icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png" />
+    <link rel="manifest" href="/assets/site.webmanifest" />
+    <link rel="stylesheet" href="/src/site.css" />
+  </head>
+  <body class="bg-surface text-on-surface font-body-md antialiased">
+    <header class="sticky top-0 z-40 bg-surface/90 backdrop-blur-xl border-b border-outline-variant/40 pt-safe">
+      <div class="max-w-3xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+        <a href="/" class="flex items-center gap-2.5 min-w-0">
+          <img alt="BuddyBase Logo" class="h-8 w-8 rounded-lg object-contain shrink-0" src="/assets/branding/buddybase-app-icon.svg" width="32" height="32" />
+          <span class="font-headline-sm text-headline-sm">Buddy<span class="text-primary-container">Base</span></span>
+        </a>
+        <a href="/" class="px-3 py-2 rounded-lg text-sm font-bold text-on-surface-variant hover:bg-surface-container-low">Zurück zur Startseite</a>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-5 sm:px-8 py-10 pb-24 space-y-6">
+      <h1 class="font-headline-lg text-headline-lg text-on-surface">Impressum</h1>
+
+      <section class="bg-white rounded-2xl border border-outline-variant/50 p-6 space-y-3">
+        <h2 class="font-headline-sm text-headline-sm">Angaben gemäß § 5 DDG</h2>
+        <p class="text-on-surface-variant leading-relaxed">
+          <strong class="text-on-surface">Verantwortlich / Inhaber:</strong><br />
+          [Name / Firma]<br />
+          [Straße und Hausnummer]<br />
+          [PLZ Ort]<br />
+          Deutschland
+        </p>
+        <p class="text-on-surface-variant leading-relaxed">
+          <strong class="text-on-surface">Kontakt:</strong><br />
+          E-Mail: <a class="text-primary-container hover:underline" href="mailto:info@buddy-base.de">info@buddy-base.de</a><br />
+          Domain: <a class="text-primary-container hover:underline" href="https://buddy-base.de">buddy-base.de</a>
+        </p>
+        <p class="text-on-surface-variant leading-relaxed">
+          <strong class="text-on-surface">Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV:</strong><br />
+          [Name] (Anschrift wie oben)
+        </p>
+      </section>
+
+      <section class="bg-white rounded-2xl border border-outline-variant/50 p-6 space-y-3">
+        <h2 class="font-headline-sm text-headline-sm">Datenschutz</h2>
+        <p class="text-on-surface-variant leading-relaxed">
+          Datenschutz-Kontakt: <a class="text-primary-container hover:underline" href="mailto:info@buddy-base.de">info@buddy-base.de</a>.
+          Diese Seite ist noch keine vollständige rechtliche Prüfung; vor öffentlichem Betrieb sind Impressum,
+          Datenschutzerklärung, Auftragsverarbeitung (Server-Hosting + 1blu-E-Mail + LiveKit) und
+          Kinder-/Jugendschutz-Vorgaben rechtlich durchzuprüfen.
+        </p>
+      </section>
+
+      <p><a class="text-primary-container hover:underline font-semibold" href="/">Zurück zur Startseite</a></p>
     </main>
   </body>
 </html>

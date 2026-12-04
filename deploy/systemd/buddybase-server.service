@@ -1,0 +1,39 @@
+[Unit]
+Description=BuddyBase backend (Fastify + WebSockets)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Dedizierter Systemuser – niemals root.
+User=buddybase
+Group=buddybase
+WorkingDirectory=/opt/buddybase
+EnvironmentFile=/opt/buddybase/.env
+# Corepack/tsx brauchen ein beschreibbares HOME (Cache), nicht das App-Verzeichnis.
+Environment=HOME=/var/lib/buddybase
+StateDirectory=buddybase
+StateDirectoryMode=0750
+ExecStart=/usr/bin/corepack pnpm --filter @kidsplace/server start
+Restart=always
+RestartSec=3
+KillMode=control-group
+UMask=0027
+
+# --- Sandboxing ---
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/buddybase
+
+[Install]
+WantedBy=multi-user.target

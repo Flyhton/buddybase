@@ -1,5 +1,33 @@
-import { AudioPresets, LocalAudioTrack, Room, RoomEvent, Track, type Participant } from 'livekit-client';
+import { AudioPresets, BaseKeyProvider, LocalAudioTrack, Room, RoomEvent, Track, type Participant } from 'livekit-client';
+import E2EEWorker from 'livekit-client/e2ee-worker?worker';
 import { MIC_VOLUME_KEY, SPEAKER_VOLUME_KEY, readMicVolume, readSpeakerVolume } from './audio-settings';
+
+const KEY_RING_SIZE = 8;
+
+/** KeyProvider mit Epoch-Indizes und kurzem Übergangsfenster für alte Frames. */
+class EpochKeyProvider extends BaseKeyProvider {
+  constructor() {
+    super({
+      sharedKey: true,
+      keyringSize: KEY_RING_SIZE,
+      ratchetWindowSize: 0,
+      failureTolerance: -1,
+      keySize: 128,
+    });
+  }
+
+  async setEpochKey(raw: Uint8Array, epoch: number): Promise<void> {
+    const copy = new Uint8Array(raw.byteLength);
+    copy.set(raw);
+    const key = await crypto.subtle.importKey('raw', copy.buffer, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+    this.onSetEncryptionKey(key, undefined, epoch % KEY_RING_SIZE);
+  }
+
+  /** Überschreibt einen alten Ring-Slot mit Nullen (nach dem Übergangsfenster). */
+  async clearEpoch(epoch: number): Promise<void> {
+    await this.setEpochKey(new Uint8Array(16), epoch);
+  }
+}
 
 export type VoiceMode = 'open' | 'ptt' | 'vad';
 
@@ -19,6 +47,8 @@ export interface VoiceState {
   speaking: boolean;
   peers: VoicePeer[];
   quality: VoiceQuality;
+  /** Voice-E2EE-Status (Fail-Closed: ohne Key wird nicht gesendet). */
+  e2ee: { active: boolean; epoch: number; error?: string };
 }
 
 export interface JoinVoiceOptions {
@@ -27,6 +57,11 @@ export interface JoinVoiceOptions {
   room: string;
   mode: VoiceMode;
   noiseSuppression: boolean;
+  /** STUN/TURN inkl. zeitlich begrenzter Credentials (GET /api/voice/ice). */
+  iceServers?: RTCIceServer[];
+  /** Ephemerer AES-128-Room-Key (16 Byte) – niemals persistieren. */
+  e2eeKey: Uint8Array;
+  keyEpoch: number;
 }
 
 export class VoiceSession {
@@ -39,6 +74,14 @@ export class VoiceSession {
   private microphone = true;
   private noiseSuppression = true;
   private quality: VoiceQuality = 'unknown';
+  private keyProvider: EpochKeyProvider | null = null;
+  private keyBytes: Uint8Array | null = null;
+  private currentEpoch = 0;
+  private e2eeActive = false;
+  private e2eeError: string | undefined;
+
+  onState?: (state: VoiceState) => void;
+  onParticipantLeft?: (identity: string) => void;
 
   private micTrack: LocalAudioTrack | null = null;
   private micSourceStream: MediaStream | null = null;
@@ -46,8 +89,6 @@ export class VoiceSession {
   private micGain: GainNode | null = null;
   private micVolume = readMicVolume();
   private outputVolume = readSpeakerVolume();
-
-  onState?: (state: VoiceState) => void;
 
   private peers(): VoicePeer[] {
     if (!this.room) return [];
@@ -67,6 +108,7 @@ export class VoiceSession {
       speaking: this.speaking,
       peers: this.peers(),
       quality: this.quality,
+      e2ee: { active: this.e2eeActive, epoch: this.currentEpoch, error: this.e2eeError },
     });
   }
 
@@ -83,9 +125,22 @@ export class VoiceSession {
     this.micVolume = readMicVolume();
     this.outputVolume = readSpeakerVolume();
 
+    if (!options.e2eeKey || options.e2eeKey.length !== 16) {
+      throw new Error('Voice-E2EE-Key fehlt oder ist ungültig.');
+    }
+    this.keyBytes = options.e2eeKey;
+    this.currentEpoch = options.keyEpoch;
+    this.e2eeError = undefined;
+    const keyProvider = new EpochKeyProvider();
+    await keyProvider.setEpochKey(options.e2eeKey, options.keyEpoch);
+    this.keyProvider = keyProvider;
+    this.e2eeActive = true;
+
     const room = new Room({
       adaptiveStream: true,
       dynacast: true,
+      ...(options.iceServers?.length ? { rtcConfig: { iceServers: options.iceServers } } : {}),
+      encryption: { keyProvider, worker: new E2EEWorker() },
       audioCaptureDefaults: {
         echoCancellation: true,
         noiseSuppression: options.noiseSuppression,
@@ -95,7 +150,10 @@ export class VoiceSession {
     this.room = room;
 
     room.on(RoomEvent.ParticipantConnected, () => this.emit());
-    room.on(RoomEvent.ParticipantDisconnected, () => this.emit());
+    room.on(RoomEvent.ParticipantDisconnected, (participant: Participant) => {
+      this.onParticipantLeft?.(participant.identity);
+      this.emit();
+    });
     room.on(RoomEvent.ActiveSpeakersChanged, () => this.emit());
     room.on(RoomEvent.ConnectionQualityChanged, (quality: string, participant: Participant) => {
       if (participant.identity === room.localParticipant.identity) {
@@ -105,8 +163,15 @@ export class VoiceSession {
     });
     room.on(RoomEvent.TrackMuted, () => this.emit());
     room.on(RoomEvent.TrackUnmuted, () => this.emit());
-    room.on(RoomEvent.TrackSubscribed, (track: Track) => {
+    room.on(RoomEvent.TrackSubscribed, (track: Track, publication) => {
       if (track.kind !== Track.Kind.Audio) return;
+      // Fail-closed: unverschlüsselte Audio-Tracks niemals abspielen.
+      if (publication.isEncrypted === false) {
+        this.e2eeError = 'Unverschlüsselter Audio-Track wurde verworfen.';
+        this.emit();
+        track.detach();
+        return;
+      }
       const element = track.attach() as HTMLAudioElement;
       element.autoplay = true;
       element.volume = this.outputVolume;
@@ -254,8 +319,44 @@ export class VoiceSession {
     this.speaking = false;
   }
 
+  /** Epoch-Rotation: neuen Key setzen, alten Ring-Slot nach 2 s nullen. */
+  async updateKey(raw: Uint8Array, epoch: number): Promise<void> {
+    if (raw.length !== 16) throw new Error('Ungültiger Voice-Key.');
+    if (!this.keyProvider) {
+      // Rotation traf ein, bevor der Provider bereit war: Key nur vormerken.
+      this.keyBytes?.fill(0);
+      this.keyBytes = raw;
+      this.currentEpoch = epoch;
+      return;
+    }
+    const oldEpoch = this.currentEpoch;
+    const oldBytes = this.keyBytes;
+    this.keyBytes = raw;
+    this.currentEpoch = epoch;
+    await this.keyProvider.setEpochKey(raw, epoch);
+    this.emit();
+
+    if (oldEpoch !== epoch) {
+      setTimeout(() => {
+        void (async () => {
+          try {
+            await this.keyProvider?.clearEpoch(oldEpoch);
+            // clearEpoch setzt den "latest key index" zurück; aktuellen Key wieder aktivieren.
+            if (this.keyBytes) await this.keyProvider?.setEpochKey(this.keyBytes, this.currentEpoch);
+          } catch { /* Übergangsfenster ist optional */ }
+        })();
+      }, 2000);
+      oldBytes?.fill(0);
+    }
+  }
+
   async leave(): Promise<void> {
     this.stopVad();
+    this.keyBytes?.fill(0);
+    this.keyBytes = null;
+    this.keyProvider = null;
+    this.e2eeActive = false;
+    this.currentEpoch = 0;
     this.micTrack?.stop();
     this.micTrack = null;
     this.micSourceStream?.getTracks().forEach((track) => track.stop());

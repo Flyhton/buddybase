@@ -1,0 +1,56 @@
+# /etc/turnserver.conf – BuddyBase coturn (nativ, systemd)
+#
+# Platzhalter VOR dem Deployment ersetzen:
+#   __TURN_SHARED_SECRET__  → langer Zufallswert (identisch mit TURN_SHARED_SECRET in .env)
+#   __PUBLIC_IP__           → öffentliche IPv4 des VPS (nur nötig, wenn nicht direkt gebunden)
+#
+# Der Shared Secret gehört NICHT ins Git. Datei mit 0640 root:turnserver ablegen.
+
+# --- Netzwerk / Ports ---
+listening-port=3478
+tls-listening-port=5349
+min-port=49152
+max-port=65535
+
+# --- Authentifizierung (zeitlich begrenzte Credentials) ---
+use-auth-secret
+static-auth-secret=__TURN_SHARED_SECRET__
+realm=buddy-base.de
+
+# --- TLS (Let's Encrypt, per Certbot-Deploy-Hook kopiert) ---
+cert=/etc/coturn/certs/fullchain.pem
+pkey=/etc/coturn/certs/privkey.pem
+no-tlsv1
+no-tlsv1_1
+
+# --- Sicherheit / Missbrauchsschutz ---
+fingerprint
+stale-nonce=600
+no-cli
+no-multicast-peers
+no-loopback-peers
+user-quota=12
+total-quota=200
+max-bps=128000
+
+# --- SSRF-Schutz: niemals in private/lokale Netze relayen ---
+denied-peer-ip=0.0.0.0-0.255.255.255
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=100.64.0.0-100.127.255.255
+denied-peer-ip=127.0.0.0-127.255.255.255
+denied-peer-ip=169.254.0.0-169.254.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.0.0.0-192.0.0.255
+denied-peer-ip=192.0.2.0-192.0.2.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+denied-peer-ip=198.18.0.0-198.19.255.255
+denied-peer-ip=198.51.100.0-198.51.100.255
+denied-peer-ip=203.0.113.0-203.0.113.255
+denied-peer-ip=::1
+denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+
+# --- Logging (keine Payloads, keine Credentials) ---
+log-file=syslog
+simple-log
+no-stdout-log

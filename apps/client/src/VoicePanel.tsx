@@ -1,20 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
-import { del, post } from './api';
+import { api, del, post } from './api';
 import { registerPushToTalk, PUSH_TO_TALK_SHORTCUT } from './hotkey';
 import { VoiceSession, type VoiceMode, type VoiceState } from './voice';
 import { MIC_VOLUME_KEY, SPEAKER_VOLUME_KEY, readMicVolume, readSpeakerVolume } from './audio-settings';
+import {
+  clearVoiceKeyUpdateHandler,
+  currentVoiceKey,
+  ensureVoiceKey,
+  leaveVoiceE2ee,
+  rotateVoiceKey,
+  setVoiceKeyUpdateHandler,
+  voiceKeyBytes,
+} from './voice-e2ee';
 
 interface Props {
   roomId: string;
   roomName: string;
   waitingCount: number;
   autoJoin?: boolean;
+  accountId: string;
 }
 
-export function VoicePanel({ roomId, roomName, waitingCount, autoJoin }: Props) {
+export function VoicePanel({ roomId, roomName, waitingCount, autoJoin, accountId }: Props) {
   const [mode, setMode] = useState<VoiceMode>('open');
   const [noiseSuppression, setNoiseSuppression] = useState(true);
-  const [state, setState] = useState<VoiceState>({ connected: false, participants: 0, microphone: false, speaking: false, peers: [], quality: 'unknown' });
+  const [state, setState] = useState<VoiceState>({
+    connected: false,
+    participants: 0,
+    microphone: false,
+    speaking: false,
+    peers: [],
+    quality: 'unknown',
+    e2ee: { active: false, epoch: 0 },
+  });
   const [waiting, setWaiting] = useState(waitingCount < 2);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,26 +86,49 @@ export function VoicePanel({ roomId, roomName, waitingCount, autoJoin }: Props) 
     setBusy(true);
     setError('');
     try {
+      // Fail-closed: erst den E2EE-Room-Key besorgen, dann LiveKit betreten.
+      const key = await ensureVoiceKey(roomId, accountId);
+      const mediaKey = voiceKeyBytes(key);
+
       const result = await post<{ token: string; url: string; room: string; waiting: boolean; count: number }>('/voice/token', {
         roomId,
         pushToTalk: mode === 'ptt',
         vad: mode === 'vad',
         noiseSuppression,
       });
+      const ice = await api<{ iceServers: RTCIceServer[] }>('/voice/ice')
+        .catch(() => ({ iceServers: [] as RTCIceServer[] }));
       const session = new VoiceSession();
       session.onState = setState;
+      session.onParticipantLeft = () => {
+        // Claim-Owner rotiert; andere Clients versuchen es ebenfalls (NX entscheidet).
+        void rotateVoiceKey(roomId, 'leave').catch(() => undefined);
+      };
+      setVoiceKeyUpdateHandler(roomId, (view) => {
+        void session.updateKey(voiceKeyBytes(view), view.epoch).catch(() => undefined);
+      });
+      sessionRef.current = session;
       await session.join({
         url: result.url,
         token: result.token,
         room: result.room,
         mode,
         noiseSuppression,
+        iceServers: ice.iceServers,
+        e2eeKey: mediaKey,
+        keyEpoch: key.epoch,
       });
       session.setMicVolume(micVolume);
       session.setOutputVolume(speakerVolume);
-      sessionRef.current = session;
+      // Während des Joins kann bereits eine neue Epoch eingetroffen sein.
+      const latest = await currentVoiceKey(roomId);
+      if (latest && latest.epoch !== key.epoch) {
+        await session.updateKey(voiceKeyBytes(latest), latest.epoch);
+      }
       setWaiting(result.waiting);
     } catch (err) {
+      clearVoiceKeyUpdateHandler(roomId);
+      await leaveVoiceE2ee(roomId, accountId).catch(() => undefined);
       setError(err instanceof Error ? err.message : 'Voice konnte nicht gestartet werden.');
     } finally {
       setBusy(false);
@@ -102,8 +143,10 @@ export function VoicePanel({ roomId, roomName, waitingCount, autoJoin }: Props) 
   }, [autoJoin, state.connected, busy]);
 
   const leave = async () => {
+    clearVoiceKeyUpdateHandler(roomId);
     await sessionRef.current?.leave();
     sessionRef.current = null;
+    await leaveVoiceE2ee(roomId, accountId).catch(() => undefined);
     await del(`/voice/token?roomId=${encodeURIComponent(roomId)}`).catch(() => undefined);
     setWaiting(true);
   };
@@ -113,6 +156,21 @@ export function VoicePanel({ roomId, roomName, waitingCount, autoJoin }: Props) 
     window.addEventListener('buddybase:usage-ended', handler);
     return () => window.removeEventListener('buddybase:usage-ended', handler);
   });
+
+  // Periodische Epoch-Rotation (nur der Claim-Owner rotiert tatsächlich).
+  useEffect(() => {
+    if (!state.connected) return;
+    const timer = setInterval(() => {
+      void rotateVoiceKey(roomId, 'timer').catch(() => undefined);
+    }, 15 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [state.connected, roomId]);
+
+  useEffect(() => () => {
+    clearVoiceKeyUpdateHandler(roomId);
+    void sessionRef.current?.leave();
+    void leaveVoiceE2ee(roomId, accountId).catch(() => undefined);
+  }, [roomId, accountId]);
 
   const volumeControls = (
     <div className="voice-volume">
@@ -130,7 +188,18 @@ export function VoicePanel({ roomId, roomName, waitingCount, autoJoin }: Props) 
   return (
     <div className="voice">
       <h2>🔊 {roomName}</h2>
+      <div className="voice-e2ee-badge">
+        <span className={`pill-mini ${state.e2ee.active ? 'teal' : ''}`}>
+          <span className="msr">{state.e2ee.active ? 'enhanced_encryption' : 'lock_clock'}</span>
+          {state.e2ee.active
+            ? `E2EE aktiv · Epoch ${state.e2ee.epoch}`
+            : busy
+              ? 'Voice-Schlüssel wird ausgehandelt …'
+              : 'Warte auf Voice-Schlüssel'}
+        </span>
+      </div>
       {error && <div className="alert">{error}</div>}
+      {state.e2ee.error && <div className="alert">{state.e2ee.error}</div>}
 
       {!state.connected ? (
         <>

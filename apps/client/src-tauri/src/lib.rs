@@ -4,6 +4,8 @@ use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Manager, WindowEvent};
 
+mod e2ee;
+
 const DEFAULT_SERVER_URL: &str = "https://buddy-base.de";
 const SERVER_URL_FILE: &str = "server-url.txt";
 
@@ -93,7 +95,42 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![get_server_url, set_server_url])
+        .invoke_handler(tauri::generate_handler![
+            get_server_url,
+            set_server_url,
+            e2ee::e2ee_init,
+            e2ee::e2ee_set_account,
+            e2ee::e2ee_status,
+            e2ee::e2ee_replenish_prekeys,
+            e2ee::e2ee_encrypt_dm,
+            e2ee::e2ee_decrypt_dm,
+            e2ee::e2ee_has_session,
+            e2ee::e2ee_reset_session,
+            e2ee::e2ee_group_ensure,
+            e2ee::e2ee_group_rotate,
+            e2ee::e2ee_group_generation,
+            e2ee::e2ee_group_encrypt,
+            e2ee::e2ee_group_apply_distribution,
+            e2ee::e2ee_group_decrypt,
+            e2ee::e2ee_store_message,
+            e2ee::e2ee_history,
+            e2ee::e2ee_safety_number,
+            e2ee::e2ee_own_safety_key,
+            e2ee::e2ee_trust_check,
+            e2ee::e2ee_trust_accept,
+            e2ee::e2ee_fingerprint,
+            e2ee::voice::voice_key_create,
+            e2ee::voice::voice_key_media,
+            e2ee::voice::voice_key_next,
+            e2ee::voice::voice_key_envelope,
+            e2ee::voice::voice_key_open,
+            e2ee::voice::voice_key_clear,
+            e2ee::voice::voice_key_status,
+            e2ee::auth::auth_sign_challenge,
+            e2ee::auth::auth_store_refresh_token,
+            e2ee::auth::auth_load_refresh_token,
+            e2ee::auth::auth_clear_refresh_token
+        ])
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
@@ -101,6 +138,10 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            // E2EE-Keystore liegt im App-Datenverzeichnis; alle Dateien sind DPAPI-verschlüsselt.
+            let e2ee_dir = app.path().app_data_dir()?.join("e2ee");
+            app.manage(e2ee::E2eeState::new(e2ee::store::Store::new(e2ee_dir)));
+
             let show = MenuItem::with_id(app, "show", "Fenster anzeigen", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Beenden", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;

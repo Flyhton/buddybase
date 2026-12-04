@@ -30,7 +30,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Abhängigkeiten installieren
-        run: corepack pnpm install --allow-build=esbuild
+        run: corepack pnpm install --frozen-lockfile --allow-build=esbuild
 
       - name: Tauri-Konfiguration vorbereiten
         env:

@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kidsplace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kidsplace}
+      POSTGRES_DB: ${POSTGRES_DB:-kidsplace}
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-kidsplace} -d ${POSTGRES_DB:-kidsplace}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  livekit:
+    # Digest-Pinning: Version + unveränderlicher Digest (kein :latest).
+    image: livekit/livekit-server:v1.13.11@sha256:25cd902de7cacbd5f1f779f6a6ac1eae20ba8f56b0935934ce6b0ab80d1e3d20
+    restart: unless-stopped
+    # Produktionskonfiguration statt `--dev`; Keys weiterhin aus der Umgebung.
+    command: --config /etc/livekit.yaml
+    environment:
+      # Format: "api-key: api-secret" (Leerzeichen nach Doppelpunkt erforderlich)
+      LIVEKIT_KEYS: '${LIVEKIT_API_KEY:?LIVEKIT_API_KEY fehlt}: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET fehlt}'
+    volumes:
+      - ./deploy/livekit/livekit.yaml:/etc/livekit.yaml:ro
+    ports:
+      # HTTP/Twirp nur lokal – Apache proxyt /livekit und /twirp.
+      - '127.0.0.1:${LIVEKIT_HTTP_PORT:-7880}:7880'
+      # WebRTC-TCP-Fallback muss von außen erreichbar bleiben.
+      - '${LIVEKIT_SIGNAL_PORT:-7881}:7881'
+      - '${LIVEKIT_UDP_PORT:-7882}:7882/udp'
+
+volumes:
+  postgres_data:
+  redis_data:

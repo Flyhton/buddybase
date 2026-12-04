@@ -24,78 +24,7 @@
   <link rel="icon" href="/assets/branding/favicon.ico" sizes="any" />
 
   
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            primary: '#006b5f',
-            'primary-container': '#00b4a2',
-            'on-primary': '#ffffff',
-            'on-primary-container': '#003f38',
-            'primary-fixed': '#70f8e4',
-            'on-primary-fixed': '#00201c',
-            secondary: '#ae3026',
-            'secondary-container': '#fc6959',
-            surface: '#f7fafd',
-            'on-surface': '#181c1e',
-            'on-surface-variant': '#3c4947',
-            'surface-container-lowest': '#ffffff',
-            'surface-container-low': '#f1f4f7',
-            'surface-container': '#ebeef1',
-            'surface-container-high': '#e5e8eb',
-            'surface-container-highest': '#e0e3e6',
-            outline: '#6c7a77',
-            'outline-variant': '#bbcac6',
-            tertiary: '#785a00',
-            'tertiary-fixed': '#ffdf9b',
-            'on-tertiary-fixed': '#251a00'
-          },
-          fontFamily: {
-            'headline-lg': ['Fredoka'],
-            'headline-lg-mobile': ['Fredoka'],
-            'headline-md': ['Fredoka'],
-            'headline-sm': ['Fredoka'],
-            'display-lg': ['Fredoka'],
-            'body-lg': ['Nunito'],
-            'body-md': ['Nunito'],
-            'body-sm': ['Nunito'],
-            'label-lg': ['Nunito'],
-            'label-md': ['Nunito'],
-            'label-sm': ['Nunito'],
-            'mono-md': ['JetBrains Mono'],
-            'mono-sm': ['JetBrains Mono']
-          },
-          fontSize: {
-            'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.02em', fontWeight: '600' }],
-            'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.01em', fontWeight: '600' }],
-            'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.01em', fontWeight: '600' }],
-            'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.01em', fontWeight: '600' }],
-            'headline-md': ['24px', { lineHeight: '32px', fontWeight: '600' }],
-            'headline-sm': ['20px', { lineHeight: '28px', fontWeight: '500' }],
-            'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
-            'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
-            'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
-            'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0.01em', fontWeight: '700' }],
-            'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0.01em', fontWeight: '700' }],
-            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '700' }],
-            'mono-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
-            'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }]
-          },
-          spacing: {
-            'space-xs': '0.25rem',
-            'space-sm': '0.5rem',
-            'space-md': '1rem',
-            'space-lg': '1.5rem',
-            'space-xl': '2.5rem',
-            'margin': '1.5rem',
-            'gutter': '1.5rem'
-          }
-        }
-      }
-    };
-  </script>
+  
   <style>
     html { scroll-behavior: smooth; }
     body { overscroll-behavior-y: none; }
@@ -151,7 +80,7 @@
         <span class="hidden sm:inline text-outline">•</span>
         <span class="inline-flex items-center gap-1.5 text-on-surface-variant">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#009e8e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-          Signiert
+          Updater-signiert
         </span>
         <span class="hidden sm:inline text-outline">•</span>
         <span class="inline-flex items-center gap-1.5 text-on-surface-variant">
@@ -196,7 +125,7 @@
           <p class="text-xs text-on-surface-variant flex items-center gap-2 font-mono-sm">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
             <span>
-              Microsoft SmartScreen geprüft • Windows 10/11 (64-Bit) •
+              Unsignierter Beta-Build – SmartScreen-Warnung möglich • Windows 10/11 (64-Bit) •
               <a data-release-url href="https://github.com/Flyhton/buddybase/releases/latest" class="text-primary-container hover:underline font-semibold" target="_blank" rel="noopener">Changelog v<span data-release-version>0.1.28</span></a>
             </span>
           </p>
@@ -349,7 +278,7 @@
             </div>
             <h3 class="text-base font-bold text-on-surface">Lautlose Auto-Updates</h3>
             <p class="text-xs text-on-surface-variant leading-relaxed">
-              Kryptografisch signierte Updates installieren sich leise beim Programmstart. Keine störenden Popups beim Zocken.
+              Kryptografisch signierte Updates (Tauri-Updater) installieren sich leise beim Programmstart. Keine störenden Popups beim Zocken.
             </p>
             <div class="pt-2"><span class="text-xs text-on-surface-variant font-mono-sm">Zero-Disruption Policy</span></div>
           </div>

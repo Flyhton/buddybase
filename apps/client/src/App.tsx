@@ -1,6 +1,20 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { AVATARS, BONUS_SUBJECTS, type BonusTaskView, type ChildProfile, type FriendshipView, type MessageView, type PublicAccount, type RoomView, type ScreenTimeRules, type TimeWindow, type UsageStatus } from '@kidsplace/shared';
-import { api, apiBase, patch, post, wsUrl } from './api';
+import { api, apiBase, del, patch, post, requestWsTicket, setClientVersion, wsUrl } from './api';
+import { completeDeviceApproval, ensureSession, loginDesktop, logoutAuth, registerDesktop } from './auth';
+import { deviceLabel, getOrCreateDeviceId } from './device';
+import {
+  acceptRoomKeys,
+  initE2ee,
+  isE2eeEnabled,
+  loadHistory,
+  ownFingerprint,
+  roomSafetyNumber,
+  roomTrustWarning,
+  sendEncrypted,
+  syncEnvelopes,
+} from './e2ee';
+import './voice-e2ee';
 import { persistServerUrl, DEFAULT_SERVER_URL } from './server-setting';
 import { currentAutostart, setAutostart } from './autostart';
 import { checkOnStartup, installUpdate, type UpdateState } from './updater';
@@ -32,24 +46,7 @@ interface ParentOverview {
   rooms: RoomView[];
 }
 
-function getOrCreateDeviceId() {
-  const key = 'buddybase.deviceId';
-  let value = localStorage.getItem(key);
-  if (!value) {
-    value = crypto.randomUUID();
-    localStorage.setItem(key, value);
-  }
-  return value;
-}
 
-function deviceLabel() {
-  const ua = navigator.userAgent;
-  if (/Windows/i.test(ua)) return 'Windows PC';
-  if (/Android/i.test(ua)) return 'Android Gerät';
-  if (/iPhone|iPad/i.test(ua)) return 'Apple Gerät';
-  if (/Mac/i.test(ua)) return 'Mac';
-  return 'Unbekanntes Gerät';
-}
 
 async function openExternalUrl(url: string): Promise<void> {
   try { await openUrl(url); } catch { window.open(url, '_blank', 'noopener,noreferrer'); }
@@ -57,6 +54,10 @@ async function openExternalUrl(url: string): Promise<void> {
 
 export function App() {
   const [account, setAccount] = useState<PublicAccount | null>(null);
+  const [e2eeOn, setE2eeOn] = useState(false);
+  const [e2eeWarning, setE2eeWarning] = useState(false);
+  const [safetyInfo, setSafetyInfo] = useState<{ number: string; fingerprint: string } | null>(null);
+  const [authSessions, setAuthSessions] = useState<Array<{ id: string; deviceId: string | null; deviceName: string | null; client: string; createdAt: number; lastSeenAt: number; current: boolean }>>([]);
   const [friendships, setFriendships] = useState<FriendshipView[]>([]);
   const [rooms, setRooms] = useState<RoomView[]>([]);
   const [activeRoom, setActiveRoom] = useState<string | null>(null);
@@ -132,6 +133,8 @@ export function App() {
 
   const load = useCallback(async () => {
     try {
+      // Desktop: Refresh-Token (DPAPI) → Access-Token oder Challenge-Response.
+      await ensureSession();
       const me = await api<{ account: PublicAccount; usage?: UsageStatus | null }>('/auth/me');
       window.localStorage.setItem('buddybase.onboarded', '1');
       setAccount(me.account);
@@ -200,7 +203,9 @@ export function App() {
   useEffect(() => {
     void checkOnStartup(setUpdateState);
     void currentAutostart().then(setAutostartState);
-    void getVersion().then(setAppVersion).catch(() => {});
+    void getVersion()
+      .then((version) => { setClientVersion(version); setAppVersion(version); })
+      .catch(() => { setClientVersion('0.0.0-dev'); setAppVersion('0.0.0-dev'); });
   }, []);
 
   // Update-Hinweis: Kinder dürfen selbst aktualisieren.
@@ -226,10 +231,47 @@ export function App() {
   ) : null;
 
   useEffect(() => {
-    if (!account) return;
-    const socket = new WebSocket(wsUrl());
-    socketRef.current = socket;
-    socket.onmessage = (event) => {
+    if (!account || !appVersion) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        await initE2ee(account);
+        if (!cancelled) setE2eeOn(isE2eeEnabled());
+      } catch (error) {
+        console.warn('[E2EE] Initialisierung fehlgeschlagen', error);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [account, appVersion]);
+
+  const refreshE2ee = async (roomId: string) => {
+    if (!isE2eeEnabled()) return;
+    const incoming = await syncEnvelopes();
+    if (incoming.length) {
+      setMessages((current) => {
+        const known = new Set(current.map((message) => message.id));
+        return [...current, ...incoming.filter((message) => message.roomId === roomId && !known.has(message.id))]
+          .sort((a, b) => a.createdAt - b.createdAt);
+      });
+    }
+    const changed = await roomTrustWarning(roomId);
+    setE2eeWarning(changed.length > 0);
+  };
+
+  useEffect(() => {
+    if (!account || !appVersion) return;
+    let cancelled = false;
+    let connection: WebSocket | null = null;
+
+    const connect = async () => {
+      // Einmaliges Ticket statt Cookie-Auth am WS (CSWSH-Schutz).
+      // Fallback (ticket=null) hält neue Clients mit älteren Servern kompatibel.
+      const ticket = await requestWsTicket(getOrCreateDeviceId());
+      if (cancelled) return;
+      const socket = new WebSocket(wsUrl(ticket));
+      connection = socket;
+      socketRef.current = socket;
+      socket.onmessage = (event) => {
       try {
         const payload = JSON.parse(event.data) as {
           type?: string;
@@ -286,10 +328,19 @@ export function App() {
           setUsageBlocked(null);
           void load();
         }
+        if (payload.type === 'envelope:new' && activeRoom) {
+          void refreshE2ee(activeRoom).catch(() => undefined);
+        }
       } catch { /* ignore */ }
+      };
     };
-    return () => socket.close();
-  }, [account, activeRoom]);
+
+    void connect();
+    return () => {
+      cancelled = true;
+      connection?.close();
+    };
+  }, [account, activeRoom, appVersion]);
 
   useEffect(() => {
     if (!settingsOpen || settingsTab !== 'audio') {
@@ -350,6 +401,18 @@ export function App() {
     };
   }, [settingsOpen, settingsTab, selectedMic]);
 
+  useEffect(() => {
+    if (!settingsOpen || settingsTab !== 'general') return;
+    void (async () => {
+      try {
+        const result = await api<{ sessions: typeof authSessions }>('/auth/sessions');
+        setAuthSessions(result.sessions);
+      } catch {
+        setAuthSessions([]);
+      }
+    })();
+  }, [settingsOpen, settingsTab]);
+
   const openRoom = async (roomId: string) => {
     const targetRoom = rooms.find((room) => room.id === roomId);
     if (targetRoom?.system) {
@@ -363,8 +426,14 @@ export function App() {
     setReplyTo(null);
     setActiveRoom(roomId);
     try {
-      const result = await api<{ messages: MessageView[] }>(`/rooms/${roomId}/messages?limit=80`);
-      setMessages(result.messages);
+      if (isE2eeEnabled()) {
+        const history = await loadHistory(roomId);
+        setMessages(history);
+        await refreshE2ee(roomId);
+      } else {
+        const result = await api<{ messages: MessageView[] }>(`/rooms/${roomId}/messages?limit=80`);
+        setMessages(result.messages);
+      }
       const ws = socketRef.current;
       if (ws?.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: 'join', roomId }));
@@ -531,7 +600,7 @@ export function App() {
           }),
         });
         const pairing = await post<{ code: string; expiresAt: number }>(`/parent/children/${setupChild.id}/pairing-code`);
-        const result = await post<{ account?: PublicAccount; approvalRequired?: boolean }>('/auth/login', {
+        const result = await loginDesktop({
           kind: 'child',
           username: childDraft.username,
           pin: childDraft.pin,
@@ -601,7 +670,7 @@ export function App() {
               setSetupError('');
               void (async () => {
                 try {
-                  await post('/auth/register-adult', parentDraft);
+                  await registerDesktop(parentDraft);
                   setSetupStep(3);
                 } catch (err) {
                   setSetupError(err instanceof Error ? err.message : 'Konto konnte nicht erstellt werden.');
@@ -726,7 +795,7 @@ export function App() {
             onSubmit={() => {
               void (async () => {
                 try {
-                  const result = await post<{ account: PublicAccount }>('/auth/login', {
+                  const result = await loginDesktop({
                     kind: 'child',
                     username: setupSelectedChild?.username ?? '',
                     pin: setupPin,
@@ -734,6 +803,7 @@ export function App() {
                     deviceLabel: deviceLabel(),
                     pairingCode: setupPairingCode,
                   });
+                  if (!result.account) throw new Error('Anmeldung fehlgeschlagen.');
                   setAccount(result.account);
                   setUsageBlocked(null);
                   setSetupStep(4);
@@ -770,11 +840,12 @@ export function App() {
           <form className="login-card" onSubmit={(event: FormEvent) => {
             event.preventDefault();
             void run(async () => {
-              const result = await post<{ account: PublicAccount }>('/auth/device-approval/confirm', {
+              const result = await completeDeviceApproval({
                 approvalId: deviceApproval.approvalId,
                 code: deviceCode,
                 deviceId: getOrCreateDeviceId(),
               });
+              if (!result.account) throw new Error('Gerät konnte nicht bestätigt werden.');
               setAccount(result.account);
               setDeviceApproval(null);
               setDeviceCode('');
@@ -797,7 +868,7 @@ export function App() {
               type="button"
               disabled={pairingCode.length !== 6}
               onClick={() => void run(async () => {
-                const result = await post<{ account: PublicAccount }>('/auth/login', {
+                const result = await loginDesktop({
                   kind: 'child',
                   username: login.username,
                   pin: login.pin,
@@ -825,7 +896,7 @@ export function App() {
         <form className="login-card" onSubmit={(event: FormEvent) => {
           event.preventDefault();
           void run(async () => {
-            const result = await post<{ account?: PublicAccount; approvalRequired?: boolean; approvalId?: string; expiresAt?: number; childId?: string }>('/auth/login', {
+            const result = await loginDesktop({
               kind: 'child',
               username: login.username,
               pin: login.pin,
@@ -1211,7 +1282,7 @@ export function App() {
                 <div>
                   <h2>Audio &amp; Einstellungen</h2>
                   <div className="modal-badges">
-                    <span className="pill-mini teal"><span className="msr">verified</span> E2EE verschlüsselt</span>
+                    <span className="pill-mini teal"><span className="msr">verified</span> {e2eeOn ? 'Ende-zu-Ende-verschlüsselt' : 'Transportverschlüsselt (TLS 1.3 / SRTP)'}</span>
                     <span className="pill-mini"><span className="msr">lock</span> Eltern-Leitplanke aktiv</span>
                   </div>
                 </div>
@@ -1219,6 +1290,20 @@ export function App() {
               </div>
           <section className="settings modal-body">
             <h2 className="visually-hidden">Einstellungen</h2>
+            {safetyInfo && (
+              <div className="safety-panel">
+                <div>
+                  <strong>Geräte-Fingerprint</strong>
+                  <code>{safetyInfo.fingerprint || '—'}</code>
+                </div>
+                <div>
+                  <strong>Sicherheitsnummer dieser Unterhaltung</strong>
+                  <code>{safetyInfo.number || 'Öffne zuerst einen Chat.'}</code>
+                </div>
+                <p className="muted">Vergleicht die Nummer persönlich. Stimmt sie überein, kann niemand die Verbindung unbemerkt ersetzt haben.</p>
+                <button type="button" className="ghost" onClick={() => setSafetyInfo(null)}>Schließen</button>
+              </div>
+            )}
             <div className="settings-tabs">
               <button type="button" className={settingsTab === 'general' ? 'active' : ''} onClick={() => setSettingsTab('general')}>Allgemein</button>
               <button type="button" className={settingsTab === 'audio' ? 'active' : ''} onClick={() => setSettingsTab('audio')}>Audio</button>
@@ -1252,12 +1337,75 @@ export function App() {
                 </div>
                 <div className="setting-row">
                   <div>
+                    <strong>Ende-zu-Ende-Verschlüsselung</strong>
+                    <p className="muted">
+                      {e2eeOn
+                        ? 'Aktiv. Nachrichten liegen nur verschlüsselt auf dem Server; der Verlauf bleibt auf diesem Gerät.'
+                        : 'Der Server läuft noch im Klartext-Modus. Die Umstellung erfolgt mit dem Update.'}
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => void run(async () => {
+                    const number = activeRoom ? await roomSafetyNumber(activeRoom) : '';
+                    const fingerprint = e2eeOn ? await ownFingerprint() : '';
+                    setSafetyInfo({ number, fingerprint });
+                  })}>Sicherheitsnummer</button>
+                </div>
+                <div className="setting-row">
+                  <div>
                     <strong>Mit Windows starten</strong>
                     <p className="muted">Optional; standardmäßig aus.</p>
                   </div>
                   <label className="switch">
                     <input type="checkbox" checked={autostart} onChange={async (e) => { setAutostartState(await setAutostart(e.target.checked)); }} />
                   </label>
+                </div>
+                <div className="setting-row">
+                  <div style={{ flex: 1 }}>
+                    <strong>Aktive Sitzungen</strong>
+                    <p className="muted">Geräte mit gültigem Refresh-Token. Widerruf trennt die Sitzung sofort.</p>
+                    <div className="session-list">
+                      {authSessions.length === 0 && <p className="muted">Keine aktiven Sitzungen.</p>}
+                      {authSessions.map((session) => (
+                        <div key={session.id} className="session-row">
+                          <div>
+                            <strong>{session.deviceName || session.deviceId || (session.client === 'web' ? 'Eltern-Dashboard' : 'Gerät')}</strong>
+                            <span className="muted">Zuletzt aktiv: {new Date(session.lastSeenAt).toLocaleString()}</span>
+                          </div>
+                          {session.current ? <span className="tag">dieses Gerät</span> : (
+                            <div style={{ display: 'flex', gap: 6 }}>
+                              {session.deviceId && (
+                                <button type="button" className="ghost" onClick={() => void run(async () => {
+                                  await del(`/devices/${encodeURIComponent(session.deviceId!)}`);
+                                  const result = await api<{ sessions: typeof authSessions }>('/auth/sessions');
+                                  setAuthSessions(result.sessions);
+                                })}>Gerät</button>
+                              )}
+                              <button type="button" className="ghost" onClick={() => void run(async () => {
+                                await del(`/auth/sessions/${session.id}`);
+                                const result = await api<{ sessions: typeof authSessions }>('/auth/sessions');
+                                setAuthSessions(result.sessions);
+                              })}>Widerrufen</button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="setting-row">
+                  <div>
+                    <strong>Abmelden</strong>
+                    <p className="muted">Beendet die Sitzung auf diesem Gerät und löscht das Refresh-Token.</p>
+                  </div>
+                  <button type="button" className="ghost" onClick={() => void run(async () => {
+                    await logoutAuth();
+                    setAccount(null);
+                    setMessages([]);
+                    setRooms([]);
+                    setFriendships([]);
+                    setAuthSessions([]);
+                    setSettingsOpen(false);
+                  })}>Abmelden</button>
                 </div>
                 <div className="setting-row">
                   <div>
@@ -1383,7 +1531,7 @@ export function App() {
               <button type="button" className="ghost hero-action" onClick={() => void startCall(activeRoom)}><span className="msr">call</span> Raum anrufen</button>
             </header>
             <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
-              <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)!.name} waitingCount={voiceWaiting} />
+              <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)!.name} waitingCount={voiceWaiting} accountId={account?.id ?? ''} />
             </Suspense>
           </>
         ) : activeRoomObj?.system ? (
@@ -1415,7 +1563,7 @@ export function App() {
             </header>
             {activeCallRoomId === activeRoom && (
               <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
-                <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)?.name ?? 'Anruf'} waitingCount={voiceWaiting} autoJoin />
+                <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)?.name ?? 'Anruf'} waitingCount={voiceWaiting} autoJoin accountId={account?.id ?? ''} />
               </Suspense>
             )}
             <div className="chat-body">
@@ -1482,18 +1630,40 @@ export function App() {
               <span><i className="live-dot" /> Kanal: {rooms.find((room) => room.id === activeRoom)?.type === 'dm' ? '@' : '#'}{rooms.find((room) => room.id === activeRoom)?.name ?? 'chat'}</span>
               <span className="mono">🎙 PTT: {pttShortcut} halten</span>
             </div>
+            {e2eeWarning && (
+              <div className="e2ee-warning">
+                <span className="msr">gpp_maybe</span>
+                <div>
+                  <strong>Sicherheitscode geändert</strong>
+                  <p>Ein Gerät in diesem Raum hat einen neuen Schlüssel. Vergleicht die Sicherheitsnummer, bevor ihr weiter schreibt.</p>
+                </div>
+                <button type="button" onClick={() => void run(async () => {
+                  if (!activeRoom) return;
+                  await acceptRoomKeys(activeRoom);
+                  setE2eeWarning(false);
+                })}>Bestätigen</button>
+              </div>
+            )}
             <form className="composer" onSubmit={(event: FormEvent) => {
               event.preventDefault();
               void run(async () => {
-                const result = await post<{ message: MessageView }>(`/rooms/${activeRoom}/messages`, { body: draft, replyToId: replyTo?.id });
-                setMessages((current) => current.some((item) => item.id === result.message.id) ? current : [...current, result.message]);
+                if (e2eeWarning) throw new Error('Bitte bestätigt zuerst die geänderte Sicherheitsnummer.');
+                if (isE2eeEnabled()) {
+                  const room = rooms.find((entry) => entry.id === activeRoom);
+                  if (!account || !room) throw new Error('Raum nicht gefunden.');
+                  const message = await sendEncrypted({ account, room, body: draft, replyTo });
+                  setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message]);
+                } else {
+                  const result = await post<{ message: MessageView }>(`/rooms/${activeRoom}/messages`, { body: draft, replyToId: replyTo?.id });
+                  setMessages((current) => current.some((item) => item.id === result.message.id) ? current : [...current, result.message]);
+                }
                 setDraft('');
                 setReplyTo(null);
               });
             }}>
               <button type="button" className="emoji-toggle" onClick={() => setEmojiOpen(!emojiOpen)}>😀</button>
               <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Nachricht schreiben …" required />
-              <button type="submit">Senden</button>
+              <button type="submit" disabled={e2eeWarning}>Senden</button>
             </form>
             {emojiOpen && (
               <div className="emoji-picker">
