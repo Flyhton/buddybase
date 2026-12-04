@@ -1,238 +1,289 @@
-<!DOCTYPE html>
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>BuddyBase – Deine sichere Base für echte Freunde</title>
+    <meta name="description" content="BuddyBase ist der private, werbefreie Voice- und Chat-Raum für Kinder im Freundeskreis – mit Elternkontrolle, Zeitlimits und Servern in Deutschland." />
+    <meta name="theme-color" content="#00b4a2" />
+    <link rel="icon" type="image/svg+xml" href="/assets/branding/buddybase-app-icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png" />
+    <link rel="manifest" href="/assets/site.webmanifest" />
+    <link rel="stylesheet" href="/src/site.css" />
+  </head>
+  <body class="bg-background text-on-background font-body-lg text-body-lg antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+    <header class="sticky top-0 z-50 w-full border-b border-outline-variant bg-surface/95 backdrop-blur-xl">
+      <div class="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-3 md:px-6 lg:px-8">
+        <a class="flex items-center gap-3" href="/" aria-label="BuddyBase Startseite">
+          <img alt="BuddyBase Logo" class="h-10 w-10 rounded-xl border border-outline-variant bg-surface-container-lowest object-contain" src="/assets/branding/buddybase-app-icon.svg" width="40" height="40" />
+          <span class="font-headline-md text-headline-md tracking-tight text-primary">BuddyBase</span>
+        </a>
+        <nav aria-label="Hauptnavigation" class="hidden items-center gap-7 md:flex">
+          <a class="border-b-2 border-primary pb-1 font-label-lg text-label-lg text-primary" href="/">Start</a>
+          <a class="pb-1 font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/kids">Für Kids</a>
+          <a class="pb-1 font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/eltern">Für Eltern</a>
+          <a class="pb-1 font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/download">Download</a>
+          <a class="pb-1 font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/anleitung">Anleitung</a>
+        </nav>
+        <div class="flex items-center gap-2">
+          <a class="hidden items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low sm:inline-flex" href="/dashboard/">Zum Eltern-Portal</a>
+          <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="/download">
+            <span class="material-symbols-outlined text-[18px]">download</span>
+            <span>Herunterladen</span>
+          </a>
+          <button type="button" data-menu-toggle class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-outline-variant/60 text-on-surface-variant md:hidden" aria-controls="mobile-menu" aria-expanded="false" aria-label="Menü öffnen">
+            <span class="material-symbols-outlined">menu</span>
+          </button>
+        </div>
+      </div>
+    </header>
 
-<html lang="de"><head><meta charset="utf-8"/><title>BuddyBase – Sichere Chat- & Voice-Basis für Kinder</title><meta content="BuddyBase ist der private, werbefreie Voice- und Chat-Raum für Kinder im Freundeskreis – mit Elternkontrolle, Zeitlimits und Servern in Deutschland." name="description"/><meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/><link rel="stylesheet" href="/src/site.css"/><meta content="mobile_tab" name="shell-type"/>
+    <main>
+      <section class="overflow-hidden border-b border-outline-variant bg-surface-container-low">
+        <div class="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-14 md:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
+          <div class="space-y-6 lg:col-span-6">
+            <div class="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-3.5 py-1.5 font-label-sm text-label-sm text-primary">
+              <span class="material-symbols-outlined text-[16px]">verified_user</span>
+              <span>buddy-base.de · Privat &amp; werbefrei</span>
+            </div>
+            <h1 class="font-headline-lg text-headline-lg text-on-surface">Deine sichere Base für echte Freunde</h1>
+            <p class="max-w-xl font-body-lg text-body-lg text-on-surface-variant">
+              Der private, werbefreie Chat- und Voice-Raum für Kinder im Freundeskreis – mit ruhiger Eltern-Steuerung ohne Chat-Einsicht.
+            </p>
+            <div class="flex flex-wrap items-center gap-4 pt-2">
+              <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-6 py-3.5 font-title-md text-title-md text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="/kids">
+                <span class="material-symbols-outlined text-[20px]">stadia_controller</span>
+                <span>Für Kids entdecken</span>
+              </a>
+              <a class="inline-flex items-center justify-center gap-2 rounded-xl border border-outline-variant border-b-4 bg-surface-container-lowest px-6 py-3.5 font-title-md text-title-md text-on-surface transition-all hover:bg-surface-container active:translate-y-[2px]" href="/eltern">
+                <span class="material-symbols-outlined text-[20px] text-primary">shield_person</span>
+                <span>Für Eltern informieren</span>
+              </a>
+            </div>
+          </div>
 
-  <link rel="icon" type="image/svg+xml" href="/assets/branding/buddybase-app-icon.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png" /><link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png" /><link rel="manifest" href="/assets/site.webmanifest" /><link rel="icon" href="/assets/branding/favicon.ico" sizes="any" /></head><body class="bg-surface text-on-surface font-body-md text-body-md flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0"><img alt="BuddyBase Logo" class="h-8 w-8 rounded-lg object-contain shrink-0" src="/assets/branding/buddybase-app-icon.svg"/><span class="font-headline-sm text-headline-sm text-on-surface truncate">BuddyBase</span></div><div class="hidden md:flex items-center gap-2">
-  <a class="px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-label-md" href="/kids">Für Kids</a>
-  <a class="px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-label-md" href="/eltern">Für Eltern</a>
-  <a class="px-3 py-2 rounded-lg bg-primary text-on-primary font-label-md" href="https://github.com/Flyhton/buddybase/releases/latest">Download</a>
-</div>
-<button type="button" data-menu-toggle class="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-outline-variant/60 text-on-surface-variant" aria-controls="mobile-menu" aria-expanded="false" aria-label="Menü öffnen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg></button></div></header><main class="flex flex-col relative w-full px-margin pt-16 pb-24 md:pb-12 bg-surface flex-1"><div class="w-full max-w-5xl mx-auto"><div class="flex flex-col w-full gap-space-lg pb-space-lg">
-<!-- Hero Section -->
-<section class="flex flex-col gap-space-md pt-space-sm">
-<div class="relative rounded-xl overflow-hidden bg-surface-container-lowest shadow-md">
-<div class="relative h-52 w-full">
-<img width="512" height="247" fetchpriority="high" class="w-full h-full object-cover" data-alt="A joyful, warm illustration of three diverse kids aged 8 to 12 sitting together in a cozy, futuristic treehouse base, wearing colorful headsets and laughing while chatting on tablets. Soft teal and warm coral ambient lighting, clean modern 3D-inspired storybook aesthetic, safe and inviting atmosphere, no dark shadows." src="/assets/images/hero-kids.jpg"/>
-<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/90 via-inverse-surface/30 to-transparent"></div>
-<div class="absolute top-space-sm left-space-sm flex items-center gap-space-xs bg-tertiary-fixed text-on-tertiary-fixed px-space-sm py-space-xs rounded-full shadow-sm">
-<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">verified_user</span>
-<span class="font-label-sm text-label-sm">7–13 Jahre • 100% Privat</span>
-</div>
-</div>
-<div class="p-space-md flex flex-col gap-space-sm">
-<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">
-          Deine sichere Base für echte Freunde
-        </h1>
-<p class="font-body-md text-body-md text-on-surface-variant">
-          Privat betriebener Chat &amp; Voice ohne öffentliche Feeds, ohne Fremde und ohne Werbung. Nur du und deine Crew.
-        </p>
-<div class="flex flex-col gap-space-sm pt-space-xs">
-<button class="w-full bg-primary text-on-primary font-label-lg text-label-lg py-space-md px-space-lg rounded-xl shadow-md active:translate-y-0.5 transition-transform flex items-center justify-center gap-space-sm" onclick="document.getElementById('cta-section').scrollIntoView({behavior: 'smooth'})" type="button">
-<span class="material-symbols-outlined">rocket_launch</span>
-<span>Jetzt Base entdecken</span>
-</button>
-</div>
-</div>
-</div>
-</section>
-<!-- Zwei Einstiegs-Karten: Für Kids & Für Eltern -->
-<section class="flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
-<h2 class="font-headline-md text-headline-md text-on-surface">Wähle deinen Bereich</h2>
-<span class="font-label-sm text-label-sm text-primary bg-primary-fixed px-space-sm py-space-xs rounded-full">2 Welten</span>
-</div>
-<!-- Karte 1: Für Kids (Gaming / Base Vibe) -->
-<a class="block rounded-xl bg-inverse-surface text-inverse-on-surface p-space-md shadow-md active:translate-y-0.5 transition-transform" href="/kids">
-<div class="flex items-start justify-between gap-space-md">
-<div class="flex flex-col gap-space-xs min-w-0">
-<div class="inline-flex items-center gap-space-xs bg-primary-container text-on-primary-container px-space-sm py-space-xs rounded-full w-fit">
-<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">sports_esports</span>
-<span class="font-label-sm text-label-sm">Für Kids</span>
-</div>
-<h3 class="font-headline-sm text-headline-sm text-inverse-on-surface pt-space-xs">
-            Dein digitales Hauptquartier
-          </h3>
-<p class="font-body-sm text-body-sm text-inverse-on-surface/80">
-            Quatschen im Voice-Raum, coole Sticker senden und gemeinsam zocken – nur mit deinen echten Freunden.
-          </p>
-</div>
-<div class="w-12 h-12 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 shadow-sm">
-<span class="material-symbols-outlined text-[28px]">headset_mic</span>
-</div>
-</div>
-<div class="mt-space-md flex items-center justify-between bg-on-surface/40 rounded-lg px-space-md py-space-sm">
-<span class="font-label-md text-label-md text-primary-fixed">Ab in die Base</span>
-<span class="material-symbols-outlined text-primary-fixed">arrow_forward</span>
-</div>
-</a>
-<!-- Karte 2: Für Eltern (Ruhige Vertrauens-Optik) -->
-<a class="block rounded-xl bg-surface-container-lowest text-on-surface p-space-md shadow-sm active:translate-y-0.5 transition-transform" href="/eltern">
-<div class="flex items-start justify-between gap-space-md">
-<div class="flex flex-col gap-space-xs min-w-0">
-<div class="inline-flex items-center gap-space-xs bg-surface-container-high text-on-surface-variant px-space-sm py-space-xs rounded-full w-fit">
-<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">shield_person</span>
-<span class="font-label-sm text-label-sm">Für Eltern</span>
-</div>
-<h3 class="font-headline-sm text-headline-sm text-on-surface pt-space-xs">
-            Volle Kontrolle, null Sorgen
-          </h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-            Freundschaften per Code freigeben, Spielzeiten festlegen und Datenschutz ohne Technik-Hürden genießen.
-          </p>
-</div>
-<div class="w-12 h-12 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-[28px]">admin_panel_settings</span>
-</div>
-</div>
-<div class="mt-space-md flex items-center justify-between bg-surface-container-low rounded-lg px-space-md py-space-sm">
-<span class="font-label-md text-label-md text-primary">Zum Eltern-Info-Bereich</span>
-<span class="material-symbols-outlined text-primary">arrow_forward</span>
-</div>
-</a>
-</section>
-<!-- Vertrauens-Badges -->
-<section class="rounded-xl bg-surface-container-low p-space-md flex flex-col gap-space-md">
-<div class="flex items-center gap-space-sm">
-<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">verified</span>
-<h2 class="font-headline-sm text-headline-sm text-on-surface">Sicherheit ab Werk</h2>
-</div>
-<div class="flex flex-col gap-space-sm">
-<div class="flex items-center gap-space-md bg-surface-container-lowest p-space-sm rounded-lg shadow-sm">
-<div class="w-10 h-10 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-[20px]">gavel</span>
-</div>
-<div class="min-w-0">
-<p class="font-label-md text-label-md text-on-surface">Serverseitige Sicherheitsregeln</p>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Keine Fremden, keine unkontrollierten Links.</p>
-</div>
-</div>
-<div class="flex items-center gap-space-md bg-surface-container-lowest p-space-sm rounded-lg shadow-sm">
-<div class="w-10 h-10 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-[20px]">code</span>
-</div>
-<div class="min-w-0">
-<p class="font-label-md text-label-md text-on-surface">Open-Source-Transparenz</p>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Jederzeit einsehbar, keine versteckten Tracker.</p>
-</div>
-</div>
-<div class="flex items-center gap-space-md bg-surface-container-lowest p-space-sm rounded-lg shadow-sm">
-<div class="w-10 h-10 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-[20px]">lock</span>
-</div>
-<div class="min-w-0">
-<p class="font-label-md text-label-md text-on-surface">Ende-zu-Ende verschlüsselte Nachrichten</p>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Chat und Sprache werden auf den Geräten ver- und entschlüsselt. Der Server speichert keine Chat-Klartexte.</p>
-</div>
-</div>
-</div>
-</section>
-<!-- Feature-Vorschau -->
-<section class="flex flex-col gap-space-md">
-<h2 class="font-headline-md text-headline-md text-on-surface">Das steckt in der Base</h2>
-<!-- Feature 1: Squad-Chat -->
-<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm flex flex-col gap-space-sm">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-sm">
-<span class="material-symbols-outlined text-primary">forum</span>
-<h3 class="font-headline-sm text-headline-sm text-on-surface">Squad-Chat</h3>
-</div>
-<span class="font-mono-sm text-mono-sm bg-surface-container px-space-sm py-space-xs rounded-full text-on-surface-variant">Nur Freunde</span>
-</div>
-<div class="bg-surface-container-low rounded-lg p-space-sm flex flex-col gap-space-sm">
-<div class="self-start max-w-[85%] bg-surface-container-lowest text-on-surface px-space-md py-space-sm rounded-xl rounded-bl-DEFAULT shadow-sm">
-<p class="font-label-sm text-label-sm text-primary">Mia</p>
-<p class="font-body-sm text-body-sm">Hey! Seid ihr um 16 Uhr im Baumhaus-Voice? 🎮</p>
-</div>
-<div class="self-end max-w-[85%] bg-primary-container text-on-primary-container px-space-md py-space-sm rounded-xl rounded-br-DEFAULT shadow-sm">
-<p class="font-body-sm text-body-sm font-bold">Klar, bin am Start! 🚀</p>
-</div>
-</div>
-</div>
-<!-- Feature 2: Voice-Räume -->
-<div class="rounded-xl bg-inverse-surface text-inverse-on-surface p-space-md shadow-md flex flex-col gap-space-sm">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-sm">
-<span class="material-symbols-outlined text-primary-fixed">graphic_eq</span>
-<h3 class="font-headline-sm text-headline-sm text-inverse-on-surface">Voice-Räume</h3>
-</div>
-<span class="inline-flex items-center gap-space-xs font-mono-sm text-mono-sm bg-primary-container text-on-primary-container px-space-sm py-space-xs rounded-full">
-<span class="w-2 h-2 rounded-full bg-on-primary-container animate-pulse"></span>
-          3 Live
-        </span>
-</div>
-<p class="font-body-sm text-body-sm text-inverse-on-surface/80">
-        Kristallklarer Sprachchat mit Push-to-Talk oder offenem Mikrofon – ganz ohne komplizierte Server.
-      </p>
-<div class="flex items-center justify-between bg-on-surface/40 rounded-lg p-space-sm">
-<div class="flex items-center gap-space-sm">
-<img loading="lazy" decoding="async" width="512" height="279" class="w-8 h-8 rounded-full object-cover" data-alt="Friendly cartoon avatar of a kid wearing green headphones, smiling warmly, clean vector style, teal background." src="/assets/images/index-1.webp"/>
-<span class="font-label-md text-label-md text-inverse-on-surface">Baumhaus-Squad</span>
-</div>
-<button class="bg-secondary-container text-on-secondary-container font-label-sm text-label-sm px-space-md py-space-xs rounded-full shadow-sm active:translate-y-0.5 transition-transform" id="voice-demo-btn" onclick="toggleVoiceDemo()" type="button">
-          Beitreten
-        </button>
-</div>
-</div>
-<!-- Feature 3: Zeitlimits -->
-<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm flex flex-col gap-space-sm">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-sm">
-<span class="material-symbols-outlined text-tertiary">schedule</span>
-<h3 class="font-headline-sm text-headline-sm text-on-surface">Faire Zeitlimits</h3>
-</div>
-<span class="font-mono-sm text-mono-sm bg-tertiary-fixed text-on-tertiary-fixed px-space-sm py-space-xs rounded-full">45 / 60 Min</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-        Transparente Timer zeigen Kindern genau, wie viel Base-Zeit heute noch übrig ist – ohne plötzlichen Abbruch.
-      </p>
-<div class="w-full h-3 bg-surface-container-high rounded-full overflow-hidden">
-<div class="h-full w-3/4 bg-primary-container rounded-full"></div>
-</div>
-</div>
-</section>
-<!-- Direct CTA: Download & Eltern-Dashboard -->
-<section class="rounded-xl bg-primary text-on-primary p-space-lg shadow-md flex flex-col gap-space-md text-center" id="cta-section">
-<div class="flex flex-col gap-space-xs">
-<h2 class="font-headline-md text-headline-md text-on-primary">Bereit für eure eigene Base?</h2>
-<p class="font-body-sm text-body-sm text-on-primary/90">
-        Kostenlos starten für iOS, Android &amp; Desktop oder direkt im Eltern-Dashboard einrichten.
-      </p>
-</div>
-<div class="flex flex-col gap-space-sm">
-<a class="w-full bg-tertiary-fixed text-on-tertiary-fixed font-label-lg text-label-lg py-space-md px-space-lg rounded-xl shadow-sm active:translate-y-0.5 transition-transform flex items-center justify-center gap-space-sm" href="https://github.com/Flyhton/buddybase/releases/latest">
-<span class="material-symbols-outlined">download</span>
-<span>Windows-App herunterladen</span>
-</a>
-<a class="w-full bg-surface-container-lowest text-primary font-label-md text-label-md py-space-sm px-space-lg rounded-xl active:translate-y-0.5 transition-transform flex items-center justify-center gap-space-sm" href="https://buddy-base.de/dashboard/">
-<span class="material-symbols-outlined text-[20px]">dashboard</span>
-<span>Zum Eltern-Dashboard</span>
-</a>
-</div>
-</section>
-</div>
-</div>
-<footer class="w-full max-w-5xl mx-auto px-margin pb-24 md:pb-8 pt-2 text-center text-on-surface-variant font-body-sm">
-  <div class="flex flex-wrap justify-center gap-4">
-    <a class="hover:text-primary underline" href="/impressum.html">Impressum</a>
-    <a class="hover:text-primary underline" href="mailto:info@buddy-base.de">Kontakt</a>
-    <a class="hover:text-primary underline" href="https://github.com/Flyhton/buddybase">Open Source</a>
-  </div>
-</footer>
-<script>
-  function toggleVoiceDemo() {
-    const btn = document.getElementById('voice-demo-btn');
-    if (!btn) return;
-    const isJoined = btn.dataset.joined === 'true';
-    if (isJoined) {
-      btn.dataset.joined = 'false';
-      btn.textContent = 'Beitreten';
-      btn.classList.remove('bg-primary-container', 'text-on-primary-container');
-      btn.classList.add('bg-secondary-container', 'text-on-secondary-container');
-    } else {
-      btn.dataset.joined = 'true';
-      btn.textContent = 'Im Voice';
-      btn.classList.remove('bg-secondary-container', 'text-on-secondary-container');
-      btn.classList.add('bg-primary-container', 'text-on-primary-container');
-    }
-  }
-</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.04)] md:hidden" data-active-classes="text-primary"><div class="flex justify-around items-center h-20 px-space-sm"><a aria-current="page" class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs transition-colors text-primary" data-path="start" href="/"><span class="material-symbols-outlined">home</span><span class="font-label-sm text-label-sm">Start</span></a><a class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs text-on-surface-variant hover:text-on-surface transition-colors" data-path="für-kids" href="#"><span class="material-symbols-outlined">sports_esports</span><span class="font-label-sm text-label-sm">Für Kids</span></a><a class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs text-on-surface-variant hover:text-on-surface transition-colors" data-path="für-eltern" href="#"><span class="material-symbols-outlined">shield_person</span><span class="font-label-sm text-label-sm">Für Eltern</span></a><a class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs text-on-surface-variant hover:text-on-surface transition-colors" data-path="download" href="#cta-section"><span class="material-symbols-outlined">download</span><span class="font-label-sm text-label-sm">Download</span></a></div></nav><script src="/assets/mobile-menu.js" defer></script></body></html>
+          <div class="space-y-4 lg:col-span-6">
+            <div class="rounded-xl border border-outline bg-inverse-surface p-5 text-inverse-on-surface shadow-lg">
+              <div class="flex items-center justify-between border-b border-outline/40 pb-4">
+                <div class="flex items-center gap-3">
+                  <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-container/20 text-inverse-primary">
+                    <span class="material-symbols-outlined text-[20px]">headphones</span>
+                  </div>
+                  <div>
+                    <p class="font-title-md text-title-md">Baumhaus-Lounge</p>
+                    <p class="font-label-sm text-label-sm text-inverse-primary">Nur eingeladene Freunde</p>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-secondary-container px-3 py-1 font-label-sm text-label-sm text-on-secondary-container">
+                  <span class="h-2 w-2 rounded-full bg-on-secondary-container animate-pulse"></span>
+                  Live · 3/5
+                </span>
+              </div>
+              <div class="grid grid-cols-3 gap-3 py-4">
+                <div class="flex flex-col items-center gap-2 rounded-lg border border-inverse-primary/50 bg-on-surface/40 p-3 text-center">
+                  <div class="flex h-10 w-10 items-center justify-center rounded-full bg-primary-container font-title-md text-title-md text-on-primary-container">L</div>
+                  <span class="font-label-lg text-label-lg">Leo</span>
+                  <span class="flex items-center gap-1 font-label-sm text-label-sm text-inverse-primary"><span class="material-symbols-outlined text-[14px]">mic</span>Spricht</span>
+                </div>
+                <div class="flex flex-col items-center gap-2 rounded-lg border border-outline/40 bg-on-surface/40 p-3 text-center">
+                  <div class="flex h-10 w-10 items-center justify-center rounded-full bg-tertiary-fixed font-title-md text-title-md text-on-tertiary-fixed">M</div>
+                  <span class="font-label-lg text-label-lg">Mia</span>
+                  <span class="flex items-center gap-1 font-label-sm text-label-sm text-surface-variant"><span class="material-symbols-outlined text-[14px]">hearing</span>Hört zu</span>
+                </div>
+                <div class="flex flex-col items-center gap-2 rounded-lg border border-outline/40 bg-on-surface/40 p-3 text-center">
+                  <div class="flex h-10 w-10 items-center justify-center rounded-full bg-secondary-fixed font-title-md text-title-md text-on-secondary-fixed">T</div>
+                  <span class="font-label-lg text-label-lg">Tom</span>
+                  <span class="flex items-center gap-1 font-label-sm text-label-sm text-surface-variant"><span class="material-symbols-outlined text-[14px]">mic_off</span>Stumm</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between border-t border-outline/40 pt-3">
+                <span class="font-mono-sm text-mono-sm text-surface-variant">E2EE · LiveKit</span>
+                <div class="inline-flex items-center gap-2 rounded-lg bg-primary-container px-3.5 py-1.5 font-label-lg text-label-lg text-on-primary-container">
+                  <span class="material-symbols-outlined text-[16px]">keyboard_voice</span>
+                  <span>Push-to-Talk</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+              <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-container text-primary">
+                  <span class="material-symbols-outlined text-[22px]">schedule</span>
+                </div>
+                <div>
+                  <p class="font-title-md text-title-md text-on-surface">Eltern-Zeitbudget (Leo)</p>
+                  <p class="font-body-md text-body-md text-on-surface-variant">Server-autorisiert · Keine Chat-Einsicht</p>
+                </div>
+              </div>
+              <span class="inline-block rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 font-mono-md text-mono-md text-primary">42 / 60 Min</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mx-auto max-w-7xl px-4 py-16 md:px-6 lg:px-8" id="fuer-kids">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
+          <div class="flex flex-col justify-between gap-6 rounded-xl border border-outline bg-inverse-surface p-8 text-inverse-on-surface">
+            <div class="space-y-4">
+              <div class="inline-flex items-center gap-2 rounded-full bg-primary-container/20 px-3 py-1 font-label-sm text-label-sm text-inverse-primary">
+                <span class="material-symbols-outlined text-[16px]">sports_esports</span>
+                <span>Für Kids (7–13 Jahre)</span>
+              </div>
+              <h2 class="font-headline-md text-headline-md text-inverse-on-surface">Chatten &amp; Voice nur mit deinen echten Freunden</h2>
+              <p class="font-body-lg text-body-lg text-surface-variant">
+                Kein Spam, keine Fremden und keine nervige Werbung. Du hängst mit deinem Squad im eigenen Raum ab, nutzt Push-to-Talk und hast deine Ruhe.
+              </p>
+              <ul class="space-y-2.5 pt-2">
+                <li class="flex items-center gap-2.5 font-body-md text-body-md"><span class="material-symbols-outlined text-[18px] text-inverse-primary">check_circle</span><span>Nur per Einladungs-Code von echten Freunden</span></li>
+                <li class="flex items-center gap-2.5 font-body-md text-body-md"><span class="material-symbols-outlined text-[18px] text-inverse-primary">check_circle</span><span>Gemütlicher Dark Mode &amp; klare Voice-Räume</span></li>
+              </ul>
+            </div>
+            <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-6 py-3 font-title-md text-title-md text-on-primary transition-all hover:bg-primary-fixed active:translate-y-[3px]" href="/kids">
+              <span>App für Kids ansehen</span>
+              <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+            </a>
+          </div>
+
+          <div class="flex flex-col justify-between gap-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-8 text-on-surface" id="fuer-eltern">
+            <div class="space-y-4">
+              <div class="inline-flex items-center gap-2 rounded-full bg-surface-container px-3 py-1 font-label-sm text-label-sm text-primary">
+                <span class="material-symbols-outlined text-[16px]">admin_panel_settings</span>
+                <span>Für Eltern</span>
+              </div>
+              <h2 class="font-headline-md text-headline-md text-on-surface">Zeitlimits, Freigaben &amp; Geräte steuern – ohne private Chats zu lesen</h2>
+              <p class="font-body-lg text-body-lg text-on-surface-variant">
+                Sie behalten den ruhigen Überblick über Kontakte, Nutzungszeiten und verbundene Geräte. Die Privatsphäre Ihres Kindes bleibt dabei technisch geschützt.
+              </p>
+              <ul class="space-y-2.5 pt-2">
+                <li class="flex items-center gap-2.5 font-body-md text-body-md"><span class="material-symbols-outlined text-[18px] text-primary">check_circle</span><span>Kontakt-Freigaben vor dem ersten Chat</span></li>
+                <li class="flex items-center gap-2.5 font-body-md text-body-md"><span class="material-symbols-outlined text-[18px] text-primary">check_circle</span><span>Verlässliche Ruhezeiten &amp; Tagesbudgets</span></li>
+              </ul>
+            </div>
+            <a class="inline-flex items-center justify-center gap-2 rounded-xl border border-outline-variant border-b-4 bg-surface-container-lowest px-6 py-3 font-title-md text-title-md text-on-surface transition-all hover:bg-surface-container-low active:translate-y-[2px]" href="/dashboard/">
+              <span>Eltern-Bereich öffnen</span>
+              <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="border-y border-outline-variant bg-surface-container-low py-16">
+        <div class="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
+          <div class="mb-10 max-w-2xl">
+            <h2 class="font-headline-md text-headline-md text-on-surface">Ehrliche Technik statt leerer Versprechen</h2>
+            <p class="mt-2 font-body-lg text-body-lg text-on-surface-variant">Keine erfundenen Nutzerzahlen, keine gekauften Siegel – sondern nachvollziehbare Architektur.</p>
+          </div>
+          <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-surface-container text-primary"><span class="material-symbols-outlined text-[24px]">lock</span></div>
+              <h3 class="font-title-lg text-title-lg text-on-surface">Ende-zu-Ende verschlüsselt</h3>
+              <p class="font-body-md text-body-md text-on-surface-variant">Nachrichten und Sprachräume werden direkt zwischen den Geräten der Freunde verschlüsselt.</p>
+            </div>
+            <div class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-surface-container text-primary"><span class="material-symbols-outlined text-[24px]">visibility_off</span></div>
+              <h3 class="font-title-lg text-title-lg text-on-surface">Keine Werbung &amp; keine Tracker</h3>
+              <p class="font-body-md text-body-md text-on-surface-variant">Kein Profiling, keine Drittanbieter-Analyse und keine manipulativen Benachrichtigungen.</p>
+            </div>
+            <div class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-surface-container text-primary"><span class="material-symbols-outlined text-[24px]">dns</span></div>
+              <h3 class="font-title-lg text-title-lg text-on-surface">Hosting in Deutschland</h3>
+              <p class="font-body-md text-body-md text-on-surface-variant">Alle Server stehen in Deutschland und unterliegen strengen europäischen Datenschutzstandards.</p>
+            </div>
+            <div class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-surface-container text-primary"><span class="material-symbols-outlined text-[24px]">timer</span></div>
+              <h3 class="font-title-lg text-title-lg text-on-surface">Server-autoritative Zeitlimits</h3>
+              <p class="font-body-md text-body-md text-on-surface-variant">Tagesbudgets und Schlafenszeiten werden zentral auf dem Server durchgesetzt – nicht nur lokal.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mx-auto max-w-7xl px-4 py-16 md:px-6 lg:px-8" id="anleitung">
+        <div class="mb-10 max-w-2xl">
+          <h2 class="font-headline-md text-headline-md text-on-surface">Gemacht für entspannte Nachmittage</h2>
+          <p class="mt-2 font-body-lg text-body-lg text-on-surface-variant">Alle Funktionen sind bewusst ruhig gehalten – ohne Endlos-Feeds oder Ablenkung.</p>
+        </div>
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div class="flex flex-col justify-between gap-5 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+            <div class="space-y-3">
+              <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-fixed text-on-primary-fixed"><span class="material-symbols-outlined text-[26px]">forum</span></div>
+              <h3 class="font-headline-sm text-headline-sm text-on-surface">Squad-Chat</h3>
+              <p class="font-body-md text-body-md text-on-surface-variant">Übersichtliche Gruppen- und Einzelchats nur mit bestätigten Freunden. Kein öffentliches Verzeichnis, keine fremden Anfragen.</p>
+            </div>
+            <div class="flex items-center justify-between rounded-lg border border-outline-variant bg-surface-container-low px-3.5 py-2.5">
+              <span class="font-label-sm text-label-sm text-on-surface-variant">Einladungs-Code</span>
+              <span class="font-mono-md text-mono-md text-primary">BASE-7492</span>
+            </div>
+          </div>
+          <div class="flex flex-col justify-between gap-5 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+            <div class="space-y-3">
+              <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-tertiary-fixed text-on-tertiary-fixed"><span class="material-symbols-outlined text-[26px]">record_voice_over</span></div>
+              <h3 class="font-headline-sm text-headline-sm text-on-surface">Voice mit Push-to-Talk &amp; Warteraum</h3>
+              <p class="font-body-md text-body-md text-on-surface-variant">Klare Sprachqualität ohne Hintergrundrauschen. Neue Freunde warten kurz im Warteraum, bis der Host sie hereinlässt.</p>
+            </div>
+            <div class="flex items-center justify-between rounded-lg border border-outline-variant bg-surface-container-low px-3.5 py-2.5">
+              <span class="font-label-sm text-label-sm text-on-surface-variant">Warteraum</span>
+              <span class="inline-flex items-center gap-1.5 font-label-sm text-label-sm text-tertiary"><span class="h-2 w-2 rounded-full bg-tertiary-container"></span>Host-Freigabe aktiv</span>
+            </div>
+          </div>
+          <div class="flex flex-col justify-between gap-5 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+            <div class="space-y-3">
+              <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container text-primary"><span class="material-symbols-outlined text-[26px]">hourglass_top</span></div>
+              <h3 class="font-headline-sm text-headline-sm text-on-surface">Faire Zeitlimits</h3>
+              <p class="font-body-md text-body-md text-on-surface-variant">Kinder sehen transparent, wie viel Zeit noch bleibt, und werden rechtzeitig vor Ablauf sanft erinnert.</p>
+            </div>
+            <div class="flex items-center justify-between rounded-lg border border-outline-variant bg-surface-container-low px-3.5 py-2.5">
+              <span class="font-label-sm text-label-sm text-on-surface-variant">Restzeit heute</span>
+              <span class="font-mono-md text-mono-md text-on-surface">18:00 Min</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mx-auto max-w-7xl px-4 pb-16 md:px-6 lg:px-8" id="download">
+        <div class="flex flex-col items-start justify-between gap-8 rounded-xl border border-outline-variant bg-surface-container p-8 md:p-12 lg:flex-row lg:items-center" id="eltern-portal">
+          <div class="max-w-2xl space-y-3">
+            <h2 class="font-headline-md text-headline-md text-on-surface">Bereit für eure eigene BuddyBase?</h2>
+            <p class="font-body-lg text-body-lg text-on-surface-variant">Laden Sie die App für Ihr Kind herunter oder richten Sie im Eltern-Portal direkt das erste Familienkonto ein.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-4">
+            <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-6 py-3.5 font-title-md text-title-md text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="/download">
+              <span class="material-symbols-outlined text-[20px]">download</span>
+              <span>Herunterladen</span>
+            </a>
+            <a class="inline-flex items-center justify-center gap-2 rounded-xl border border-outline-variant border-b-4 bg-surface-container-lowest px-6 py-3.5 font-title-md text-title-md text-on-surface transition-all hover:bg-surface-container-low active:translate-y-[2px]" href="/dashboard/">
+              <span class="material-symbols-outlined text-[20px] text-primary">login</span>
+              <span>Zum Eltern-Portal</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-outline-variant bg-surface-container-low">
+      <div class="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 md:flex-row md:px-6 lg:px-8">
+        <div class="flex items-center gap-3">
+          <span class="font-headline-sm text-headline-sm text-primary">BuddyBase</span>
+          <span class="font-body-sm text-body-sm text-on-surface-variant">© 2026 BuddyBase. Privat, werbefrei &amp; Open-Source.</span>
+        </div>
+        <nav aria-label="Footer-Navigation" class="flex flex-wrap items-center justify-center gap-5">
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/anleitung">Anleitung</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/impressum">Impressum</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/impressum">Datenschutz</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="mailto:info@buddy-base.de">Kontakt</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="https://github.com/Flyhton/buddybase" rel="noopener" target="_blank">Open-Source</a>
+        </nav>
+      </div>
+    </footer>
+
+    <nav class="fixed bottom-0 z-50 w-full border-t border-outline-variant/50 bg-surface/95 pb-safe backdrop-blur-xl md:hidden" aria-label="Mobile Navigation">
+      <div class="flex h-20 items-center justify-around px-2">
+        <a aria-current="page" class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-primary" href="/"><span class="material-symbols-outlined">home</span><span class="font-label-sm text-label-sm">Start</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/kids"><span class="material-symbols-outlined">sports_esports</span><span class="font-label-sm text-label-sm">Für Kids</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/eltern"><span class="material-symbols-outlined">shield_person</span><span class="font-label-sm text-label-sm">Für Eltern</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/download"><span class="material-symbols-outlined">download</span><span class="font-label-sm text-label-sm">Download</span></a>
+      </div>
+    </nav>
+    <script src="/assets/mobile-menu.js" defer></script>
+  </body>
+</html>

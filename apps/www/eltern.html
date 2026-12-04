@@ -1,224 +1,250 @@
-<!DOCTYPE html>
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>BuddyBase für Eltern – Volle Kontrolle, null Überwachung</title>
+    <meta name="description" content="Eltern steuern Zeitlimits, Freundschaften und Geräte – ohne private Chats mitzulesen. Transparent, serverseitig, DSGVO-orientiert." />
+    <meta name="theme-color" content="#00b4a2" />
+    <link rel="icon" type="image/svg+xml" href="/assets/branding/buddybase-app-icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png" />
+    <link rel="manifest" href="/assets/site.webmanifest" />
+    <link rel="stylesheet" href="/src/site.css" />
+  </head>
+  <body class="flex min-h-screen flex-col bg-surface font-body-lg text-body-lg text-on-surface antialiased">
+    <header class="sticky top-0 z-50 w-full border-b border-outline-variant bg-surface/95 backdrop-blur-xl">
+      <div class="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-3 md:px-6 lg:px-8">
+        <a class="flex items-center gap-3" href="/" aria-label="BuddyBase Startseite">
+          <img alt="BuddyBase Logo" class="h-9 w-9 rounded-xl border border-outline-variant bg-surface-container-lowest object-contain" src="/assets/branding/buddybase-app-icon.svg" width="36" height="36" />
+          <span class="font-headline-md text-headline-md tracking-tight text-primary">BuddyBase</span>
+        </a>
+        <nav aria-label="Hauptnavigation" class="hidden items-center gap-6 md:flex">
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/">Start</a>
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/kids">Für Kids</a>
+          <a aria-current="page" class="border-b-2 border-primary pb-1 font-label-lg text-label-lg text-primary" href="/eltern">Für Eltern</a>
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/download">Download</a>
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/anleitung">Anleitung</a>
+        </nav>
+        <div class="flex items-center gap-2">
+          <a class="hidden items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low sm:inline-flex" href="/dashboard/">Zum Eltern-Portal</a>
+          <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="/download">
+            <span class="material-symbols-outlined text-[18px]">download</span>
+            <span>Herunterladen</span>
+          </a>
+          <button type="button" data-menu-toggle class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-outline-variant/60 text-on-surface-variant md:hidden" aria-controls="mobile-menu" aria-expanded="false" aria-label="Menü öffnen">
+            <span class="material-symbols-outlined">menu</span>
+          </button>
+        </div>
+      </div>
+    </header>
 
-<html lang="de"><head><meta charset="utf-8"/><title>BuddyBase für Eltern – Volle Kontrolle, null Überwachung</title><meta content="Eltern steuern Zeitlimits, Freundschaften und Geräte – ohne private Chats mitzulesen. Transparent, serverseitig, DSGVO-konform." name="description"/><meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/><link rel="stylesheet" href="/src/site.css"/><meta content="mobile_tab" name="shell-type"/>
+    <main class="flex-1">
+      <section class="mx-auto max-w-7xl px-4 pb-16 pt-12 md:px-6 lg:px-8 lg:pb-24 lg:pt-20">
+        <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
+          <div class="space-y-6 lg:col-span-7">
+            <div class="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3.5 py-1.5 font-label-sm text-label-sm text-primary">
+              <span class="material-symbols-outlined text-[16px]">verified_user</span>
+              <span>Elternbereich &amp; Privatsphäre-Architektur</span>
+            </div>
+            <h1 class="font-headline-lg text-headline-lg text-on-surface">Volle Transparenz und Kontrolle – ohne die Privatsphäre Ihres Kindes zu verletzen.</h1>
+            <p class="max-w-2xl font-body-lg text-body-lg text-on-surface-variant">
+              Eltern verwalten Regeln, Freundschaften und Zeitlimits. Private Chat- und Sprachinhalte bleiben Ende-zu-Ende verschlüsselt und sind für Eltern nicht einsehbar.
+            </p>
+            <div class="flex flex-wrap items-center gap-4 pt-2">
+              <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-6 py-3 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="/dashboard/">
+                <span>Eltern-Konto einrichten</span>
+                <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+              </a>
+              <a class="inline-flex items-center justify-center gap-2 rounded-xl border border-outline-variant border-b-4 bg-surface-container-lowest px-6 py-3 font-label-lg text-label-lg text-on-surface transition-all hover:bg-surface-container-low active:translate-y-[2px]" href="/download">
+                <span>Windows-Client ansehen</span>
+              </a>
+            </div>
+          </div>
 
-  <link rel="icon" type="image/svg+xml" href="/assets/branding/buddybase-app-icon.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png" /><link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png" /><link rel="manifest" href="/assets/site.webmanifest" /><link rel="icon" href="/assets/branding/favicon.ico" sizes="any" /></head><body class="bg-surface text-on-surface font-body-md text-body-md flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0"><img alt="BuddyBase Logo" class="h-8 w-8 rounded-lg object-contain shrink-0" src="/assets/branding/buddybase-app-icon.svg"/><span class="font-headline-sm text-headline-sm text-on-surface truncate">Für Eltern</span></div><div class="hidden md:flex items-center gap-2"><a class="px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-label-md" href="/">Start</a><a class="px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-label-md" href="/kids">Für Kids</a><a class="px-3 py-2 rounded-lg bg-primary text-on-primary font-label-md" href="https://github.com/Flyhton/buddybase/releases/latest">Download</a></div><button type="button" data-menu-toggle class="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-outline-variant/60 text-on-surface-variant" aria-controls="mobile-menu" aria-expanded="false" aria-label="Menü öffnen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg></button></div></header><main class="flex flex-col relative w-full px-margin pt-16 pb-24 md:pb-12 bg-surface flex-1"><div class="w-full max-w-5xl mx-auto"><div class="flex flex-col w-full gap-space-lg py-space-md">
-<!-- Intro / Trust Hero Card -->
-<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
-<div class="flex items-center gap-space-sm">
-<span class="px-space-sm py-space-xs rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">
-        Für Eltern &amp; Familien
-      </span>
-<span class="px-space-sm py-space-xs rounded-full bg-surface-container text-on-surface-variant font-mono-sm text-mono-sm">
-        100% Werbefrei
-      </span>
-</div>
-<div class="flex flex-col gap-space-sm">
-<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">
-        Volle Kontrolle. Null Überwachung.
-      </h1>
-<p class="font-body-md text-body-md text-on-surface-variant">
-        Bei BuddyBase lesen Eltern keine privaten Nachrichten mit. Stattdessen steuern Sie die Sicherheit Ihres Kindes über klare, serverseitige Regeln – transparent, respektvoll und ohne technische Hürden.
-      </p>
-</div>
-<div class="relative w-full h-44 rounded-xl overflow-hidden bg-surface-container-low">
-<img loading="lazy" decoding="async" width="512" height="279" class="w-full h-full object-cover" data-alt="Warm, sunlit modern living room scene showing a parent and a 10-year-old child sitting together on a light sofa, looking calmly at a tablet. Soft natural daylight, clean Scandinavian-inspired interior, calm teal and warm wood accents, trustworthy and relaxed family atmosphere, photorealistic editorial photography." src="/assets/images/eltern-1.webp"/>
-<div class="absolute bottom-space-sm left-space-sm right-space-sm bg-surface-container-lowest/90 backdrop-blur-md rounded-lg p-space-sm flex items-center gap-space-sm shadow-sm">
-<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">verified_user</span>
-</div>
-<p class="font-label-sm text-label-sm text-on-surface">
-          Privatsphäre für Kinder, Verlässlichkeit für Eltern.
-        </p>
-</div>
-</div>
-</section>
-<!-- Core Principle: No Message Reading -->
-<section class="bg-primary text-on-primary rounded-xl p-space-lg shadow-sm flex items-start gap-space-md">
-<div class="w-10 h-10 rounded-xl bg-on-primary/15 flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-[22px]">visibility_off</span>
-</div>
-<div class="flex flex-col gap-space-xs min-w-0">
-<h2 class="font-headline-sm text-headline-sm text-on-primary">
-        Keine Mitlese-Funktion
-      </h2>
-<p class="font-body-sm text-body-sm text-on-primary/90">
-        Eltern sehen keine Chat-Verläufe oder Sprachnachrichten. Kinder brauchen einen geschützten Raum unter Freunden – Sicherheit entsteht durch klare Rahmenbedingungen, nicht durch Kontrolle.
-      </p>
-</div>
-</section>
-<!-- Server-side Rules Section -->
-<section class="flex flex-col gap-space-md">
-<div class="flex flex-col gap-space-xs px-space-xs">
-<span class="font-label-sm text-label-sm text-primary uppercase">Serverseitige Regeln</span>
-<h2 class="font-headline-md text-headline-md text-on-surface">
-        So steuern Sie die Base
-      </h2>
-</div>
-<!-- Rule 1: Freundschafts-Freigaben -->
-<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
-<div class="flex items-center justify-between gap-space-sm">
-<div class="flex items-center gap-space-sm">
-<div class="w-10 h-10 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined">group_add</span>
-</div>
-<h3 class="font-headline-sm text-headline-sm text-on-surface">
-            Freundschafts-Freigaben
-          </h3>
-</div>
-<span class="px-space-sm py-space-xs rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
-          3 Schritte
-        </span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-        Neue Kontakte werden erst aktiv, wenn Sie zustimmen. Fremde können Ihr Kind weder suchen noch anschreiben.
-      </p>
-<!-- Visual Flow: Kind -> Eltern -> Aktiv -->
-<div class="bg-surface-container-low rounded-xl p-space-md flex items-center justify-between gap-space-xs">
-<div class="flex flex-col items-center gap-space-xs flex-1 text-center">
-<div class="w-9 h-9 rounded-full bg-surface-container-lowest text-on-surface flex items-center justify-center shadow-sm">
-<span class="material-symbols-outlined text-[18px]">face</span>
-</div>
-<span class="font-label-sm text-label-sm text-on-surface">Kind fragt an</span>
-</div>
-<span class="material-symbols-outlined text-outline text-[18px]">arrow_forward</span>
-<div class="flex flex-col items-center gap-space-xs flex-1 text-center">
-<div class="w-9 h-9 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shadow-sm">
-<span class="material-symbols-outlined text-[18px]">shield_person</span>
-</div>
-<span class="font-label-sm text-label-sm text-on-surface">Eltern prüfen</span>
-</div>
-<span class="material-symbols-outlined text-outline text-[18px]">arrow_forward</span>
-<div class="flex flex-col items-center gap-space-xs flex-1 text-center">
-<div class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-sm">
-<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
-</div>
-<span class="font-label-sm text-label-sm text-primary">Aktiv</span>
-</div>
-</div>
-</div>
-<!-- Rule 2: Tägliche Zeitlimits & Zeitfenster -->
-<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
-<div class="flex items-center justify-between gap-space-sm">
-<div class="flex items-center gap-space-sm">
-<div class="w-10 h-10 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined">schedule</span>
-</div>
-<h3 class="font-headline-sm text-headline-sm text-on-surface">
-            Zeitlimits &amp; Zeitfenster
-          </h3>
-</div>
-<span class="px-space-sm py-space-xs rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-mono-sm text-mono-sm">
-          08:00 – 19:30
-        </span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-        Legen Sie tägliche Nutzungsbudgets und feste Ruhezeiten fest. Ist das Limit erreicht, schließt sich die Base automatisch und fair.
-      </p>
-<!-- Interactive Demo Preview -->
-<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm">
-<div class="flex items-center justify-between">
-<span class="font-label-md text-label-md text-on-surface">Tageslimit (Beispiel)</span>
-<span class="font-mono-md text-mono-md text-primary" id="limit-value">60 Min.</span>
-</div>
-<div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden">
-<div class="h-full bg-primary rounded-full transition-all duration-300" id="limit-bar" style="width: 60%;"></div>
-</div>
-<div class="flex items-center justify-between gap-space-sm pt-space-xs">
-<button class="flex-1 py-space-xs px-space-sm rounded-lg bg-surface-container-lowest text-on-surface font-label-sm text-label-sm shadow-sm active:scale-95 transition-transform" onclick="setLimit(30)" type="button">
-            30 Min.
-          </button>
-<button class="flex-1 py-space-xs px-space-sm rounded-lg bg-primary text-on-primary font-label-sm text-label-sm shadow-sm active:scale-95 transition-transform" onclick="setLimit(60)" type="button">
-            60 Min.
-          </button>
-<button class="flex-1 py-space-xs px-space-sm rounded-lg bg-surface-container-lowest text-on-surface font-label-sm text-label-sm shadow-sm active:scale-95 transition-transform" onclick="setLimit(90)" type="button">
-            90 Min.
-          </button>
-</div>
-</div>
-</div>
-<!-- Rule 3: Vertrauenswürdige Geräte -->
-<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
-<div class="flex items-center gap-space-sm">
-<div class="w-10 h-10 rounded-xl bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined">devices</span>
-</div>
-<h3 class="font-headline-sm text-headline-sm text-on-surface">
-          Vertrauenswürdige Geräte
-        </h3>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-        Neue Tablets oder Smartphones müssen einmalig über einen 6-stelligen E-Mail-Code von Ihnen freigeschaltet werden.
-      </p>
-<div class="bg-surface-container-low rounded-xl p-space-md flex items-center justify-between gap-space-sm">
-<div class="flex items-center gap-space-sm min-w-0">
-<span class="material-symbols-outlined text-primary">mail_lock</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant truncate">Freigabe-Code <em class="not-italic text-outline">(Beispiel)</em></span>
-</div>
-<span class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest text-on-surface font-mono-md text-mono-md tracking-widest shadow-sm">
-          482 915
-        </span>
-</div>
-</div>
-</section>
-<!-- Privacy & Open-Source Trust Section -->
-<section class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md">
-<div class="flex items-center gap-space-sm">
-<span class="material-symbols-outlined text-primary">dns</span>
-<h2 class="font-headline-md text-headline-md text-on-surface">
-        Datenschutz &amp; Open-Source
-      </h2>
-</div>
-<p class="font-body-md text-body-md text-on-surface-variant">
-      BuddyBase wird vollständig selbst auf <span class="font-mono-md text-mono-md text-on-surface">buddy-base.de</span> gehostet. Keine US-Clouds, kein Tracking, keine Weitergabe von Kinderdaten. Chat und Voice sind Ende-zu-Ende verschlüsselt – die Schlüssel bleiben auf den Geräten.
-    </p>
-<div class="grid grid-cols-2 gap-space-sm">
-<div class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col gap-space-xs shadow-sm">
-<span class="material-symbols-outlined text-primary text-[22px]">code</span>
-<span class="font-label-md text-label-md text-on-surface">Open Source</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Quellcode öffentlich einsehbar</span>
-</div>
-<div class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col gap-space-xs shadow-sm">
-<span class="material-symbols-outlined text-primary text-[22px]">euro</span>
-<span class="font-label-md text-label-md text-on-surface">Server in DE</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant">DSGVO-konform gehostet</span>
-</div>
-</div>
-</section>
-<!-- Prominent CTA Card -->
-<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-md flex flex-col gap-space-md">
-<div class="flex flex-col gap-space-xs">
-<h2 class="font-headline-md text-headline-md text-on-surface">
-        Bereit für eine sichere Base?
-      </h2>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-        Sichern Sie sich jetzt Ihren Zugang oder wechseln Sie direkt in Ihr bestehendes Eltern-Dashboard.
-      </p>
-</div>
-<div class="flex flex-col gap-space-sm">
-<a class="w-full py-space-md px-space-lg rounded-xl bg-primary text-on-primary font-label-lg text-label-lg text-center shadow-sm active:scale-[0.98] transition-transform flex items-center justify-center gap-space-sm" href="https://buddy-base.de/dashboard/">
-<span class="material-symbols-outlined text-[20px]">shield_person</span>
-<span>Eltern-Konto vorab registrieren</span>
-</a>
-<a class="w-full py-space-md px-space-lg rounded-xl bg-surface-container-low text-on-surface font-label-md text-label-md text-center active:scale-[0.98] transition-transform flex items-center justify-center gap-space-sm" href="https://buddy-base.de/dashboard/">
-<span>Zum Eltern-Dashboard</span>
-<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-</a>
-</div>
-</section>
-</div>
-</div>
-<footer class="w-full max-w-5xl mx-auto px-margin pb-24 md:pb-8 pt-2 text-center text-on-surface-variant font-body-sm">
-  <div class="flex flex-wrap justify-center gap-4"><a class="hover:text-primary underline" href="/impressum.html">Impressum</a><a class="hover:text-primary underline" href="mailto:info@buddy-base.de">Kontakt</a><a class="hover:text-primary underline" href="https://github.com/Flyhton/buddybase">Open Source</a></div>
-</footer>
-<script>
-  function setLimit(minutes) {
-    const label = document.getElementById('limit-value');
-    const bar = document.getElementById('limit-bar');
-    if (label && bar) {
-      label.textContent = minutes + ' Min.';
-      const percent = Math.min(100, Math.round((minutes / 120) * 100));
-      bar.style.width = percent + '%';
-    }
-  }
-</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.04)] md:hidden" data-active-classes="text-primary"><div class="flex justify-around items-center h-20 px-space-sm"><a class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs text-on-surface-variant hover:text-on-surface transition-colors" data-path="start" href="/"><span class="material-symbols-outlined">home</span><span class="font-label-sm text-label-sm">Start</span></a><a class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs text-on-surface-variant hover:text-on-surface transition-colors" data-path="für-kids" href="#"><span class="material-symbols-outlined">sports_esports</span><span class="font-label-sm text-label-sm">Für Kids</span></a><a aria-current="page" class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs transition-colors text-primary" data-path="für-eltern" href="#"><span class="material-symbols-outlined">shield_person</span><span class="font-label-sm text-label-sm">Für Eltern</span></a><a class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs text-on-surface-variant hover:text-on-surface transition-colors" data-path="download" href="https://github.com/Flyhton/buddybase/releases/latest"><span class="material-symbols-outlined">download</span><span class="font-label-sm text-label-sm">Download</span></a></div></nav><script src="/assets/mobile-menu.js" defer></script></body></html>
+          <div class="lg:col-span-5">
+            <div class="space-y-5 rounded-xl border border-outline-variant bg-surface-container-lowest p-6 lg:p-8">
+              <div class="flex items-center justify-between border-b border-outline-variant pb-4">
+                <div class="flex items-center gap-3">
+                  <span class="flex h-10 w-10 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-primary">
+                    <span class="material-symbols-outlined">lock</span>
+                  </span>
+                  <div>
+                    <p class="font-title-md text-title-md text-on-surface">Getrennte Verantwortlichkeiten</p>
+                    <p class="font-body-md text-body-md text-on-surface-variant">Rahmenbedingungen vs. Gesprächsinhalt</p>
+                  </div>
+                </div>
+              </div>
+              <div class="space-y-3">
+                <div class="flex items-start gap-3 rounded-xl border border-outline-variant bg-surface-container-low p-3.5">
+                  <span class="material-symbols-outlined mt-0.5 text-primary">check_circle</span>
+                  <div>
+                    <p class="font-title-md text-title-md text-on-surface">Für Eltern steuerbar</p>
+                    <p class="font-body-md text-body-md text-on-surface-variant">Freundesliste, Tagesbudget, Ruhezeiten und aktive Geräte.</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-3 rounded-xl border border-outline-variant bg-surface p-3.5">
+                  <span class="material-symbols-outlined mt-0.5 text-on-surface-variant">visibility_off</span>
+                  <div>
+                    <p class="font-title-md text-title-md text-on-surface">Für Eltern nicht einsehbar</p>
+                    <p class="font-body-md text-body-md text-on-surface-variant">Textnachrichten, Sprachräume und geteilte Medien bleiben privat.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="border-y border-outline-variant bg-surface-container-low py-16 lg:py-20">
+        <div class="mx-auto max-w-7xl space-y-12 px-4 md:px-6 lg:px-8">
+          <div class="max-w-2xl space-y-3">
+            <h2 class="font-headline-md text-headline-md text-on-surface">Drei klare Werkzeuge für einen ruhigen Familienalltag</h2>
+            <p class="font-body-lg text-body-lg text-on-surface-variant">Alle Einstellungen greifen direkt und ohne Umwege. So sieht die Verwaltung im Eltern-Portal aus:</p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
+            <article class="flex flex-col justify-between gap-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+              <div class="space-y-3">
+                <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-primary"><span class="material-symbols-outlined">group_add</span></div>
+                <h3 class="font-headline-sm text-headline-sm text-on-surface">Beidseitige Freundschafts-Freigaben</h3>
+                <p class="font-body-md text-body-md text-on-surface-variant">Kind bestätigt → beide Elternteile geben frei. Keine offenen Feeds, keine Fremden.</p>
+              </div>
+              <div class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+                <div class="flex items-center justify-between">
+                  <span class="font-label-sm text-label-sm text-on-surface-variant">Freundschafts-Anfrage</span>
+                  <span class="rounded-full bg-tertiary-fixed px-2.5 py-0.5 font-label-sm text-label-sm text-on-tertiary-fixed">Wartet auf Freigabe</span>
+                </div>
+                <div class="space-y-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest p-3">
+                  <div class="flex items-center justify-between"><span class="font-title-md text-title-md text-on-surface">Mila (Klasse 4b)</span><span class="font-mono-sm text-mono-sm text-on-surface-variant">Code: 84K-92P</span></div>
+                  <div class="space-y-1.5 border-t border-outline-variant pt-1">
+                    <div class="flex items-center justify-between font-body-md text-body-md"><span class="text-on-surface-variant">1. Ihr Kind</span><span class="font-label-sm text-label-sm text-primary">Bestätigt</span></div>
+                    <div class="flex items-center justify-between font-body-md text-body-md"><span class="text-on-surface-variant">2. Eltern von Mila</span><span class="font-label-sm text-label-sm text-primary">Freigegeben</span></div>
+                    <div class="flex items-center justify-between font-body-md text-body-md"><span class="text-on-surface-variant">3. Ihre Freigabe</span><span class="font-label-sm text-label-sm text-on-tertiary-fixed-variant">Ausstehend</span></div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 pt-1">
+                  <button class="flex-1 rounded-lg border-b-2 border-primary bg-primary-container px-3 py-2 font-label-sm text-label-sm text-on-primary transition-colors hover:bg-primary" type="button">Freigeben</button>
+                  <button class="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 font-label-sm text-label-sm text-on-surface-variant transition-colors hover:text-on-surface" type="button">Ablehnen</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="flex flex-col justify-between gap-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+              <div class="space-y-3">
+                <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-primary"><span class="material-symbols-outlined">schedule</span></div>
+                <h3 class="font-headline-sm text-headline-sm text-on-surface">Faire Zeitlimits &amp; Pausen</h3>
+                <p class="font-body-md text-body-md text-on-surface-variant">Tagesbudget, Zeitfenster und sanfter Vorwarn-Hinweis statt abruptem Abbruch.</p>
+              </div>
+              <div class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+                <div class="flex items-center justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant">Tagesbudget heute</span><span class="font-mono-md text-mono-md text-on-surface">45 / 60 Min.</span></div>
+                <div class="h-2.5 w-full overflow-hidden rounded-full border border-outline-variant bg-surface-container-lowest"><div class="h-full w-3/4 rounded-full bg-primary-container"></div></div>
+                <div class="space-y-2 rounded-lg border border-outline-variant bg-surface-container-lowest p-3">
+                  <div class="flex items-center justify-between font-body-md text-body-md"><span class="text-on-surface-variant">Erlaubtes Zeitfenster</span><span class="font-mono-sm text-mono-sm text-on-surface">15:00 – 19:00</span></div>
+                  <div class="flex items-center justify-between font-body-md text-body-md"><span class="text-on-surface-variant">Sanfte Vorwarnung</span><span class="font-label-sm text-label-sm text-primary">5 Min. vorher</span></div>
+                </div>
+                <div class="flex items-center gap-2 rounded-lg bg-tertiary-fixed px-3 py-2 font-label-sm text-label-sm text-on-tertiary-fixed"><span class="material-symbols-outlined text-[16px]">notifications_active</span><span>Hinweis im Chat: „Noch 5 Minuten Zeit“</span></div>
+              </div>
+            </article>
+
+            <article class="flex flex-col justify-between gap-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+              <div class="space-y-3">
+                <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-primary"><span class="material-symbols-outlined">devices</span></div>
+                <h3 class="font-headline-sm text-headline-sm text-on-surface">Geräte &amp; Sicherheit</h3>
+                <p class="font-body-md text-body-md text-on-surface-variant">Autorisierte Geräte verwalten, bei Bedarf sofort widerrufen.</p>
+              </div>
+              <div class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+                <div class="flex items-center justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant">Autorisierte Geräte (2)</span><span class="font-label-sm text-label-sm text-primary">Aktiv</span></div>
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest p-3">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[20px] text-on-surface-variant">tablet_mac</span>
+                      <div><p class="font-title-md text-title-md text-on-surface">Familien-Tablet</p><p class="font-mono-sm text-mono-sm text-on-surface-variant">Zuletzt aktiv: Heute, 16:12</p></div>
+                    </div>
+                    <button class="rounded-lg border border-outline-variant px-2.5 py-1 font-label-sm text-label-sm text-secondary hover:bg-error-container" type="button">Widerrufen</button>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest p-3">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[20px] text-on-surface-variant">laptop_mac</span>
+                      <div><p class="font-title-md text-title-md text-on-surface">Schul-Laptop</p><p class="font-mono-sm text-mono-sm text-on-surface-variant">Zuletzt aktiv: Gestern</p></div>
+                    </div>
+                    <button class="rounded-lg border border-outline-variant px-2.5 py-1 font-label-sm text-label-sm text-secondary hover:bg-error-container" type="button">Widerrufen</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="mx-auto max-w-7xl px-4 py-16 md:px-6 lg:px-8 lg:py-20">
+        <div class="space-y-8">
+          <div class="max-w-2xl space-y-2">
+            <h2 class="font-headline-md text-headline-md text-on-surface">Datenschutz- &amp; Technik-Transparenz</h2>
+            <p class="font-body-lg text-body-lg text-on-surface-variant">Klare technische Fakten statt leerer Versprechen.</p>
+          </div>
+          <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-primary"><span class="material-symbols-outlined">dns</span></div>
+              <h3 class="font-title-lg text-title-lg text-on-surface">Server-autoritativ</h3>
+              <p class="font-body-md text-body-md text-on-surface-variant">Zeitlimits &amp; Sperren werden auf dem Server durchgesetzt – nicht nur lokal auf dem Gerät.</p>
+            </div>
+            <div class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-primary"><span class="material-symbols-outlined">location_on</span></div>
+              <h3 class="font-title-lg text-title-lg text-on-surface">Hosting in Deutschland</h3>
+              <p class="font-body-md text-body-md text-on-surface-variant">Alle Server stehen in deutschen Rechenzentren und unterliegen strengem deutschem Datenschutzrecht.</p>
+            </div>
+            <div class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-primary"><span class="material-symbols-outlined">block</span></div>
+              <h3 class="font-title-lg text-title-lg text-on-surface">Keine Dark Patterns, keine Werbung</h3>
+              <p class="font-body-md text-body-md text-on-surface-variant">Kein Tracking, keine algorithmischen Feeds, keine künstliche Bindung und keine versteckten Kosten.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mx-auto max-w-7xl px-4 pb-16 md:px-6 lg:px-8 lg:pb-24" id="eltern-konto">
+        <div class="flex flex-col items-start justify-between gap-6 rounded-xl border border-outline-variant bg-surface-container-low p-8 lg:flex-row lg:items-center lg:p-12">
+          <div class="max-w-2xl space-y-2">
+            <h2 class="font-headline-md text-headline-md text-on-surface">Bereit für einen geschützten Raum?</h2>
+            <p class="font-body-lg text-body-lg text-on-surface-variant">Richten Sie Ihr Eltern-Konto in wenigen Minuten ein oder melden Sie sich direkt im Eltern-Portal an.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-4">
+            <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-6 py-3 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="/dashboard/">
+              <span>Eltern-Konto einrichten</span>
+            </a>
+            <a class="inline-flex items-center justify-center gap-2 rounded-xl border border-outline-variant border-b-4 bg-surface-container-lowest px-6 py-3 font-label-lg text-label-lg text-on-surface transition-all hover:bg-surface-container-low active:translate-y-[2px]" href="/download">
+              <span>Download ansehen</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-outline-variant bg-surface-container-low">
+      <div class="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 md:flex-row md:px-6 lg:px-8">
+        <div class="flex items-center gap-3">
+          <span class="font-headline-sm text-headline-sm text-primary">BuddyBase</span>
+          <span class="font-body-sm text-body-sm text-on-surface-variant">© 2026 BuddyBase. Privat, werbefrei &amp; Open-Source.</span>
+        </div>
+        <nav aria-label="Footer-Navigation" class="flex flex-wrap items-center justify-center gap-5">
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/anleitung">Anleitung</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/impressum">Impressum</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/impressum">Datenschutz</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="mailto:info@buddy-base.de">Kontakt</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="https://github.com/Flyhton/buddybase" rel="noopener" target="_blank">Open-Source</a>
+        </nav>
+      </div>
+    </footer>
+
+    <nav class="fixed bottom-0 z-50 w-full border-t border-outline-variant/50 bg-surface/95 pb-safe backdrop-blur-xl md:hidden" aria-label="Mobile Navigation">
+      <div class="flex h-20 items-center justify-around px-2">
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/"><span class="material-symbols-outlined">home</span><span class="font-label-sm text-label-sm">Start</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/kids"><span class="material-symbols-outlined">sports_esports</span><span class="font-label-sm text-label-sm">Für Kids</span></a>
+        <a aria-current="page" class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-primary" href="/eltern"><span class="material-symbols-outlined">shield_person</span><span class="font-label-sm text-label-sm">Für Eltern</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/download"><span class="material-symbols-outlined">download</span><span class="font-label-sm text-label-sm">Download</span></a>
+      </div>
+    </nav>
+    <script src="/assets/mobile-menu.js" defer></script>
+  </body>
+</html>

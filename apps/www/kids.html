@@ -1,190 +1,281 @@
-<!DOCTYPE html>
+<!doctype html>
+<html lang="de" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>BuddyBase für Kids – Zocken, quatschen, abhängen</title>
+    <meta name="description" content="Deine sichere Base: Voice-Räume, Squad-Chat und echte Freunde – ohne Fremde, ohne Werbung, ohne Stress." />
+    <meta name="theme-color" content="#12161f" />
+    <link rel="icon" type="image/svg+xml" href="/assets/branding/buddybase-app-icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png" />
+    <link rel="manifest" href="/assets/site.webmanifest" />
+    <link rel="stylesheet" href="/src/site.css" />
+  </head>
+  <body class="bg-on-surface text-inverse-on-surface font-body-lg text-body-lg antialiased selection:bg-primary-container selection:text-on-primary-fixed">
+    <header class="sticky top-0 z-50 w-full border-b border-outline-variant bg-surface/95 backdrop-blur-xl dark:border-outline dark:bg-inverse-surface/95">
+      <div class="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-3 md:px-6 lg:px-8">
+        <a class="flex items-center gap-3" href="/" aria-label="BuddyBase Startseite">
+          <img alt="BuddyBase Logo" class="h-9 w-9 rounded-xl border border-outline-variant bg-surface-container-lowest object-contain" src="/assets/branding/buddybase-app-icon.svg" width="36" height="36" />
+          <span class="font-headline-md text-headline-md tracking-tight text-primary dark:text-inverse-primary">BuddyBase</span>
+        </a>
+        <nav aria-label="Hauptnavigation" class="hidden items-center gap-6 md:flex">
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary dark:text-surface-variant dark:hover:text-inverse-primary" href="/">Start</a>
+          <a aria-current="page" class="border-b-2 border-primary pb-1 font-label-lg text-label-lg text-primary dark:border-inverse-primary dark:text-inverse-primary" href="/kids">Für Kids</a>
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary dark:text-surface-variant dark:hover:text-inverse-primary" href="/eltern">Für Eltern</a>
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary dark:text-surface-variant dark:hover:text-inverse-primary" href="/download">Download</a>
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary dark:text-surface-variant dark:hover:text-inverse-primary" href="/anleitung">Anleitung</a>
+        </nav>
+        <div class="flex items-center gap-2">
+          <a class="hidden items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low dark:border-outline dark:bg-inverse-surface dark:text-inverse-on-surface dark:hover:bg-on-surface sm:inline-flex" href="/dashboard/">Zum Eltern-Portal</a>
+          <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="/download">
+            <span class="material-symbols-outlined text-[18px]">download</span>
+            <span>Herunterladen</span>
+          </a>
+          <button type="button" data-menu-toggle class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-outline-variant/60 text-on-surface-variant dark:border-outline dark:text-surface-variant md:hidden" aria-controls="mobile-menu" aria-expanded="false" aria-label="Menü öffnen">
+            <span class="material-symbols-outlined">menu</span>
+          </button>
+        </div>
+      </div>
+    </header>
 
-<html lang="de"><head><meta charset="utf-8"/><title>BuddyBase für Kids – Zocken, quatschen, abhängen</title><meta content="Deine sichere Base: Voice-Räume, Squad-Chat und echte Freunde – ohne Fremde, ohne Werbung, ohne Stress." name="description"/><meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/><link rel="stylesheet" href="/src/site.css"/><meta content="mobile_tab" name="shell-type"/>
-
-  <link rel="icon" type="image/svg+xml" href="/assets/branding/buddybase-app-icon.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png" /><link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png" /><link rel="manifest" href="/assets/site.webmanifest" /><link rel="icon" href="/assets/branding/favicon.ico" sizes="any" /></head><body class="bg-surface text-on-surface font-body-md text-body-md flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0"><img alt="BuddyBase Logo" class="h-8 w-8 rounded-lg object-contain shrink-0" src="/assets/branding/buddybase-app-icon.svg"/><span class="font-headline-sm text-headline-sm text-on-surface truncate">Für Kids</span></div><div class="hidden md:flex items-center gap-2">
-  <a class="px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-label-md" href="/">Start</a>
-  <a class="px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-label-md" href="/eltern">Für Eltern</a>
-  <a class="px-3 py-2 rounded-lg bg-primary text-on-primary font-label-md" href="https://github.com/Flyhton/buddybase/releases/latest">Download</a>
-</div>
-<button type="button" data-menu-toggle class="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-outline-variant/60 text-on-surface-variant" aria-controls="mobile-menu" aria-expanded="false" aria-label="Menü öffnen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg></button></div></header><main class="flex flex-col relative w-full px-margin pt-16 pb-24 md:pb-12 bg-surface flex-1"><div class="w-full max-w-5xl mx-auto"><div class="flex flex-col w-full gap-space-lg pb-space-lg">
-<div class="bg-tertiary-fixed text-on-tertiary-fixed rounded-xl p-space-md shadow-sm flex items-center gap-space-sm">
-<div class="w-10 h-10 rounded-full bg-tertiary-fixed-dim flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-on-tertiary-fixed" style="font-variation-settings: 'FILL' 1;">family_restroom</span>
-</div>
-<p class="font-label-md text-label-md">
-      Download &amp; Einrichtung nur gemeinsam mit deinen Eltern!
-    </p>
-</div>
-<section class="bg-inverse-surface text-inverse-on-surface rounded-xl p-space-lg shadow-md relative overflow-hidden flex flex-col gap-space-md">
-<div class="flex items-center justify-between gap-space-sm">
-<span class="bg-primary-container text-on-primary-container font-label-sm text-label-sm px-space-sm py-space-xs rounded-full">
-        DEINE BASE
-      </span>
-<span class="font-mono-sm text-mono-sm text-primary-fixed">
-        BETA • SAFE MODE
-      </span>
-</div>
-<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-inverse-on-surface">
-      Zocken, quatschen, abhängen – nur mit deiner Crew!
-    </h1>
-<p class="font-body-md text-body-md text-inverse-on-surface/80">
-      BuddyBase ist dein geschütztes Hauptquartier. Keine Fremden, keine Werbung, kein Stress.
-    </p>
-<div class="w-full h-40 rounded-xl overflow-hidden bg-surface-container-highest">
-<img loading="lazy" decoding="async" width="512" height="279" class="w-full h-full object-cover" data-alt="Stylized 3D gaming headquarters room with cozy neon teal and coral ambient lighting, rounded futuristic monitors, beanbag chairs, and floating holographic game controllers in a friendly, modern, non-childish aesthetic." src="/assets/images/kids-1.webp"/>
-</div>
-<button class="w-full bg-primary-container text-on-primary-container font-label-lg text-label-lg py-space-md px-space-lg rounded-xl shadow-[0_4px_0_0_rgba(0,107,95,1)] active:shadow-[0_1px_0_0_rgba(0,107,95,1)] active:translate-y-[3px] transition-all flex items-center justify-center gap-space-sm" onclick="document.getElementById('voice-card').scrollIntoView({behavior: 'smooth'})" type="button">
-<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">rocket_launch</span>
-<span>Entdecke deine Base</span>
-</button>
-</section>
-<section class="bg-inverse-surface text-inverse-on-surface rounded-xl p-space-lg shadow-md flex flex-col gap-space-md" id="voice-card">
-<div class="flex items-center justify-between gap-space-sm">
-<div class="flex items-center gap-space-sm">
-<span class="material-symbols-outlined text-primary-fixed" style="font-variation-settings: 'FILL' 1;">headphones</span>
-<h3 class="font-headline-sm text-headline-sm">Voice-Räume &amp; Warteraum</h3>
-</div>
-<span class="bg-tertiary-fixed text-on-tertiary-fixed font-mono-sm text-mono-sm px-space-sm py-space-xs rounded-full">
-        3 ONLINE
-      </span>
-</div>
-<p class="font-body-sm text-body-sm text-inverse-on-surface/80">
-      Quatsche mit deinen Freunden per Push-to-Talk. Wer neu dazukommt, landet erst kurz im Warteraum, bis du ihn reinlässt.
-    </p>
-<div class="bg-surface-container-highest/10 rounded-xl p-space-md flex flex-col gap-space-sm">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-sm">
-<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label-sm text-label-sm">
-            LM
+    <main class="mx-auto max-w-7xl space-y-20 px-4 py-12 md:px-6 lg:px-8">
+      <section class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+        <div class="space-y-6 lg:col-span-7">
+          <div class="inline-flex items-center gap-2 rounded-full border border-outline bg-inverse-surface px-3.5 py-1.5 font-label-sm text-label-sm text-inverse-primary">
+            <span class="h-2 w-2 rounded-full bg-primary-container"></span>
+            <span>Für Kids von 7–13 Jahren · 100 % werbefrei</span>
           </div>
-<span class="font-label-md text-label-md">Leo_MC</span>
-</div>
-<span class="font-mono-sm text-mono-sm text-primary-fixed flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-[16px]">graphic_eq</span>
-          Spricht
-        </span>
-</div>
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-sm">
-<div class="w-8 h-8 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center font-label-sm text-label-sm">
-            MK
+          <h1 class="font-headline-lg text-headline-lg text-inverse-on-surface">Dein privater Voice- &amp; Chat-Raum – nur für deine echten Freunde.</h1>
+          <p class="max-w-2xl font-body-lg text-body-lg text-surface-variant">
+            Quatsche mit deiner Crew, zockt zusammen und schickt euch Nachrichten – ganz ohne fremde Leute, ohne nervige Werbung und ohne dass jemand mitliest.
+          </p>
+          <div class="flex flex-wrap items-center gap-4 pt-2" id="download">
+            <a class="inline-flex items-center gap-3 rounded-xl border-b-4 border-primary bg-primary-container px-7 py-4 font-title-lg text-title-lg text-on-primary transition-all hover:bg-primary-fixed-dim active:translate-y-[3px]" href="/download">
+              <span class="material-symbols-outlined">desktop_windows</span>
+              <span>Windows-Client holen</span>
+            </a>
+            <div class="flex items-center gap-2 rounded-xl border border-outline bg-inverse-surface px-4 py-2.5 font-mono-sm text-mono-sm text-surface-variant">
+              <span class="material-symbols-outlined text-[18px] text-inverse-primary">verified_user</span>
+              <span>v0.2.1 · Open-Source</span>
+            </div>
           </div>
-<span class="font-label-md text-label-md">Mila_Keks</span>
-</div>
-<span class="font-mono-sm text-mono-sm text-inverse-on-surface/60">
-          Warteraum
-        </span>
-</div>
-</div>
-<button class="w-full bg-secondary-container text-on-secondary-container font-label-lg text-label-lg py-space-md px-space-lg rounded-xl shadow-[0_4px_0_0_rgba(174,48,38,1)] active:shadow-[0_1px_0_0_rgba(174,48,38,1)] active:translate-y-[3px] transition-all flex items-center justify-center gap-space-sm" id="ptt-btn" onclick="togglePtt()" type="button">
-<span class="material-symbols-outlined" id="ptt-icon" style="font-variation-settings: 'FILL' 1;">mic_off</span>
-<span id="ptt-label">Push-to-Talk testen</span>
-</button>
-</section>
-<section class="bg-surface-container-lowest text-on-surface rounded-xl p-space-lg shadow-md flex flex-col gap-space-md">
-<div class="flex items-center gap-space-sm">
-<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">forum</span>
-<h3 class="font-headline-sm text-headline-sm">Sicherer Squad-Chat</h3>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-      Antworte direkt auf Nachrichten und reagiere mit deinen Lieblings-Emojis – komplett ohne öffentliche Gruppen. Deine Nachrichten sind Ende-zu-Ende verschlüsselt.
-    </p>
-<div class="flex flex-col gap-space-sm">
-<div class="bg-surface-container text-on-surface rounded-xl rounded-bl-sm p-space-md self-start max-w-[85%] flex flex-col gap-space-xs">
-<span class="font-label-sm text-label-sm text-primary">Leo_MC</span>
-<p class="font-body-sm text-body-sm">Wer ist um 16 Uhr am Start für eine Runde? 🎮</p>
-</div>
-<div class="bg-primary-container text-on-primary-container rounded-xl rounded-br-sm p-space-md self-end max-w-[85%] flex flex-col gap-space-xs">
-<span class="font-label-sm text-label-sm opacity-80">Antwort an Leo_MC</span>
-<p class="font-body-sm text-body-sm">Ich! Bin in 5 Minuten im Voice! 🚀</p>
-</div>
-</div>
-<div class="flex items-center gap-space-sm pt-space-xs">
-<button class="bg-surface-container-low text-on-surface font-label-md text-label-md px-space-md py-space-xs rounded-full shadow-sm active:scale-95 transition-transform" onclick="bumpReaction(this)" type="button">
-        🎮 <span class="count">3</span>
-</button>
-<button class="bg-surface-container-low text-on-surface font-label-md text-label-md px-space-md py-space-xs rounded-full shadow-sm active:scale-95 transition-transform" onclick="bumpReaction(this)" type="button">
-        🔥 <span class="count">2</span>
-</button>
-<button class="bg-surface-container-low text-on-surface font-label-md text-label-md px-space-md py-space-xs rounded-full shadow-sm active:scale-95 transition-transform" onclick="bumpReaction(this)" type="button">
-        😂 <span class="count">1</span>
-</button>
-</div>
-</section>
-<section class="bg-surface-container-low text-on-surface rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
-<div class="flex items-center justify-between gap-space-sm">
-<h3 class="font-headline-sm text-headline-sm">Wähle deinen Avatar</h3>
-<span class="font-label-sm text-label-sm text-primary" id="avatar-status">Cyber-Fuchs aktiv</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-      Kein Foto von dir nötig! Such dir einfach deinen eigenen Gaming-Charakter aus.
-    </p>
-<div class="grid grid-cols-3 gap-space-sm">
-<button class="avatar-card bg-primary-container text-on-primary-container rounded-xl p-space-sm flex flex-col items-center gap-space-xs shadow-sm transition-all" onclick="selectAvatar(this, 'Cyber-Fuchs')" type="button">
-<img loading="lazy" decoding="async" width="512" height="279" class="w-14 h-14 rounded-full object-cover" data-alt="Cool stylized 3D avatar of a cyber fox wearing teal gaming headphones, friendly expression, clean dark slate background, modern gamer aesthetic." src="/assets/images/kids-2.webp"/>
-<span class="font-label-sm text-label-sm truncate w-full text-center">Fuchs</span>
-</button>
-<button class="avatar-card bg-surface-container-lowest text-on-surface rounded-xl p-space-sm flex flex-col items-center gap-space-xs shadow-sm transition-all" onclick="selectAvatar(this, 'Pixel-Drache')" type="button">
-<img loading="lazy" decoding="async" width="512" height="279" class="w-14 h-14 rounded-full object-cover" data-alt="Cool stylized 3D avatar of a friendly pixel dragon with coral and gold accents, wearing visor glasses, clean light background, modern gamer aesthetic." src="/assets/images/kids-3.webp"/>
-<span class="font-label-sm text-label-sm truncate w-full text-center">Drache</span>
-</button>
-<button class="avatar-card bg-surface-container-lowest text-on-surface rounded-xl p-space-sm flex flex-col items-center gap-space-xs shadow-sm transition-all" onclick="selectAvatar(this, 'Astro-Bot')" type="button">
-<img loading="lazy" decoding="async" width="512" height="279" class="w-14 h-14 rounded-full object-cover" data-alt="Cool stylized 3D avatar of a cute retro-futuristic astro robot with glowing teal eyes, clean slate background, modern gamer aesthetic." src="/assets/images/kids-4.webp"/>
-<span class="font-label-sm text-label-sm truncate w-full text-center">Astro-Bot</span>
-</button>
-</div>
-</section>
-<section class="bg-primary-fixed text-on-primary-fixed rounded-xl p-space-lg shadow-sm flex items-start gap-space-md">
-<div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">spa</span>
-</div>
-<div class="flex flex-col gap-space-xs">
-<h3 class="font-headline-sm text-headline-sm">Keine Streaks, kein Zeitdruck</h3>
-<p class="font-body-sm text-body-sm">
-        Bei BuddyBase musst du nicht jeden Tag online sein. Deine Base wartet entspannt auf dich, wann immer du Lust hast.
-      </p>
-</div>
-</section>
-</div>
-</div>
-<footer class="w-full max-w-5xl mx-auto px-margin pb-24 md:pb-8 pt-2 text-center text-on-surface-variant font-body-sm">
-  <div class="flex flex-wrap justify-center gap-4"><a class="hover:text-primary underline" href="/impressum.html">Impressum</a><a class="hover:text-primary underline" href="mailto:info@buddy-base.de">Kontakt</a><a class="hover:text-primary underline" href="https://github.com/Flyhton/buddybase">Open Source</a></div>
-  <p class="mt-3">Windows-App bitte nur gemeinsam mit Eltern herunterladen und einrichten.</p>
-</footer>
-<script>
-  let pttActive = false;
-  function togglePtt() {
-    pttActive = !pttActive;
-    const btn = document.getElementById('ptt-btn');
-    const icon = document.getElementById('ptt-icon');
-    const label = document.getElementById('ptt-label');
-    if (pttActive) {
-      btn.classList.remove('bg-secondary-container', 'text-on-secondary-container', 'shadow-[0_4px_0_0_rgba(174,48,38,1)]');
-      btn.classList.add('bg-primary-container', 'text-on-primary-container', 'shadow-[0_4px_0_0_rgba(0,107,95,1)]');
-      icon.textContent = 'mic';
-      label.textContent = 'Mikro aktiv! Sprich los...';
-    } else {
-      btn.classList.remove('bg-primary-container', 'text-on-primary-container', 'shadow-[0_4px_0_0_rgba(0,107,95,1)]');
-      btn.classList.add('bg-secondary-container', 'text-on-secondary-container', 'shadow-[0_4px_0_0_rgba(174,48,38,1)]');
-      icon.textContent = 'mic_off';
-      label.textContent = 'Push-to-Talk testen';
-    }
-  }
+        </div>
+        <div class="lg:col-span-5">
+          <div class="relative rounded-xl border border-outline bg-inverse-surface p-4">
+            <img alt="Dunkle, gemütliche Gaming-Basis mit Headset, Sprachblasen und Voxel-Elementen" class="h-72 w-full rounded-lg object-cover" src="/assets/images/kids-1.webp" width="512" height="279" />
+            <div class="mt-4 flex items-center justify-between px-2">
+              <div class="flex items-center gap-2">
+                <span class="h-2.5 w-2.5 rounded-full bg-primary-container"></span>
+                <span class="font-label-lg text-label-lg text-inverse-on-surface">Dein digitales Baumhaus</span>
+              </div>
+              <span class="font-mono-sm text-mono-sm text-inverse-primary">Nur mit Einladung</span>
+            </div>
+          </div>
+        </div>
+      </section>
 
-  function bumpReaction(btn) {
-    const countSpan = btn.querySelector('.count');
-    countSpan.textContent = parseInt(countSpan.textContent, 10) + 1;
-    btn.classList.add('bg-primary-fixed', 'text-on-primary-fixed');
-  }
+      <section class="space-y-6">
+        <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div class="space-y-2">
+            <span class="font-label-sm text-label-sm uppercase tracking-wider text-inverse-primary">Live-Vorschau</span>
+            <h2 class="font-headline-md text-headline-md text-inverse-on-surface">So fühlt sich dein Voice-Raum an</h2>
+          </div>
+          <div class="inline-flex items-center gap-2 rounded-full border border-outline bg-inverse-surface px-3.5 py-1.5 font-mono-sm text-mono-sm text-inverse-primary">
+            <span class="material-symbols-outlined text-[16px]">lock</span>
+            <span>E2EE-verschlüsselt</span>
+          </div>
+        </div>
 
-  function selectAvatar(selectedBtn, name) {
-    document.querySelectorAll('.avatar-card').forEach(card => {
-      card.classList.remove('bg-primary-container', 'text-on-primary-container');
-      card.classList.add('bg-surface-container-lowest', 'text-on-surface');
-    });
-    selectedBtn.classList.remove('bg-surface-container-lowest', 'text-on-surface');
-    selectedBtn.classList.add('bg-primary-container', 'text-on-primary-container');
-    document.getElementById('avatar-status').textContent = name + ' aktiv';
-  }
-</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.04)] md:hidden" data-active-classes="text-primary"><div class="flex justify-around items-center h-20 px-space-sm"><a class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs text-on-surface-variant hover:text-on-surface transition-colors" data-path="start" href="/"><span class="material-symbols-outlined">home</span><span class="font-label-sm text-label-sm">Start</span></a><a aria-current="page" class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs transition-colors text-primary" data-path="für-kids" href="#"><span class="material-symbols-outlined">sports_esports</span><span class="font-label-sm text-label-sm">Für Kids</span></a><a class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs text-on-surface-variant hover:text-on-surface transition-colors" data-path="für-eltern" href="#"><span class="material-symbols-outlined">shield_person</span><span class="font-label-sm text-label-sm">Für Eltern</span></a><a class="flex flex-col items-center justify-center gap-space-xs min-w-[44px] min-h-[44px] px-space-sm py-space-xs text-on-surface-variant hover:text-on-surface transition-colors" data-path="download" href="https://github.com/Flyhton/buddybase/releases/latest"><span class="material-symbols-outlined">download</span><span class="font-label-sm text-label-sm">Download</span></a></div></nav><script src="/assets/mobile-menu.js" defer></script></body></html>
+        <div class="grid grid-cols-1 gap-6 rounded-xl border border-outline bg-inverse-surface p-6 lg:grid-cols-12">
+          <div class="flex flex-col justify-between gap-6 lg:col-span-7">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-outline pb-4">
+              <div class="flex items-center gap-3">
+                <div class="flex h-12 w-12 items-center justify-center rounded-xl border border-outline bg-on-surface text-inverse-primary">
+                  <span class="material-symbols-outlined text-[28px]">forest</span>
+                </div>
+                <div>
+                  <h3 class="font-title-lg text-title-lg text-inverse-on-surface">Baumhaus Lounge</h3>
+                  <p class="font-body-md text-body-md text-surface-variant">Privater Sprachraum · 3 Freunde online</p>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-2 rounded-full bg-secondary-container px-3 py-1 font-label-sm text-label-sm text-on-secondary-fixed">
+                <span class="h-2 w-2 rounded-full bg-on-secondary-fixed animate-pulse"></span>
+                <span>LIVE</span>
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4">
+              <div class="flex flex-col items-center gap-2 rounded-xl border border-outline bg-on-surface p-4">
+                <div class="relative rounded-full p-1 ring-4 ring-transparent transition-all duration-150" id="user-ring">
+                  <img alt="Avatar von Leo" class="h-16 w-16 rounded-full object-cover" src="/assets/images/kids-2.webp" width="64" height="64" />
+                </div>
+                <span class="font-label-lg text-label-lg text-inverse-on-surface">Du (Leo)</span>
+                <span class="font-mono-sm text-mono-sm text-surface-variant" id="user-mic-status">Stumm</span>
+              </div>
+              <div class="flex flex-col items-center gap-2 rounded-xl border border-outline bg-on-surface p-4">
+                <div class="relative rounded-full p-1 ring-4 ring-primary-container">
+                  <img alt="Avatar von Mila" class="h-16 w-16 rounded-full object-cover" src="/assets/images/kids-3.webp" width="64" height="64" />
+                </div>
+                <span class="font-label-lg text-label-lg text-inverse-on-surface">Mila_99</span>
+                <span class="font-mono-sm text-mono-sm text-inverse-primary">Spricht...</span>
+              </div>
+              <div class="flex flex-col items-center gap-2 rounded-xl border border-outline bg-on-surface p-4">
+                <div class="relative rounded-full p-1 ring-2 ring-outline">
+                  <img alt="Avatar von Timmy" class="h-16 w-16 rounded-full object-cover" src="/assets/images/kids-4.webp" width="64" height="64" />
+                </div>
+                <span class="font-label-lg text-label-lg text-inverse-on-surface">Timmy</span>
+                <span class="font-mono-sm text-mono-sm text-surface-variant">Hört zu</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 rounded-xl bg-tertiary-fixed px-4 py-3 text-on-tertiary-fixed">
+              <span class="material-symbols-outlined shrink-0">hourglass_top</span>
+              <p class="font-label-lg text-label-lg">Warteraum: Audio startet erst, wenn mindestens 2 Freunde da sind</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-center justify-center gap-5 rounded-xl border border-outline bg-on-surface p-6 text-center lg:col-span-5">
+            <div class="space-y-1">
+              <span class="font-label-sm text-label-sm text-inverse-primary">Push-to-Talk testen</span>
+              <p class="font-body-md text-body-md text-surface-variant">Klicke oder halte die Taste gedrückt, um zu sprechen.</p>
+            </div>
+            <button class="flex w-full select-none flex-col items-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-6 py-6 font-title-lg text-title-lg text-on-primary transition-all hover:bg-primary-fixed-dim active:translate-y-[3px]" id="ptt-btn" type="button">
+              <span class="material-symbols-outlined text-[32px]">mic</span>
+              <span>Strg + Umschalt + M halten</span>
+            </button>
+            <div class="flex items-center gap-2 font-mono-sm text-mono-sm text-surface-variant">
+              <span class="material-symbols-outlined text-[16px]">keyboard</span>
+              <span>Kein Dauer-Mikro – du bestimmst, wann man dich hört</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="space-y-6">
+        <div class="space-y-2">
+          <span class="font-label-sm text-label-sm uppercase tracking-wider text-inverse-primary">Dein Look</span>
+          <h2 class="font-headline-md text-headline-md text-inverse-on-surface">Wähle deinen Start-Avatar</h2>
+          <p class="font-body-lg text-body-lg text-surface-variant">Such dir beim ersten Start einfach deinen Lieblings-Charakter aus – ohne Shop und ohne Bezahl-Quatsch.</p>
+        </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <button class="avatar-card flex flex-col items-center gap-3 rounded-xl border-2 border-primary-container bg-inverse-surface p-4 transition-all duration-150" data-avatar="Cyber-Fuchs" type="button">
+            <img alt="Avatar Cyber-Fuchs" class="h-20 w-20 rounded-full object-cover" src="/assets/images/kids-2.webp" width="80" height="80" />
+            <span class="font-label-lg text-label-lg text-inverse-on-surface">Cyber-Fuchs</span>
+          </button>
+          <button class="avatar-card flex flex-col items-center gap-3 rounded-xl border border-outline bg-inverse-surface p-4 transition-all duration-150 hover:border-primary-container" data-avatar="Pixel-Drache" type="button">
+            <img alt="Avatar Pixel-Drache" class="h-20 w-20 rounded-full object-cover" src="/assets/images/kids-3.webp" width="80" height="80" />
+            <span class="font-label-lg text-label-lg text-inverse-on-surface">Pixel-Drache</span>
+          </button>
+          <button class="avatar-card flex flex-col items-center gap-3 rounded-xl border border-outline bg-inverse-surface p-4 transition-all duration-150 hover:border-primary-container" data-avatar="Astro-Bot" type="button">
+            <img alt="Avatar Astro-Bot" class="h-20 w-20 rounded-full object-cover" src="/assets/images/kids-4.webp" width="80" height="80" />
+            <span class="font-label-lg text-label-lg text-inverse-on-surface">Astro-Bot</span>
+          </button>
+        </div>
+        <p class="font-body-sm text-body-sm text-surface-variant" id="avatar-status">Cyber-Fuchs aktiv</p>
+      </section>
+
+      <section class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+        <div class="space-y-4 lg:col-span-5">
+          <span class="font-label-sm text-label-sm uppercase tracking-wider text-inverse-primary">Ruhiger Chat</span>
+          <h2 class="font-headline-md text-headline-md text-inverse-on-surface">Klare Nachrichten ohne Blink-Chaos</h2>
+          <p class="font-body-lg text-body-lg text-surface-variant">
+            Im Squad-Chat siehst du sofort, wer was geschrieben hat. Keine überladenen Abzeichen, keine nervigen Pop-ups – einfach nur du und deine Freunde.
+          </p>
+        </div>
+        <div class="space-y-4 rounded-xl border border-outline bg-inverse-surface p-6 lg:col-span-7">
+          <div class="flex items-start gap-3">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-container font-label-lg text-label-lg text-on-primary">M</div>
+            <div class="space-y-1">
+              <div class="flex items-center gap-2"><span class="font-label-lg text-label-lg text-inverse-on-surface">Mila_99</span><span class="font-mono-sm text-mono-sm text-surface-variant">15:42</span></div>
+              <div class="rounded-xl border border-outline bg-on-surface px-4 py-2.5 font-body-md text-body-md text-inverse-on-surface">Hey! Wollen wir gleich eine Runde bauen? Bin schon in der Baumhaus Lounge.</div>
+            </div>
+          </div>
+          <div class="flex items-start justify-end gap-3">
+            <div class="space-y-1 text-right">
+              <div class="flex items-center justify-end gap-2"><span class="font-mono-sm text-mono-sm text-surface-variant">15:43</span><span class="font-label-lg text-label-lg text-inverse-primary">Du</span></div>
+              <div class="rounded-xl bg-primary-container px-4 py-2.5 text-left font-body-md text-body-md text-on-primary">Ja klar! Ich schnapp mir noch kurz mein Headset und komme rein.</div>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary-container font-label-lg text-label-lg text-on-secondary-fixed">T</div>
+            <div class="space-y-1">
+              <div class="flex items-center gap-2"><span class="font-label-lg text-label-lg text-inverse-on-surface">Timmy</span><span class="font-mono-sm text-mono-sm text-surface-variant">15:44</span></div>
+              <div class="rounded-xl border border-outline bg-on-surface px-4 py-2.5 font-body-md text-body-md text-inverse-on-surface">Bin auch am Start!</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="space-y-6 rounded-xl border border-outline bg-inverse-surface p-8 text-center md:p-10">
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border-b-4 border-primary bg-primary-container text-on-primary">
+          <span class="material-symbols-outlined text-[30px]">verified</span>
+        </div>
+        <h2 class="mx-auto max-w-3xl font-headline-md text-headline-md text-inverse-on-surface">Keine Streaks, kein Zeitdruck, keine Fremden, keine Werbung.</h2>
+        <p class="mx-auto max-w-2xl font-body-lg text-body-lg text-surface-variant">BuddyBase will nicht deine Zeit klauen. Du kommst online, wenn du Lust hast – und wenn ihr fertig seid, machst du einfach wieder aus.</p>
+      </section>
+    </main>
+
+    <footer class="mt-16 border-t border-outline-variant bg-surface-container-low dark:border-outline dark:bg-inverse-surface">
+      <div class="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 md:flex-row md:px-6 lg:px-8">
+        <div class="flex items-center gap-3">
+          <span class="font-headline-sm text-headline-sm text-primary dark:text-inverse-primary">BuddyBase</span>
+          <span class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant">© 2026 BuddyBase. Privat, werbefrei &amp; Open-Source.</span>
+        </div>
+        <nav aria-label="Footer-Navigation" class="flex flex-wrap items-center justify-center gap-5">
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary dark:text-surface-variant dark:hover:text-inverse-primary" href="/anleitung">Anleitung</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary dark:text-surface-variant dark:hover:text-inverse-primary" href="/impressum">Impressum</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary dark:text-surface-variant dark:hover:text-inverse-primary" href="/impressum">Datenschutz</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary dark:text-surface-variant dark:hover:text-inverse-primary" href="mailto:info@buddy-base.de">Kontakt</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary dark:text-surface-variant dark:hover:text-inverse-primary" href="https://github.com/Flyhton/buddybase" rel="noopener" target="_blank">Open-Source</a>
+        </nav>
+      </div>
+    </footer>
+
+    <nav class="fixed bottom-0 z-50 w-full border-t border-outline-variant/50 bg-surface/95 pb-safe backdrop-blur-xl dark:border-outline dark:bg-inverse-surface/95 md:hidden" aria-label="Mobile Navigation">
+      <div class="flex h-20 items-center justify-around px-2">
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant dark:text-surface-variant" href="/"><span class="material-symbols-outlined">home</span><span class="font-label-sm text-label-sm">Start</span></a>
+        <a aria-current="page" class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-primary dark:text-inverse-primary" href="/kids"><span class="material-symbols-outlined">sports_esports</span><span class="font-label-sm text-label-sm">Für Kids</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant dark:text-surface-variant" href="/eltern"><span class="material-symbols-outlined">shield_person</span><span class="font-label-sm text-label-sm">Für Eltern</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant dark:text-surface-variant" href="/download"><span class="material-symbols-outlined">download</span><span class="font-label-sm text-label-sm">Download</span></a>
+      </div>
+    </nav>
+
+    <script>
+      const pttBtn = document.getElementById('ptt-btn');
+      const userRing = document.getElementById('user-ring');
+      const userMicStatus = document.getElementById('user-mic-status');
+      const avatarStatus = document.getElementById('avatar-status');
+      const avatarCards = document.querySelectorAll('.avatar-card');
+
+      function setTalking(active) {
+        if (!userRing || !userMicStatus) return;
+        userRing.classList.toggle('ring-primary-container', active);
+        userRing.classList.toggle('ring-transparent', !active);
+        userMicStatus.textContent = active ? 'Spricht...' : 'Stumm';
+        userMicStatus.classList.toggle('text-inverse-primary', active);
+        userMicStatus.classList.toggle('text-surface-variant', !active);
+      }
+
+      if (pttBtn) {
+        pttBtn.addEventListener('mousedown', () => setTalking(true));
+        window.addEventListener('mouseup', () => setTalking(false));
+        pttBtn.addEventListener('touchstart', (event) => { event.preventDefault(); setTalking(true); });
+        window.addEventListener('touchend', () => setTalking(false));
+      }
+
+      avatarCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          avatarCards.forEach((entry) => {
+            entry.classList.remove('border-2', 'border-primary-container');
+            entry.classList.add('border', 'border-outline');
+          });
+          card.classList.remove('border', 'border-outline');
+          card.classList.add('border-2', 'border-primary-container');
+          if (avatarStatus) avatarStatus.textContent = `${card.dataset.avatar} aktiv`;
+        });
+      });
+    </script>
+    <script src="/assets/mobile-menu.js" defer></script>
+  </body>
+</html>

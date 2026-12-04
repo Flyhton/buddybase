@@ -104,6 +104,12 @@ module.exports = {
         "label-md": [
           "Nunito"
         ],
+        "title-md": [
+          "Nunito"
+        ],
+        "title-lg": [
+          "Nunito"
+        ],
         "display-lg-mobile": [
           "Fredoka"
         ],
@@ -172,6 +178,20 @@ module.exports = {
           {
             "lineHeight": "24px",
             "fontWeight": "400"
+          }
+        ],
+        "title-md": [
+          "16px",
+          {
+            "lineHeight": "22px",
+            "fontWeight": "700"
+          }
+        ],
+        "title-lg": [
+          "18px",
+          {
+            "lineHeight": "24px",
+            "fontWeight": "700"
           }
         ],
         "body-sm": [
