@@ -21,6 +21,18 @@ const DAY_MS = 86_400_000;
 const MAX_BATCHES_PER_RUN = 10;
 
 /**
+ * Räumt ausschließlich abgelaufene Ciphertext-Envelopes. Läuft unabhängig
+ * von `RETENTION_ENABLED`, weil die Offline-Queue ein eigenes TTL hat.
+ */
+export async function runEnvelopeCleanupOnce(): Promise<number> {
+  const expiredEnvelopes = await cleanupExpiredEnvelopes();
+  if (expiredEnvelopes > 0) {
+    console.log(`[BuddyBase] Envelope-Cleanup: ${expiredEnvelopes} abgelaufene Envelopes gelöscht.`);
+  }
+  return expiredEnvelopes;
+}
+
+/**
  * Raum-Historie-Retention (Klartext-Nachrichten).
  *
  * - Cutoff strikt in Unix-Millisekunden (`messages.created_at` ist bigint).
@@ -30,11 +42,9 @@ const MAX_BATCHES_PER_RUN = 10;
  */
 export async function runRetentionOnce(nowMs = Date.now()): Promise<RetentionResult> {
   const cutoffMs = nowMs - config.retention.roomHistoryDays * DAY_MS;
-  // Abgelaufene Ciphertext-Envelopes werden immer entfernt (Queue-Limit 7 Tage).
-  const expiredEnvelopes = await cleanupExpiredEnvelopes();
-  if (expiredEnvelopes > 0) {
-    console.log(`[BuddyBase] Retention: ${expiredEnvelopes} abgelaufene E2EE-Envelopes gelöscht.`);
-  }
+  // Envelopes werden zusätzlich hier geräumt, damit bestehende Aufrufer
+  // weiterhin einen vollständigen Lauf erhalten.
+  const expiredEnvelopes = await runEnvelopeCleanupOnce();
 
   if (!config.retention.enabled) {
     return { mode: 'disabled', candidates: 0, deleted: 0, expiredEnvelopes, cutoffMs };
@@ -91,6 +101,34 @@ export function startRetentionWorker(): () => void {
   const initial = setTimeout(run, 30_000);
   initial.unref();
   const timer = setInterval(run, config.retention.intervalMs);
+  timer.unref();
+
+  return () => {
+    clearTimeout(initial);
+    clearInterval(timer);
+  };
+}
+
+/**
+ * Startet den vom Retention-Flag unabhängigen Envelope-Cleanup.
+ * Läuft auch bei `RETENTION_ENABLED=false`, sofern nicht explizit
+ * `ENVELOPE_CLEANUP_ENABLED=false` gesetzt ist.
+ */
+export function startEnvelopeCleanupWorker(): () => void {
+  if (!config.envelopeCleanup.enabled) {
+    console.log('[BuddyBase] Envelope-Cleanup ist deaktiviert (ENVELOPE_CLEANUP_ENABLED=false).');
+    return () => undefined;
+  }
+
+  const run = () => {
+    void runEnvelopeCleanupOnce().catch((error) => {
+      console.error('[BuddyBase] Envelope-Cleanup fehlgeschlagen:', error instanceof Error ? error.message : error);
+    });
+  };
+
+  const initial = setTimeout(run, 15_000);
+  initial.unref();
+  const timer = setInterval(run, config.envelopeCleanup.intervalMs);
   timer.unref();
 
   return () => {

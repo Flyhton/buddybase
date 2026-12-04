@@ -22,7 +22,7 @@ pub struct SenderKeyState {
     pub created_at: u64,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase")]
 pub struct SenderKeyDistribution {
     pub room_id: String,

@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.2.1 - 2026-12-04
+
+### Sicherheit
+- Sender-Key-Distribution und Voice-Room-Key-Envelopes werden vollständig in Rust erzeugt, pairwise verschlüsselt und nur als Ciphertext an die WebView übergeben. Die Klartext-Commands (`e2ee_group_ensure`, `e2ee_group_apply_distribution`, `voice_key_envelope`, `voice_key_open`) sind entfernt.
+- `sendEncrypted` prüft den Trust-Status vor jeder Nachricht und blockiert das Senden fail-closed bei einem geänderten Identity-Key; die UI zeigt den Trust-Banner sofort.
+- Server räumt abgelaufene E2EE-/Voice-Envelopes über einen eigenen Worker unabhängig von `RETENTION_ENABLED` (`ENVELOPE_CLEANUP_ENABLED`, `ENVELOPE_CLEANUP_INTERVAL_MS`).
+
+### Voraussetzung
+- Server-Patch mit `ENVELOPE_CLEANUP_ENABLED=true` und `ENVELOPE_CLEANUP_INTERVAL_MS=3600000` deployen. `MIN_CLIENT_VERSION=0.2.0` bleibt kompatibel.
+
 ## 0.2.0 - 2026-12-04
 
 ### Hinzugefügt

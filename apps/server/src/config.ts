@@ -101,6 +101,18 @@ export const config = {
     batchSize: envNumber('RETENTION_BATCH_SIZE', 5_000),
     intervalMs: envNumber('RETENTION_INTERVAL_MS', 60 * 60 * 1000),
   },
+  /** Unabhängig von der Raum-Historie: abgelaufene E2EE-Envelopes immer räumen. */
+  envelopeCleanup: {
+    enabled: envBool('ENVELOPE_CLEANUP_ENABLED', true),
+    intervalMs: envNumber('ENVELOPE_CLEANUP_INTERVAL_MS', 60 * 60 * 1000),
+  },
+  /** Auth-Tabellen: abgelaufene Refresh-Tokens und alte Sessions räumen. */
+  authCleanup: {
+    enabled: envBool('AUTH_CLEANUP_ENABLED', true),
+    intervalMs: envNumber('AUTH_CLEANUP_INTERVAL_MS', 60 * 60 * 1000),
+    retentionDays: envNumber('AUTH_CLEANUP_RETENTION_DAYS', 30),
+    dryRun: envBool('AUTH_CLEANUP_DRY_RUN', false),
+  },
   /** Getrennt von der Raum-Historie: gilt erst für die E2EE-Offline-Queue (Phase 2). */
   offlineQueue: {
     maxAgeDays: envNumber('OFFLINE_QUEUE_MAX_AGE_DAYS', 7),

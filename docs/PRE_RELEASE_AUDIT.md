@@ -11,10 +11,10 @@
 
 **Conditional Go.**
 
-- Builds und Tests sind vollständig grün: **30 Rust-Tests**, **50 Server-Tests**, **2 Client-Tests**, alle Pakete bauen.
+- Builds und Tests sind vollständig grün: **31 Rust-Tests**, **55 Server-Tests**, **2 Client-Tests**, alle Pakete bauen.
 - Server, Dashboard, Website und LiveKit-Prod-Config sind deployt; E2EE-Cutover ist ausgeführt (`messages=0`, `audit_log` unverändert).
 - Client `v0.2.0` ist als signierter Windows-Installer inkl. `latest.json` veröffentlicht.
-- **Bedingung:** Drei Architektur-/Härtungspunkte sind dokumentiert und sollten im nächsten Patch behoben werden (Sender-/Voice-Key im WebView, Senden ohne erneute Trust-Prüfung, Envelope-Cleanup bei deaktivierter Retention).
+- **Nachbesserung (04.12.2026):** Die drei Härtungspunkte (Sender-/Voice-Key im WebView, Senden ohne erneute Trust-Prüfung, Envelope-Cleanup bei deaktivierter Retention) sind im Code behoben; ein Server-/Client-Patch ist noch nicht deployt.
 - **Nicht abgeschlossen:** coturn/TURN-Deployment, echte Zwei-Geräte-/Voice-Abnahme auf Windows, optionaler LiveKit-TURN.
 
 ---
@@ -27,9 +27,9 @@
 | 1. Header & Statuscodes | **OK** | `X-Client-Version` in `api.ts`/`auth.ts`; `Authorization: Bearer` in `api.ts`; 426/4426 in `app.ts:126/1187`; 410 `app.ts:815/829`; 429 `QUEUE_FULL` `app.ts:53`; 4401/4403/4429 `app.ts:1287/1152/1226` |
 | 1. Migrationen 0000–0012 | **OK** | Journal enthält alle Tags; 13 Migrationen live angewendet; FKs/Indizes in `0011`, `0012` vorhanden; Drizzle-Journal statt SQL-Idempotenz |
 | 2. WS-Ticket / Origin | **OK (Betrieb: Origin enforce aktiv)** | `ws-ticket.ts:34` `cache.getdel`; `config.ts:81-85`; `app.ts:1146` PreValidation; Live-`.env` `WS_ORIGIN_ENFORCE=true` |
-| 2. Retention | **WARNUNG** | Unix-ms, Dry-Run und StartAt korrekt (`retention.ts:31-56`); **aber** bei `RETENTION_ENABLED=false` startet der Worker nicht (`:80-83`) und Envelope-Cleanup entfällt |
+| 2. Retention | **OK (Code)** | Unix-ms, Dry-Run und StartAt korrekt; Envelope-Cleanup läuft über eigenen Worker/Flag unabhängig von `RETENTION_ENABLED` (`retention.ts`, `ENVELOPE_CLEANUP_ENABLED`); Test für deaktivierte Retention vorhanden |
 | 2. Deploy-Templates | **OK** | systemd `User=buddybase` + Sandboxing; coturn-Denylist; LiveKit `v1.13.11@sha256…` ohne `--dev`; Apache-CSP; CI `--frozen-lockfile` |
-| 3. Key-Isolation / DPAPI | **WARNUNG** | Langzeit-Keys bleiben in Rust; **aber** Sender-Chain-Key (`sender.rs:179` → `mod.rs:449/479`) und Voice-Room-Secret (`voice.rs:185` → `mod.rs:316`) werden als JSON an die WebView gegeben |
+| 3. Key-Isolation / DPAPI | **OK (Code)** | Langzeit-Keys bleiben in Rust; Sender-Chain-Key und Voice-Room-Secret werden nur noch in Rust erzeugt und pairwise verschlüsselt; die WebView erhält ausschließlich Ciphertext-Envelopes bzw. den abgeleiteten 16-Byte-Media-Key |
 | 3. Krypto-Hygiene | **OK** | X3DH-Reihenfolge `x3dh.rs:48-51/113-116`; XChaCha20 mit 24-Byte-Nonce; AAD gebunden; Skipped-Keys/Replay `ratchet.rs:16-17/175+`; Identity-Pinning `ratchet.rs:33`, `mod.rs:240-255/332-347` |
 | 3. Queue / Cutover | **OK** | 7-Tage-TTL, 100 pro Gerät+Raum → 429; ACK löscht; `MIN_CLIENT_VERSION` 426/4426; Cutover `messages=0` |
 | 4. Voice Fail-Closed | **OK** | `VoicePanel.tsx` holt Key vor Join; `voice.ts` verlangt 16-Byte-Key, `encryption` + Worker; `TrackSubscribed` verwirft `isEncrypted === false` |
@@ -46,9 +46,9 @@
 | Befehl | Ergebnis |
 |---|---|
 | `corepack pnpm -r build` | `apps/www`, `apps/server`, `apps/web`, `apps/client` → Done |
-| `corepack pnpm --filter @kidsplace/server test` | **7 Dateien, 50 Tests passed** |
+| `corepack pnpm --filter @kidsplace/server test` | **8 Dateien, 55 Tests passed** |
 | `corepack pnpm --filter @kidsplace/client test` | **2 Tests passed** |
-| `cargo test --lib` (`apps/client/src-tauri`) | **30 Tests passed** |
+| `cargo test --lib` (`apps/client/src-tauri`) | **31 Tests passed** |
 | Client-Release `v0.2.0` | GitHub Actions **success**; Assets: Installer, `.exe.sig`, `latest.json` |
 | Website mobil (390 px) | kein Overflow, 0 Drittanbieter-Requests, keine Konsolenfehler |
 | Dashboard | 200, CSP aktiv, keine Konsolenfehler |
@@ -59,25 +59,25 @@
 
 ## 4. Gefundene Mängel / Risiken
 
-### Hoch – Sender-Key und Voice-Room-Secret verlassen Rust in Richtung WebView
-- **Dateien:** `apps/client/src-tauri/src/e2ee/sender.rs:33` (`chain_key`), `:179` (`b64_encode`), `mod.rs:449/479` (Retention der Distribution als JSON), `voice.rs:185` (`secret`), `mod.rs:316` (`voice_key_envelope`).
+### Hoch – Sender-Key und Voice-Room-Secret verlassen Rust in Richtung WebView — **behoben (Code)**
+- **Dateien:** `apps/client/src-tauri/src/e2ee/sender.rs` (`chain_key`), `apps/client/src-tauri/src/e2ee/mod.rs` (`e2ee_group_distribute`, `e2ee_decrypt_control`), `apps/client/src-tauri/src/e2ee/voice.rs` (`voice_key_distribute`).
 - **Risiko:** Ein kompromittierter WebView/XSS kann Gruppen-Sender-Keys und den Voice-Room-Secret exfiltrieren. Der Server ist weiterhin zero-trust, aber die Phase-4-Vorgabe „Sender-Key-State verlässt Rust nicht“ ist nicht erfüllt.
-- **Fix:** Control-Envelopes vollständig in Rust bauen und pairwise verschlüsseln (Tauri-Command nimmt Empfängergerät + Bundle/Session, gibt nur Ciphertext zurück); analog `voice_key_envelope` als Ciphertext statt Klartext-JSON.
+- **Fix:** Control-Envelopes werden vollständig in Rust gebaut und pairwise verschlüsselt. Die WebView erhält nur Ciphertext-Envelopes; beim Empfang entschlüsselt `e2ee_decrypt_control` die Distribution bzw. den Voice-Key und legt ihn in Rust ab. Die alten Klartext-Commands (`e2ee_group_ensure`, `e2ee_group_apply_distribution`, `voice_key_envelope`, `voice_key_open`) sind nicht mehr registriert. Der Voice-Room-Secret ist zusätzlich `ZeroizeOnDrop`; an die UI geht nur der abgeleitete 16-Byte-Media-Key.
 
-### Mittel – Key-Change-Blockade wird beim Senden nicht erneut geprüft
-- **Dateien:** `apps/client/src/e2ee.ts:284` (`sendEncrypted` ohne `roomTrustWarning`), `App.tsx:257-258` (Trust nur bei Room-Open/Sync), `App.tsx:1650` (UI-Gate).
+### Mittel – Key-Change-Blockade wird beim Senden nicht erneut geprüft — **behoben (Code)**
+- **Dateien:** `apps/client/src/e2ee.ts` (`sendEncrypted`), `App.tsx` (Trust-Banner/Sende-Gate).
 - **Risiko:** Ändert sich ein Kontakt-Key, während der Chat offen ist, kann die erste Nachricht vor dem nächsten Sync gesendet werden.
-- **Fix:** `roomTrustWarning(room.id)` am Anfang von `sendEncrypted` aufrufen und bei `changedDevices.length > 0` abbrechen.
+- **Fix:** `sendEncrypted` ruft jetzt vor dem Verschlüsseln `roomTrustWarning(room.id)` auf und bricht bei `changedDevices.length > 0` fail-closed ab. Die UI blockiert zusätzlich weiterhin über `e2eeWarning`.
 
-### Mittel – Envelope-Cleanup hängt an `RETENTION_ENABLED`
-- **Datei:** `apps/server/src/retention.ts:39-41` (früher Return) und `:80-83` (Worker startet nicht).
+### Mittel – Envelope-Cleanup hängt an `RETENTION_ENABLED` — **behoben (Code)**
+- **Dateien:** `apps/server/src/retention.ts`, `apps/server/src/config.ts`, `apps/server/src/index.ts`, `apps/server/tests/retention.test.ts`.
 - **Risiko:** Wird die Raum-Historie-Retention deaktiviert, werden abgelaufene E2EE-/Voice-Envelopes nicht mehr aufgeräumt (Liste filtert sie, DB wächst).
-- **Fix:** Envelope-Cleanup als eigenen, immer laufenden Worker starten oder den Retention-Worker unabhängig von `RETENTION_ENABLED` starten.
+- **Fix:** Eigener `startEnvelopeCleanupWorker()` mit `ENVELOPE_CLEANUP_ENABLED`/`ENVELOPE_CLEANUP_INTERVAL_MS` läuft unabhängig von `RETENTION_ENABLED`; `runRetentionOnce()` räumt Envelopes zusätzlich für bestehende Aufrufer. Test deckt `RETENTION_ENABLED=false` mit abgelaufenem Voice-Envelope ab.
 
-### Niedrig – Kein Cleanup für abgelaufene Auth-Tokens/Sessions
-- **Dateien:** `apps/server/src/tokens.ts` (kein Cleanup), `apps/server/src/db/schema.ts` (`auth_refresh_tokens`, `auth_sessions`).
+### Niedrig – Cleanup für abgelaufene Auth-Tokens/Sessions — **behoben (Code)**
+- **Dateien:** `apps/server/src/auth-cleanup.ts`, `apps/server/src/index.ts`, `apps/server/src/config.ts`, `apps/server/tests/auth-cleanup.test.ts`.
 - **Risiko:** Tabelle wächst durch abgelaufene Refresh-Tokens und alte Sessions.
-- **Fix:** Retention-Job: `DELETE FROM auth_refresh_tokens WHERE expires_at < now()` und alte `auth_sessions` (z. B. 30 Tage nach Revocation/Ablauf).
+- **Fix:** Eigener `startAuthCleanupWorker()` räumt in Batches: Refresh-Tokens erst nach `expires_at` + 24 h Reuse-Karenz, Sessions erst nach `AUTH_CLEANUP_RETENTION_DAYS` (Default 30) ohne aktive Tokens bzw. nach Widerruf. `AUTH_CLEANUP_DRY_RUN` zählt nur; Logs enthalten ausschließlich Zähler und Zeitstempel.
 
 ### Niedrig – LiveKit-Identität bleibt account-basiert
 - **Datei:** `apps/server/src/voice.ts:48-53` (`identity: account.id`).
@@ -140,3 +140,19 @@
 ## 8. Hinweis
 
 Dieser Bericht enthält keine Secrets, Tokens, Challenges oder Schlüssel. Live-Zugriffe wurden ausschließlich lesend durchgeführt; der Cutover erfolgte nach expliziter Deploy-Freigabe.
+
+---
+
+## 9. Nachbesserung 04.12.2026 (Code, noch nicht deployt)
+
+| Paket | Änderung | Verifikation |
+|---|---|---|
+| 1. Rust-Key-Kapselung | `e2ee_group_distribute` / `voice_key_distribute` erzeugen und verschlüsseln Control-Envelopes in Rust; `e2ee_decrypt_control` entschlüsselt Distribution/Voice-Key und legt sie nur in Rust ab. Klartext-Commands nicht mehr im Tauri-Handler. | `cargo test --lib`: 31 Tests grün |
+| 2. Trust-Check beim Senden | `sendEncrypted` prüft `roomTrustWarning` vor jeder Verschlüsselung und bricht bei Key-Wechsel ab. | Client-Build/TS-Check grün |
+| 3. Envelope-Cleanup entkoppelt | Eigener Worker/Flag (`ENVELOPE_CLEANUP_ENABLED`, `ENVELOPE_CLEANUP_INTERVAL_MS`) unabhängig von `RETENTION_ENABLED`. | Server-Tests: 55 grün, inkl. neuem Test bei deaktivierter Retention |
+| 4. Auth-Cleanup | Eigener Worker räumt Refresh-Tokens nach 24-h-Reuse-Karenz und Sessions nach 30 Tagen ohne aktive Tokens; `AUTH_CLEANUP_DRY_RUN` zählt nur. | Server-Tests: 4 neue Auth-Cleanup-Tests grün |
+
+**Restrisiken (unverändert):**
+- Der 16-Byte-Media-Key liegt weiterhin im WebView, weil LiveKit ihn dort benötigt; er erlaubt nur das Entschlüsseln der aktuellen Voice-Epoch, nicht die Rekonstruktion des 32-Byte-Room-Secrets. Ein XSS im WebView bleibt daher ein relevantes Risiko für laufende Anrufe.
+- LiveKit-Identität ist weiterhin account-basiert (`account.id`), nicht gerätebasiert.
+- TURN/coturn ist nicht deployt.

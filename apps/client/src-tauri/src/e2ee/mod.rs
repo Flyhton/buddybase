@@ -15,7 +15,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use tauri::State;
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 use self::aad::DmAad;
 use self::error::{E2eeError, Result};
@@ -214,6 +214,74 @@ fn dm_aad_builder<'a>(
     }
 }
 
+fn encrypt_dm_internal(
+    store: &Store,
+    keystore: &Keystore,
+    input: &EncryptDmInput,
+) -> Result<EncryptedPayload> {
+    let account_id = keystore
+        .account_id
+        .clone()
+        .ok_or_else(|| E2eeError::State("Konto nicht gesetzt".into()))?;
+    let sender_device_id = keystore.device_id.clone();
+
+    let build_aad = dm_aad_builder(
+        &input.room_id,
+        &account_id,
+        &sender_device_id,
+        &input.peer_account_id,
+        &input.peer_device_id,
+        &input.message_id,
+    );
+
+    let expected_identity = fixed32(&input.peer_identity_ed25519_pub)?;
+    let existing = store.load_session(&input.peer_device_id)?;
+    let (mut session, pre_key) = match existing {
+        Some(session) => {
+            if session.peer_identity != expected_identity {
+                return Err(E2eeError::Signature);
+            }
+            (session, None)
+        }
+        None => {
+            let bundle = input
+                .bundle
+                .as_ref()
+                .ok_or_else(|| E2eeError::State("Kein PreKey-Bundle für neue Sitzung".into()))?;
+            if fixed32(&bundle.identity_ed25519_pub)? != expected_identity {
+                return Err(E2eeError::Signature);
+            }
+            let init = x3dh::initiate(
+                &keystore.x25519_secret,
+                &keystore.ed25519_secret,
+                &sender_device_id,
+                bundle,
+                None,
+            )?;
+            let mut shared = init.shared_secret;
+            let session = RatchetState::initiator(
+                shared,
+                init.remote_signed_prekey,
+                init.ephemeral_secret,
+                expected_identity,
+            )?;
+            shared.zeroize();
+            (session, Some(init.header))
+        }
+    };
+
+    let message = session.encrypt(&build_aad, input.plaintext.as_bytes())?;
+    store.save_session(&input.peer_device_id, &session)?;
+
+    let is_prekey = pre_key.is_some();
+    let payload = serde_json::to_string(&DmPayload { pre_key, message })
+        .map_err(|error| E2eeError::Storage(error.to_string()))?;
+    Ok(EncryptedPayload {
+        envelope_type: if is_prekey { "prekey_msg" } else { "ratchet_msg" }.into(),
+        payload,
+    })
+}
+
 #[tauri::command]
 pub fn e2ee_encrypt_dm(
     state: State<'_, E2eeState>,
@@ -221,68 +289,170 @@ pub fn e2ee_encrypt_dm(
 ) -> std::result::Result<EncryptedPayload, String> {
     (|| -> Result<EncryptedPayload> {
         let store = lock(&state)?;
+        let keystore = load_keystore(&store)?;
+        encrypt_dm_internal(&store, &keystore, &input)
+    })()
+    .map_err(|error| error.to_string())
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ControlEnvelope {
+    pub envelope_type: String,
+    pub message_id: String,
+    pub recipient_account_id: String,
+    pub recipient_device_id: String,
+    pub payload: String,
+}
+
+/// Empfänger für Rust-seitige Key-Verteilung. Der WebView erhält nur die
+/// fertigen Ciphertext-Envelopes, niemals Ketten-/Room-Secrets.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ControlRecipient {
+    pub account_id: String,
+    pub device_id: String,
+    pub identity_ed25519_pub: String,
+    #[serde(default)]
+    pub bundle: Option<PreKeyBundle>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupDistribution {
+    pub generation: u32,
+    pub envelopes: Vec<ControlEnvelope>,
+}
+
+fn control_message_id() -> String {
+    format!("ctl_{}", b64_encode(&util::random_32()))
+}
+
+/// Verschlüsselt einen Control-Payload pairwise; der Klartext wird danach genullt.
+pub(crate) fn encrypt_control(
+    store: &Store,
+    keystore: &Keystore,
+    room_id: &str,
+    recipient_account_id: &str,
+    recipient_device_id: &str,
+    peer_identity_ed25519_pub: &str,
+    bundle: Option<PreKeyBundle>,
+    envelope_type: &str,
+    plaintext: String,
+) -> Result<ControlEnvelope> {
+    let message_id = control_message_id();
+    let mut input = EncryptDmInput {
+        peer_account_id: recipient_account_id.to_string(),
+        peer_device_id: recipient_device_id.to_string(),
+        peer_identity_ed25519_pub: peer_identity_ed25519_pub.to_string(),
+        room_id: room_id.to_string(),
+        message_id: message_id.clone(),
+        plaintext,
+        bundle,
+    };
+    let encrypted = encrypt_dm_internal(store, keystore, &input);
+    input.plaintext.zeroize();
+    let encrypted = encrypted?;
+    Ok(ControlEnvelope {
+        envelope_type: envelope_type.to_string(),
+        message_id,
+        recipient_account_id: recipient_account_id.to_string(),
+        recipient_device_id: recipient_device_id.to_string(),
+        payload: encrypted.payload,
+    })
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct DecryptControlInput {
+    pub kind: String,
+    pub dm: DecryptDmInput,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ControlResult {
+    pub kind: String,
+    pub epoch: Option<u32>,
+    pub key_id: Option<String>,
+    pub media_key: Option<String>,
+    pub created_at: Option<u64>,
+}
+
+#[tauri::command]
+pub fn e2ee_decrypt_control(
+    state: State<'_, E2eeState>,
+    input: DecryptControlInput,
+) -> std::result::Result<ControlResult, String> {
+    (|| -> Result<ControlResult> {
+        let store = lock(&state)?;
         let mut keystore = load_keystore(&store)?;
-        let account_id = keystore
-            .account_id
-            .clone()
-            .ok_or_else(|| E2eeError::State("Konto nicht gesetzt".into()))?;
-        let sender_device_id = keystore.device_id.clone();
-
-        let build_aad = dm_aad_builder(
-            &input.room_id,
-            &account_id,
-            &sender_device_id,
-            &input.peer_account_id,
-            &input.peer_device_id,
-            &input.message_id,
-        );
-
-        let expected_identity = fixed32(&input.peer_identity_ed25519_pub)?;
-        let existing = store.load_session(&input.peer_device_id)?;
-        let (mut session, pre_key) = match existing {
-            Some(session) => {
-                if session.peer_identity != expected_identity {
-                    return Err(E2eeError::Signature);
+        let plaintext = Zeroizing::new(decrypt_dm_internal(&store, &mut keystore, &input.dm)?);
+        match input.kind.as_str() {
+            "sender_key_dist" => {
+                let distribution: SenderKeyDistribution = serde_json::from_str(&plaintext)
+                    .map_err(|_| E2eeError::Invalid("Distribution ungültig".into()))?;
+                if distribution.sender_device_id != input.dm.sender_device_id {
+                    return Err(E2eeError::State("Distribution passt nicht zum Gerät".into()));
                 }
-                (session, None)
-            }
-            None => {
-                let bundle = input
-                    .bundle
-                    .as_ref()
-                    .ok_or_else(|| E2eeError::State("Kein PreKey-Bundle für neue Sitzung".into()))?;
-                if fixed32(&bundle.identity_ed25519_pub)? != expected_identity {
-                    return Err(E2eeError::Signature);
+                if distribution.sender_account_id != input.dm.sender_account_id {
+                    return Err(E2eeError::State("Distribution passt nicht zum Absender".into()));
                 }
-                let init = x3dh::initiate(
-                    &keystore.x25519_secret,
-                    &keystore.ed25519_secret,
-                    &sender_device_id,
-                    bundle,
-                    None,
-                )?;
-                let mut shared = init.shared_secret;
-                let session = RatchetState::initiator(
-                    shared,
-                    init.remote_signed_prekey,
-                    init.ephemeral_secret,
-                    expected_identity,
-                )?;
-                shared.zeroize();
-                (session, Some(init.header))
+                let identity = fixed32(&input.dm.sender_identity_ed25519_pub)?;
+                let recv = sender::SenderKeyRecvState::from_distribution(&distribution, &identity)?;
+                if let Some(existing) = store
+                    .load_recv_sender_key(&input.dm.room_id, &input.dm.sender_device_id)?
+                {
+                    if existing.generation >= recv.generation {
+                        return Ok(ControlResult {
+                            kind: "sender_key_dist".into(),
+                            epoch: None,
+                            key_id: None,
+                            media_key: None,
+                            created_at: None,
+                        });
+                    }
+                }
+                store.save_recv_sender_key(&input.dm.room_id, &input.dm.sender_device_id, &recv)?;
+                Ok(ControlResult {
+                    kind: "sender_key_dist".into(),
+                    epoch: None,
+                    key_id: None,
+                    media_key: None,
+                    created_at: None,
+                })
             }
-        };
-
-        let message = session.encrypt(&build_aad, input.plaintext.as_bytes())?;
-        store.save_session(&input.peer_device_id, &session)?;
-
-        let is_prekey = pre_key.is_some();
-        let payload = serde_json::to_string(&DmPayload { pre_key, message })
-            .map_err(|error| E2eeError::Storage(error.to_string()))?;
-        Ok(EncryptedPayload {
-            envelope_type: if is_prekey { "prekey_msg" } else { "ratchet_msg" }.into(),
-            payload,
-        })
+            "voice_room_key" => {
+                let envelope: voice::VoiceKeyEnvelope = serde_json::from_str(&plaintext)
+                    .map_err(|_| E2eeError::Invalid("Voice-Key-Envelope ungültig".into()))?;
+                if envelope.sender_account_id != input.dm.sender_account_id
+                    || envelope.sender_device_id != input.dm.sender_device_id
+                {
+                    return Err(E2eeError::State("Voice-Key passt nicht zum Absender".into()));
+                }
+                let expected = fixed32(&input.dm.sender_identity_ed25519_pub)?;
+                let opened = voice::open_envelope(
+                    &input.dm.room_id,
+                    &keystore.device_id,
+                    &plaintext,
+                    &expected,
+                )?;
+                let view = voice::view(&opened)?;
+                let mut ring = state
+                    .voice
+                    .lock()
+                    .map_err(|_| E2eeError::State("Voice-Key-Speicher gesperrt".into()))?;
+                ring.insert(opened);
+                Ok(ControlResult {
+                    kind: "voice_room_key".into(),
+                    epoch: Some(view.epoch),
+                    key_id: Some(view.key_id),
+                    media_key: Some(view.media_key),
+                    created_at: Some(view.created_at),
+                })
+            }
+            _ => Err(E2eeError::Invalid("Unbekannter Control-Typ".into())),
+        }
     })()
     .map_err(|error| error.to_string())
 }
@@ -301,6 +471,85 @@ pub struct DecryptDmInput {
     pub payload: String,
 }
 
+fn decrypt_dm_internal(
+    store: &Store,
+    keystore: &mut Keystore,
+    input: &DecryptDmInput,
+) -> Result<String> {
+    if input.recipient_device_id != keystore.device_id {
+        return Err(E2eeError::State("Envelope ist für ein anderes Gerät".into()));
+    }
+
+    let payload: DmPayload = serde_json::from_str(&input.payload)
+        .map_err(|_| E2eeError::Invalid("Envelope-Payload ungültig".into()))?;
+
+    let build_aad = dm_aad_builder(
+        &input.room_id,
+        &input.sender_account_id,
+        &input.sender_device_id,
+        &input.recipient_account_id,
+        &input.recipient_device_id,
+        &input.message_id,
+    );
+
+    let expected_identity = fixed32(&input.sender_identity_ed25519_pub)?;
+    let mut consumed_prekey: Option<u32> = None;
+    let mut session = match store.load_session(&input.sender_device_id)? {
+        Some(session) => {
+            if session.peer_identity != expected_identity {
+                return Err(E2eeError::Signature);
+            }
+            session
+        }
+        None => {
+            let pre_key = payload
+                .pre_key
+                .as_ref()
+                .ok_or_else(|| E2eeError::State("Keine Sitzung und kein PreKey-Header".into()))?;
+            pre_key.verify()?;
+            if pre_key.device_id != input.sender_device_id {
+                return Err(E2eeError::State("PreKey-Header passt nicht zum Absender".into()));
+            }
+            if fixed32(&pre_key.identity_ed25519_pub)? != expected_identity {
+                return Err(E2eeError::Signature);
+            }
+            let opk = match pre_key.one_time_prekey_id {
+                Some(id) => {
+                    let record = keystore
+                        .prekeys
+                        .iter()
+                        .find(|entry| entry.id == id)
+                        .ok_or(E2eeError::UnknownPreKey)?;
+                    Some((id, record.secret))
+                }
+                None => None,
+            };
+            let shared = x3dh::respond(
+                &keystore.x25519_secret,
+                &keystore.spk_secret,
+                keystore.spk_id,
+                opk.as_ref().map(|(id, secret)| (*id, secret)),
+                pre_key,
+            )?;
+            consumed_prekey = opk.map(|(id, _)| id);
+            let mut shared = shared;
+            let session = RatchetState::responder(shared, keystore.spk_secret, expected_identity)?;
+            shared.zeroize();
+            session
+        }
+    };
+
+    let plaintext = session.decrypt(&payload.message, &build_aad)?;
+    store.save_session(&input.sender_device_id, &session)?;
+    if let Some(id) = consumed_prekey {
+        keystore.prekeys.retain(|entry| entry.id != id);
+        store.save_keystore(keystore)?;
+    }
+
+    String::from_utf8(plaintext)
+        .map_err(|_| E2eeError::Invalid("Klartext ist kein UTF-8".into()))
+}
+
 #[tauri::command]
 pub fn e2ee_decrypt_dm(
     state: State<'_, E2eeState>,
@@ -309,78 +558,7 @@ pub fn e2ee_decrypt_dm(
     (|| -> Result<String> {
         let store = lock(&state)?;
         let mut keystore = load_keystore(&store)?;
-        if input.recipient_device_id != keystore.device_id {
-            return Err(E2eeError::State("Envelope ist für ein anderes Gerät".into()));
-        }
-
-        let payload: DmPayload = serde_json::from_str(&input.payload)
-            .map_err(|_| E2eeError::Invalid("Envelope-Payload ungültig".into()))?;
-
-        let build_aad = dm_aad_builder(
-            &input.room_id,
-            &input.sender_account_id,
-            &input.sender_device_id,
-            &input.recipient_account_id,
-            &input.recipient_device_id,
-            &input.message_id,
-        );
-
-        let expected_identity = fixed32(&input.sender_identity_ed25519_pub)?;
-        let mut consumed_prekey: Option<u32> = None;
-        let mut session = match store.load_session(&input.sender_device_id)? {
-            Some(session) => {
-                if session.peer_identity != expected_identity {
-                    return Err(E2eeError::Signature);
-                }
-                session
-            }
-            None => {
-                let pre_key = payload
-                    .pre_key
-                    .as_ref()
-                    .ok_or_else(|| E2eeError::State("Keine Sitzung und kein PreKey-Header".into()))?;
-                pre_key.verify()?;
-                if pre_key.device_id != input.sender_device_id {
-                    return Err(E2eeError::State("PreKey-Header passt nicht zum Absender".into()));
-                }
-                if fixed32(&pre_key.identity_ed25519_pub)? != expected_identity {
-                    return Err(E2eeError::Signature);
-                }
-                let opk = match pre_key.one_time_prekey_id {
-                    Some(id) => {
-                        let record = keystore
-                            .prekeys
-                            .iter()
-                            .find(|entry| entry.id == id)
-                            .ok_or(E2eeError::UnknownPreKey)?;
-                        Some((id, record.secret))
-                    }
-                    None => None,
-                };
-                let shared = x3dh::respond(
-                    &keystore.x25519_secret,
-                    &keystore.spk_secret,
-                    keystore.spk_id,
-                    opk.as_ref().map(|(id, secret)| (*id, secret)),
-                    pre_key,
-                )?;
-                consumed_prekey = opk.map(|(id, _)| id);
-                let mut shared = shared;
-                let session = RatchetState::responder(shared, keystore.spk_secret, expected_identity)?;
-                shared.zeroize();
-                session
-            }
-        };
-
-        let plaintext = session.decrypt(&payload.message, &build_aad)?;
-        store.save_session(&input.sender_device_id, &session)?;
-        if let Some(id) = consumed_prekey {
-            keystore.prekeys.retain(|entry| entry.id != id);
-            store.save_keystore(&keystore)?;
-        }
-
-        String::from_utf8(plaintext)
-            .map_err(|_| E2eeError::Invalid("Klartext ist kein UTF-8".into()))
+        decrypt_dm_internal(&store, &mut keystore, &input)
     })()
     .map_err(|error| error.to_string())
 }
@@ -409,19 +587,15 @@ pub fn e2ee_reset_session(
     .map_err(|error| error.to_string())
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct SenderKeyEnsure {
-    pub generation: u32,
-    pub distribution: String,
-}
-
+/// Erzeugt (falls nötig) den Sender-Key und liefert ausschließlich fertig
+/// verschlüsselte Verteil-Envelopes an den WebView.
 #[tauri::command]
-pub fn e2ee_group_ensure(
+pub fn e2ee_group_distribute(
     state: State<'_, E2eeState>,
     room_id: String,
-) -> std::result::Result<SenderKeyEnsure, String> {
-    (|| -> Result<SenderKeyEnsure> {
+    recipients: Vec<ControlRecipient>,
+) -> std::result::Result<GroupDistribution, String> {
+    (|| -> Result<GroupDistribution> {
         let store = lock(&state)?;
         let keystore = load_keystore(&store)?;
         let account_id = keystore
@@ -429,7 +603,7 @@ pub fn e2ee_group_ensure(
             .clone()
             .ok_or_else(|| E2eeError::State("Konto nicht gesetzt".into()))?;
 
-        let state = match store.load_sender_key(&room_id)? {
+        let sender_state = match store.load_sender_key(&room_id)? {
             Some(state) => state,
             None => {
                 let state = SenderKeyState::create(&room_id, 1, now_ms());
@@ -438,16 +612,35 @@ pub fn e2ee_group_ensure(
             }
         };
 
-        let distribution = state.distribution(
+        let distribution = sender_state.distribution(
             &account_id,
             &keystore.device_id,
             &keystore.ed25519_secret,
             &keys::ed_public(&keystore.ed25519_secret),
         );
-        Ok(SenderKeyEnsure {
-            generation: state.generation,
-            distribution: serde_json::to_string(&distribution)
+        let plaintext = Zeroizing::new(
+            serde_json::to_string(&distribution)
                 .map_err(|error| E2eeError::Storage(error.to_string()))?,
+        );
+
+        let mut envelopes = Vec::with_capacity(recipients.len());
+        for recipient in recipients {
+            envelopes.push(encrypt_control(
+                &store,
+                &keystore,
+                &room_id,
+                &recipient.account_id,
+                &recipient.device_id,
+                &recipient.identity_ed25519_pub,
+                recipient.bundle,
+                "sender_key_dist",
+                plaintext.to_string(),
+            )?);
+        }
+
+        Ok(GroupDistribution {
+            generation: sender_state.generation,
+            envelopes,
         })
     })()
     .map_err(|error| error.to_string())
@@ -458,27 +651,12 @@ pub fn e2ee_group_rotate(
     state: State<'_, E2eeState>,
     room_id: String,
     generation: u32,
-) -> std::result::Result<SenderKeyEnsure, String> {
-    (|| -> Result<SenderKeyEnsure> {
+) -> std::result::Result<u32, String> {
+    (|| -> Result<u32> {
         let store = lock(&state)?;
-        let keystore = load_keystore(&store)?;
-        let account_id = keystore
-            .account_id
-            .clone()
-            .ok_or_else(|| E2eeError::State("Konto nicht gesetzt".into()))?;
-        let state = SenderKeyState::create(&room_id, generation, now_ms());
-        store.save_sender_key(&room_id, &state)?;
-        let distribution = state.distribution(
-            &account_id,
-            &keystore.device_id,
-            &keystore.ed25519_secret,
-            &keys::ed_public(&keystore.ed25519_secret),
-        );
-        Ok(SenderKeyEnsure {
-            generation: state.generation,
-            distribution: serde_json::to_string(&distribution)
-                .map_err(|error| E2eeError::Storage(error.to_string()))?,
-        })
+        let sender_state = SenderKeyState::create(&room_id, generation, now_ms());
+        store.save_sender_key(&room_id, &sender_state)?;
+        Ok(sender_state.generation)
     })()
     .map_err(|error| error.to_string())
 }
@@ -543,34 +721,6 @@ pub struct GroupDecryptInput {
     pub payload: String,
     pub sender_device_id: String,
     pub sender_identity_ed25519_pub: String,
-}
-
-#[tauri::command]
-pub fn e2ee_group_apply_distribution(
-    state: State<'_, E2eeState>,
-    room_id: String,
-    payload: String,
-    sender_device_id: String,
-    sender_identity_ed25519_pub: String,
-) -> std::result::Result<(), String> {
-    (|| -> Result<()> {
-        let store = lock(&state)?;
-        let distribution: SenderKeyDistribution = serde_json::from_str(&payload)
-            .map_err(|_| E2eeError::Invalid("Distribution ungültig".into()))?;
-        if distribution.sender_device_id != sender_device_id {
-            return Err(E2eeError::State("Distribution passt nicht zum Gerät".into()));
-        }
-        let identity = fixed32(&sender_identity_ed25519_pub)?;
-        let recv = sender::SenderKeyRecvState::from_distribution(&distribution, &identity)?;
-        // Downgrade-Schutz: ältere/geleiche Generationen dürfen einen neueren Zustand nicht überschreiben.
-        if let Some(existing) = store.load_recv_sender_key(&room_id, &sender_device_id)? {
-            if existing.generation >= recv.generation {
-                return Ok(());
-            }
-        }
-        store.save_recv_sender_key(&room_id, &sender_device_id, &recv)
-    })()
-    .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -811,6 +961,71 @@ mod tests {
         let b_aad = dm_aad_builder("rom_1", "acc_a", "dev_a", "acc_b", "dev_b", "m1");
         let plaintext = bob_session.decrypt(&payload.message, &b_aad).unwrap();
         assert_eq!(plaintext, b"hallo");
+    }
+
+    #[test]
+    fn control_envelope_carries_no_plaintext_distribution() {
+        let root = std::env::temp_dir().join(format!("buddybase-ctl-{}", now_ms()));
+        let store_a = Store::new(root.join("a"));
+        let store_b = Store::new(root.join("b"));
+        let mut alice = store_a.load_or_create("dev_a").unwrap();
+        alice.account_id = Some("acc_a".into());
+        store_a.save_keystore(&alice).unwrap();
+        let mut bob = store_b.load_or_create("dev_b").unwrap();
+        bob.account_id = Some("acc_b".into());
+        store_b.save_keystore(&bob).unwrap();
+
+        let bundle = bundle_for(
+            "dev_b",
+            &bob.ed25519_secret,
+            &bob.x25519_secret,
+            &bob.spk_secret,
+        );
+        let sender_key = SenderKeyState::create("rom_1", 1, now_ms());
+        let distribution = sender_key.distribution(
+            "acc_a",
+            "dev_a",
+            &alice.ed25519_secret,
+            &ed_public(&alice.ed25519_secret),
+        );
+        let plaintext = serde_json::to_string(&distribution).unwrap();
+
+        let envelope = encrypt_control(
+            &store_a,
+            &alice,
+            "rom_1",
+            "acc_b",
+            "dev_b",
+            &b64_encode(&ed_public(&bob.ed25519_secret)),
+            Some(bundle),
+            "sender_key_dist",
+            plaintext.clone(),
+        )
+        .unwrap();
+
+        // Der Wire-Payload enthält nur Ciphertext, keinen Chain-Key.
+        assert!(!envelope.payload.contains(&distribution.chain_key));
+        assert!(!envelope.payload.contains("chainKey"));
+
+        let input = DecryptDmInput {
+            sender_account_id: "acc_a".into(),
+            sender_device_id: "dev_a".into(),
+            sender_identity_ed25519_pub: b64_encode(&ed_public(&alice.ed25519_secret)),
+            recipient_account_id: "acc_b".into(),
+            recipient_device_id: "dev_b".into(),
+            room_id: "rom_1".into(),
+            message_id: envelope.message_id.clone(),
+            payload: envelope.payload.clone(),
+        };
+        let opened = decrypt_dm_internal(&store_b, &mut bob, &input).unwrap();
+        let received: SenderKeyDistribution = serde_json::from_str(&opened).unwrap();
+        let recv = sender::SenderKeyRecvState::from_distribution(
+            &received,
+            &ed_public(&alice.ed25519_secret),
+        )
+        .unwrap();
+        assert_eq!(recv.generation, 1);
+        assert_eq!(recv.room_id, "rom_1");
     }
 
     #[test]

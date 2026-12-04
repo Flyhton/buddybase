@@ -31,9 +31,32 @@ interface EncryptedPayload {
 
 type EncryptedEnvelopeType = Extract<EnvelopeType, 'prekey_msg' | 'ratchet_msg'>;
 
-interface SenderKeyEnsure {
+interface ControlEnvelope {
+  envelopeType: EnvelopeType;
+  messageId: string;
+  recipientAccountId: string;
+  recipientDeviceId: string;
+  payload: string;
+}
+
+interface ControlRecipient {
+  accountId: string;
+  deviceId: string;
+  identityEd25519Pub: string;
+  bundle: Record<string, unknown> | null;
+}
+
+interface GroupDistribution {
   generation: number;
-  distribution: string;
+  envelopes: ControlEnvelope[];
+}
+
+interface ControlResult {
+  kind: string;
+  epoch: number | null;
+  keyId: string | null;
+  mediaKey: string | null;
+  createdAt: number | null;
 }
 
 interface StoredMessageDto {
@@ -90,11 +113,25 @@ type VoiceEnvelopeHandler = (
   senderIdentityEd25519Pub: string,
 ) => Promise<void>;
 
+type VoiceKeyHandler = (envelope: EnvelopeView, view: {
+  roomId: string;
+  epoch: number;
+  keyId: string;
+  mediaKey: string;
+  createdAt: number;
+}) => void;
+
 let voiceEnvelopeHandler: VoiceEnvelopeHandler | null = null;
+let voiceKeyHandler: VoiceKeyHandler | null = null;
 
 /** Wird von `voice-e2ee.ts` beim App-Start registriert. */
 export function registerVoiceEnvelopeHandler(handler: VoiceEnvelopeHandler): void {
   voiceEnvelopeHandler = handler;
+}
+
+/** Erhält ausschließlich den abgeleiteten Media-Key, nie das Room-Secret. */
+export function registerVoiceKeyHandler(handler: VoiceKeyHandler): void {
+  voiceKeyHandler = handler;
 }
 
 /** Fragt den Serverstand ab, registriert dieses Gerät und füllt PreKeys nach. */
@@ -182,7 +219,7 @@ async function encryptTo(
   plaintext: string,
   messageId: string,
   envelopeTypeOverride?: EnvelopeType,
-): Promise<EnvelopeView> {
+): Promise<ControlEnvelope> {
   const hasSession = await invoke<boolean>('e2ee_has_session', { peerDeviceId: recipient.deviceId });
   const bundle = hasSession
     ? null
@@ -201,16 +238,11 @@ async function encryptTo(
     },
   });
   return {
-    id: '',
-    roomId,
-    senderAccountId: ownAccountId,
-    senderDeviceId: ownDeviceId,
-    recipientAccountId: recipient.accountId,
-    recipientDeviceId: recipient.deviceId,
     envelopeType: envelopeTypeOverride ?? encrypted.envelopeType,
     messageId,
+    recipientAccountId: recipient.accountId,
+    recipientDeviceId: recipient.deviceId,
     payload: encrypted.payload,
-    createdAt: Date.now(),
   };
 }
 
@@ -229,7 +261,7 @@ async function rotateOnMembershipChange(room: RoomView, recipients: RoomDeviceVi
   if (previous !== null && previous !== current) {
     const generation = await invoke<number>('e2ee_group_generation', { roomId: room.id });
     if (generation > 0) {
-      await invoke<SenderKeyEnsure>('e2ee_group_rotate', {
+      await invoke<number>('e2ee_group_rotate', {
         roomId: room.id,
         generation: generation + 1,
       });
@@ -241,23 +273,97 @@ async function rotateOnMembershipChange(room: RoomView, recipients: RoomDeviceVi
   localStorage.setItem(key, current);
 }
 
+async function buildControlRecipients(
+  roomId: string,
+  recipients: RoomDeviceView[],
+): Promise<ControlRecipient[]> {
+  const result: ControlRecipient[] = [];
+  for (const recipient of recipients) {
+    const hasSession = await invoke<boolean>('e2ee_has_session', { peerDeviceId: recipient.deviceId });
+    const bundle = hasSession
+      ? null
+      : await api<Record<string, unknown>>(
+          `/keys/bundle/${encodeURIComponent(recipient.accountId)}?roomId=${encodeURIComponent(roomId)}&deviceId=${encodeURIComponent(recipient.deviceId)}`,
+        );
+    result.push({
+      accountId: recipient.accountId,
+      deviceId: recipient.deviceId,
+      identityEd25519Pub: recipient.identityEd25519Pub,
+      bundle,
+    });
+  }
+  return result;
+}
+
+function controlUpload(roomId: string, envelope: ControlEnvelope) {
+  return {
+    roomId,
+    senderDeviceId: ownDeviceId,
+    recipientAccountId: envelope.recipientAccountId,
+    recipientDeviceId: envelope.recipientDeviceId,
+    envelopeType: envelope.envelopeType,
+    messageId: envelope.messageId,
+    payload: envelope.payload,
+  };
+}
+
+async function postControlEnvelopes(roomId: string, envelopes: ControlEnvelope[]): Promise<void> {
+  if (!envelopes.length) return;
+  await post('/envelopes', { envelopes: envelopes.map((envelope) => controlUpload(roomId, envelope)) });
+}
+
+/**
+ * Verteilt den Voice-Room-Key vollständig in Rust. Der WebView erhält nur
+ * fertige Ciphertext-Envelopes, niemals das Room-Secret.
+ */
+export async function sendVoiceKeyEnvelopes(roomId: string, recipients: RoomDeviceView[]): Promise<void> {
+  if (!enabled) throw new Error('E2EE ist nicht aktiv.');
+  if (!recipients.length) return;
+  const envelopes = await invoke<ControlEnvelope[]>('voice_key_distribute', {
+    roomId,
+    recipients: await buildControlRecipients(roomId, recipients),
+  });
+  try {
+    await postControlEnvelopes(roomId, envelopes);
+  } catch (error) {
+    // Wie beim Chat: frische X3DH-Sitzungen verwerfen, damit der nächste
+    // Versuch wieder einen PreKey-Header mitschickt.
+    for (const recipient of recipients) {
+      await invoke('e2ee_reset_session', { peerDeviceId: recipient.deviceId }).catch(() => undefined);
+    }
+    throw error;
+  }
+}
+
 async function ensureDistribution(
   room: RoomView,
   recipients: RoomDeviceView[],
-): Promise<{ generation: number; envelopes: EnvelopeView[]; flags: string[] }> {
-  const state = await invoke<SenderKeyEnsure>('e2ee_group_ensure', { roomId: room.id });  const envelopes: EnvelopeView[] = [];
+): Promise<{ generation: number; envelopes: ControlEnvelope[]; flags: string[] }> {
+  const pending: RoomDeviceView[] = [];
   const flags: string[] = [];
+  const knownGeneration = await invoke<number>('e2ee_group_generation', { roomId: room.id });
+  const expectedGeneration = knownGeneration > 0 ? knownGeneration : 1;
   for (const recipient of recipients) {
-    const flag = distributedKey(room.id, state.generation, recipient.deviceId);
+    const flag = distributedKey(room.id, expectedGeneration, recipient.deviceId);
     if (localStorage.getItem(flag) === '1') continue;
-    const messageId = `dist-${state.generation}-${crypto.randomUUID()}`;
-    envelopes.push(await encryptTo(recipient, room.id, state.distribution, messageId));
+    pending.push(recipient);
+  }
+  if (!pending.length) {
+    return { generation: 0, envelopes: [], flags: [] };
+  }
+  const distribution = await invoke<GroupDistribution>('e2ee_group_distribute', {
+    roomId: room.id,
+    recipients: await buildControlRecipients(room.id, pending),
+  });
+  for (const recipient of pending) {
+    const flag = distributedKey(room.id, distribution.generation, recipient.deviceId);
+    if (localStorage.getItem(flag) === '1') continue;
     flags.push(flag);
   }
-  return { generation: state.generation, envelopes, flags };
+  return { generation: distribution.generation, envelopes: distribution.envelopes, flags };
 }
 
-/** Pairwise verschlüsselte Control-Envelopes (Voice-Keys/Presence). */
+/** Pairwise verschlüsselte Control-Envelopes (Presence/Key-Requests). */
 export async function sendControlEnvelopes(
   roomId: string,
   recipients: RoomDeviceView[],
@@ -265,14 +371,26 @@ export async function sendControlEnvelopes(
   envelopeType: EnvelopeType,
 ): Promise<void> {
   if (!enabled) throw new Error('E2EE ist nicht aktiv.');
-  const envelopes: EnvelopeView[] = [];
+  const envelopes: ControlEnvelope[] = [];
   for (const recipient of recipients) {
     envelopes.push(await encryptTo(recipient, roomId, plaintext, crypto.randomUUID(), envelopeType));
   }
-  if (!envelopes.length) return;
-  await post('/envelopes', {
-    envelopes: envelopes.map(({ id: _id, createdAt: _createdAt, ...rest }) => rest),
-  });
+  try {
+    await postControlEnvelopes(roomId, envelopes);
+  } catch (error) {
+    for (const recipient of recipients) {
+      await invoke('e2ee_reset_session', { peerDeviceId: recipient.deviceId }).catch(() => undefined);
+    }
+    throw error;
+  }
+}
+
+/** Signalisiert der UI, dass ein Identity-Key-Wechsel bestätigt werden muss. */
+export class E2eeTrustError extends Error {
+  constructor() {
+    super('Sicherheitscode geändert. Bitte zuerst im Chat bestätigen.');
+    this.name = 'E2eeTrustError';
+  }
 }
 
 export interface SendEncryptedInput {
@@ -284,6 +402,12 @@ export interface SendEncryptedInput {
 export async function sendEncrypted(input: SendEncryptedInput): Promise<MessageView> {
   if (!enabled) throw new Error('E2EE ist nicht aktiv.');
   const { account, room, body, replyTo } = input;
+  // Fail-closed: ein geänderter Identity-Key blockiert das Senden sofort,
+  // unabhängig davon, ob die UI den Trust-Banner bereits angezeigt hat.
+  const changed = await roomTrustWarning(room.id);
+  if (changed.length) {
+    throw new E2eeTrustError();
+  }
   const messageId = crypto.randomUUID();
   const createdAt = Date.now();
   const devices = await roomDevices(room.id);
@@ -307,7 +431,7 @@ export async function sendEncrypted(input: SendEncryptedInput): Promise<MessageV
   };
   const plaintext = JSON.stringify(payload);
 
-  const envelopes: EnvelopeView[] = [];
+  const envelopes: ControlEnvelope[] = [];
   let distributionFlags: string[] = [];
   if (room.type === 'dm') {
     if (!recipients.length) throw new Error('Der Kontakt hat noch kein E2EE-fähiges Gerät.');
@@ -327,16 +451,11 @@ export async function sendEncrypted(input: SendEncryptedInput): Promise<MessageV
       });
       for (const recipient of recipients) {
         envelopes.push({
-          id: '',
-          roomId: room.id,
-          senderAccountId: account.id,
-          senderDeviceId: ownDeviceId,
           recipientAccountId: recipient.accountId,
           recipientDeviceId: recipient.deviceId,
           envelopeType: 'group_msg',
           messageId,
           payload: groupPayload,
-          createdAt,
         });
       }
     }
@@ -344,9 +463,7 @@ export async function sendEncrypted(input: SendEncryptedInput): Promise<MessageV
 
   if (envelopes.length) {
     try {
-      await post('/envelopes', {
-        envelopes: envelopes.map(({ id: _id, createdAt: _createdAt, ...envelope }) => envelope),
-      });
+      await postControlEnvelopes(room.id, envelopes);
     } catch (error) {
       // Upload fehlgeschlagen: frische X3DH-Sitzungen verwerfen, damit der
       // nächste Versuch wieder einen PreKey-Header mitschickt.
@@ -453,6 +570,19 @@ async function storeIncoming(message: MessageView, senderDeviceId: string): Prom
   });
 }
 
+function pairwiseInput(envelope: EnvelopeView, senderIdentityEd25519Pub: string) {
+  return {
+    senderAccountId: envelope.senderAccountId,
+    senderDeviceId: envelope.senderDeviceId,
+    senderIdentityEd25519Pub,
+    recipientAccountId: envelope.recipientAccountId,
+    recipientDeviceId: envelope.recipientDeviceId,
+    roomId: envelope.roomId,
+    messageId: envelope.messageId,
+    payload: envelope.payload,
+  };
+}
+
 async function processEnvelope(envelope: EnvelopeView): Promise<MessageView | null> {
   if (!enabled) return null;
 
@@ -460,18 +590,27 @@ async function processEnvelope(envelope: EnvelopeView): Promise<MessageView | nu
   const sender = devices.find((device) => device.deviceId === envelope.senderDeviceId);
   if (!sender) throw new Error('Absendergerät nicht im Raum.');
 
+  if (envelope.envelopeType === 'voice_room_key') {
+    const result = await invoke<ControlResult>('e2ee_decrypt_control', {
+      input: { kind: 'voice_room_key', dm: pairwiseInput(envelope, sender.identityEd25519Pub) },
+    });
+    if (!voiceKeyHandler) throw new Error('Voice-Key-Handler nicht registriert.');
+    if (result.epoch == null || result.keyId == null || result.mediaKey == null) {
+      throw new Error('Voice-Key-Envelope unvollständig.');
+    }
+    voiceKeyHandler(envelope, {
+      roomId: envelope.roomId,
+      epoch: result.epoch,
+      keyId: result.keyId,
+      mediaKey: result.mediaKey,
+      createdAt: result.createdAt ?? envelope.createdAt,
+    });
+    return null;
+  }
+
   if (envelope.envelopeType.startsWith('voice_')) {
     const plaintext = await invoke<string>('e2ee_decrypt_dm', {
-      input: {
-        senderAccountId: envelope.senderAccountId,
-        senderDeviceId: envelope.senderDeviceId,
-        senderIdentityEd25519Pub: sender.identityEd25519Pub,
-        recipientAccountId: envelope.recipientAccountId,
-        recipientDeviceId: envelope.recipientDeviceId,
-        roomId: envelope.roomId,
-        messageId: envelope.messageId,
-        payload: envelope.payload,
-      },
+      input: pairwiseInput(envelope, sender.identityEd25519Pub),
     });
     if (!voiceEnvelopeHandler) throw new Error('Voice-Handler nicht registriert.');
     await voiceEnvelopeHandler(envelope, plaintext, sender.identityEd25519Pub);
@@ -479,23 +618,8 @@ async function processEnvelope(envelope: EnvelopeView): Promise<MessageView | nu
   }
 
   if (envelope.envelopeType === 'sender_key_dist') {
-    const distribution = await invoke<string>('e2ee_decrypt_dm', {
-      input: {
-        senderAccountId: envelope.senderAccountId,
-        senderDeviceId: envelope.senderDeviceId,
-        senderIdentityEd25519Pub: sender.identityEd25519Pub,
-        recipientAccountId: envelope.recipientAccountId,
-        recipientDeviceId: envelope.recipientDeviceId,
-        roomId: envelope.roomId,
-        messageId: envelope.messageId,
-        payload: envelope.payload,
-      },
-    });
-    await invoke('e2ee_group_apply_distribution', {
-      roomId: envelope.roomId,
-      payload: distribution,
-      senderDeviceId: envelope.senderDeviceId,
-      senderIdentityEd25519Pub: sender.identityEd25519Pub,
+    await invoke('e2ee_decrypt_control', {
+      input: { kind: 'sender_key_dist', dm: pairwiseInput(envelope, sender.identityEd25519Pub) },
     });
     return null;
   }
@@ -518,16 +642,7 @@ async function processEnvelope(envelope: EnvelopeView): Promise<MessageView | nu
   }
 
   const plaintext = await invoke<string>('e2ee_decrypt_dm', {
-    input: {
-      senderAccountId: envelope.senderAccountId,
-      senderDeviceId: envelope.senderDeviceId,
-      senderIdentityEd25519Pub: sender.identityEd25519Pub,
-      recipientAccountId: envelope.recipientAccountId,
-      recipientDeviceId: envelope.recipientDeviceId,
-      roomId: envelope.roomId,
-      messageId: envelope.messageId,
-      payload: envelope.payload,
-    },
+    input: pairwiseInput(envelope, sender.identityEd25519Pub),
   });
   const message = await messageFromPayload(envelope, plaintext);
   await storeIncoming(message, envelope.senderDeviceId);

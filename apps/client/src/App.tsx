@@ -5,6 +5,7 @@ import { completeDeviceApproval, ensureSession, loginDesktop, logoutAuth, regist
 import { deviceLabel, getOrCreateDeviceId } from './device';
 import {
   acceptRoomKeys,
+  E2eeTrustError,
   initE2ee,
   isE2eeEnabled,
   loadHistory,
@@ -512,6 +513,7 @@ export function App() {
       setError('');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Aktion fehlgeschlagen.';
+      if (err instanceof E2eeTrustError) setE2eeWarning(true);
       const texts: Record<string, string> = {
         USAGE_LIMIT: 'Deine heutige Zeit ist aufgebraucht. Löse Lern-Aufgaben für Bonuszeit!',
         USAGE_PAUSED: 'Deine Base ist gerade im Ruhemodus — deine Eltern haben eine Pause gesetzt.',

@@ -5,9 +5,11 @@ import {
   getE2eeAccountId,
   getE2eeDeviceId,
   registerVoiceEnvelopeHandler,
+  registerVoiceKeyHandler,
   roomDevicesFor,
   roomTrustWarning,
   sendControlEnvelopes,
+  sendVoiceKeyEnvelopes,
   syncEnvelopes,
 } from './e2ee';
 
@@ -101,16 +103,10 @@ function stopClaimRefresh(roomId: string): void {
   claimTimers.delete(roomId);
 }
 
-async function distributionFor(roomId: string, deviceId: string): Promise<string> {
-  return invoke<string>('voice_key_envelope', { roomId, recipientDeviceId: deviceId });
-}
-
 async function distribute(roomId: string): Promise<void> {
   const devices = (await roomDevicesFor(roomId)).filter((device) => device.deviceId !== getE2eeDeviceId());
-  for (const device of devices) {
-    const payload = await distributionFor(roomId, device.deviceId);
-    await sendControlEnvelopes(roomId, [device], payload, 'voice_room_key');
-  }
+  if (!devices.length) return;
+  await sendVoiceKeyEnvelopes(roomId, devices);
 }
 
 async function broadcastPresence(roomId: string, action: 'join' | 'leave', accountId: string): Promise<void> {
@@ -258,30 +254,16 @@ async function sendKeyToRequester(roomId: string, payload: VoiceRequestPayload):
   const devices = await roomDevicesFor(roomId);
   const requester = devices.find((device) => device.deviceId === payload.requesterDeviceId);
   if (!requester || requester.accountId !== payload.requesterAccountId) return;
-  const envelope = await distributionFor(roomId, requester.deviceId);
-  await sendControlEnvelopes(roomId, [requester], envelope, 'voice_room_key');
+  await sendVoiceKeyEnvelopes(roomId, [requester]);
 }
 
 /** Wird von `e2ee.ts` für alle `voice_*`-Envelopes aufgerufen. */
 async function handleVoiceEnvelope(
   envelope: EnvelopeView,
   plaintext: string,
-  senderIdentityEd25519Pub: string,
+  _senderIdentityEd25519Pub: string,
 ): Promise<void> {
   const parsed = JSON.parse(plaintext) as { kind?: string };
-  if (parsed.kind === 'voice_room_key') {
-    const payload = JSON.parse(plaintext) as { senderAccountId?: string; senderDeviceId?: string };
-    if (payload.senderAccountId !== envelope.senderAccountId || payload.senderDeviceId !== envelope.senderDeviceId) {
-      throw new Error('Voice-Key passt nicht zum Absender.');
-    }
-    const view = await invoke<VoiceKeyView>('voice_key_open', {
-      roomId: envelope.roomId,
-      payload: plaintext,
-      senderIdentityEd25519Pub,
-    });
-    updateHandlers.get(envelope.roomId)?.(view);
-    return;
-  }
 
   if (parsed.kind === 'voice_room_key_request') {
     const request = JSON.parse(plaintext) as VoiceRequestPayload;
@@ -309,6 +291,10 @@ async function handleVoiceEnvelope(
     }
   }
 }
+
+registerVoiceKeyHandler((envelope, view) => {
+  updateHandlers.get(envelope.roomId)?.(view);
+});
 
 registerVoiceEnvelopeHandler(handleVoiceEnvelope);
 

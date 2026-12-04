@@ -78,7 +78,7 @@ pub struct VoiceKeyView {
     pub created_at: u64,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase")]
 pub struct VoiceKeyEnvelope {
     pub kind: String,
@@ -145,8 +145,7 @@ fn key_id_for(secret: &[u8; 32]) -> String {
     b64_encode(&digest[..9])
 }
 
-fn view(state: &VoiceKeyState) -> Result<VoiceKeyView> {
-    Ok(VoiceKeyView {
+pub(crate) fn view(state: &VoiceKeyState) -> Result<VoiceKeyView> {    Ok(VoiceKeyView {
         room_id: state.room_id.clone(),
         epoch: state.epoch,
         key_id: state.key_id.clone(),
@@ -156,11 +155,11 @@ fn view(state: &VoiceKeyState) -> Result<VoiceKeyView> {
 }
 
 /// Erzeugt eine signierte Key-Envelope für ein Empfängergerät.
-pub fn create_envelope(
+pub fn build_envelope(
     state: &VoiceKeyState,
     keystore: &Keystore,
     recipient_device_id: &str,
-) -> Result<String> {
+) -> Result<VoiceKeyEnvelope> {
     let account_id = keystore
         .account_id
         .clone()
@@ -177,7 +176,7 @@ pub fn create_envelope(
         &state.secret,
     );
     let signature = sign_ed(&keystore.ed25519_secret, &message);
-    let envelope = VoiceKeyEnvelope {
+    Ok(VoiceKeyEnvelope {
         kind: "voice_room_key".into(),
         room_id: state.room_id.clone(),
         epoch: state.epoch,
@@ -188,7 +187,17 @@ pub fn create_envelope(
         recipient_device_id: recipient_device_id.to_string(),
         created_at,
         signature: b64_encode(&signature),
-    };
+    })
+}
+
+/// Erzeugt eine signierte Key-Envelope für ein Empfängergerät (nur Tests).
+#[cfg(test)]
+pub fn create_envelope(
+    state: &VoiceKeyState,
+    keystore: &Keystore,
+    recipient_device_id: &str,
+) -> Result<String> {
+    let envelope = build_envelope(state, keystore, recipient_device_id)?;
     serde_json::to_string(&envelope).map_err(|error| E2eeError::Storage(error.to_string()))
 }
 
@@ -224,9 +233,9 @@ pub fn open_envelope(
         &signature,
     )?;
     Ok(VoiceKeyState {
-        room_id: envelope.room_id,
+        room_id: envelope.room_id.clone(),
         epoch: envelope.epoch,
-        key_id: envelope.key_id,
+        key_id: envelope.key_id.clone(),
         secret,
         created_at: envelope.created_at,
     })
@@ -313,51 +322,46 @@ pub fn voice_key_next(
 }
 
 #[tauri::command]
-pub fn voice_key_envelope(
+pub fn voice_key_distribute(
     state: State<'_, E2eeState>,
     room_id: String,
-    recipient_device_id: String,
-) -> std::result::Result<String, String> {
-    (|| -> Result<String> {
+    recipients: Vec<super::ControlRecipient>,
+) -> std::result::Result<Vec<super::ControlEnvelope>, String> {
+    (|| -> Result<Vec<super::ControlEnvelope>> {
+        // Einheitliche Lock-Reihenfolge (Store vor Voice-Ring), damit
+        // parallele Verteilung und Entschlüsselung nicht deadlocken.
+        let store = state
+            .store
+            .lock()
+            .map_err(|_| E2eeError::State("E2EE-Speicher gesperrt".into()))?;
+        let keystore = store
+            .load_keystore()?
+            .ok_or_else(|| E2eeError::State("E2EE nicht initialisiert".into()))?;
         let ring = lock_voice(&state)?;
         let key_state = ring
             .get(&room_id)
             .ok_or_else(|| E2eeError::State("Kein Voice-Key vorhanden".into()))?;
-        let store = state
-            .store
-            .lock()
-            .map_err(|_| E2eeError::State("E2EE-Speicher gesperrt".into()))?;
-        let keystore = store
-            .load_keystore()?
-            .ok_or_else(|| E2eeError::State("E2EE nicht initialisiert".into()))?;
-        create_envelope(key_state, &keystore, &recipient_device_id)
-    })()
-    .map_err(|error| error.to_string())
-}
 
-#[tauri::command]
-pub fn voice_key_open(
-    state: State<'_, E2eeState>,
-    room_id: String,
-    payload: String,
-    sender_identity_ed25519_pub: String,
-) -> std::result::Result<VoiceKeyView, String> {
-    (|| -> Result<VoiceKeyView> {
-        let store = state
-            .store
-            .lock()
-            .map_err(|_| E2eeError::State("E2EE-Speicher gesperrt".into()))?;
-        let keystore = store
-            .load_keystore()?
-            .ok_or_else(|| E2eeError::State("E2EE nicht initialisiert".into()))?;
-        drop(store);
-
-        let expected = fixed32(&sender_identity_ed25519_pub)?;
-        let opened = open_envelope(&room_id, &keystore.device_id, &payload, &expected)?;
-        let view = view(&opened)?;
-        let mut ring = lock_voice(&state)?;
-        ring.insert(opened);
-        Ok(view)
+        let mut envelopes = Vec::with_capacity(recipients.len());
+        for recipient in recipients {
+            let envelope = build_envelope(key_state, &keystore, &recipient.device_id)?;
+            let plaintext = super::Zeroizing::new(
+                serde_json::to_string(&envelope)
+                    .map_err(|error| E2eeError::Storage(error.to_string()))?,
+            );
+            envelopes.push(super::encrypt_control(
+                &store,
+                &keystore,
+                &room_id,
+                &recipient.account_id,
+                &recipient.device_id,
+                &recipient.identity_ed25519_pub,
+                recipient.bundle,
+                "voice_room_key",
+                plaintext.to_string(),
+            )?);
+        }
+        Ok(envelopes)
     })()
     .map_err(|error| error.to_string())
 }
