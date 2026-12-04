@@ -262,7 +262,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="min-h-screen overflow-x-hidden bg-surface">
       {navOpen && <div className="fixed inset-0 z-40 bg-inverse-surface/40 lg:hidden" onClick={() => setNavOpen(false)} />}
       {/* ===== Sidebar ===== */}
       <aside className={`fixed left-0 top-0 z-50 flex h-full w-64 flex-col justify-between border-r border-outline-variant bg-surface-container-lowest shadow-bb-sidebar transition-transform duration-200 lg:translate-x-0 ${navOpen ? 'translate-x-0' : '-translate-x-full'}`}>
@@ -326,7 +326,8 @@ export function App() {
             <button className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-surface-container-low text-on-surface-variant lg:hidden" type="button" title="Navigation öffnen" onClick={() => setNavOpen(true)}>
               <span className="material-symbols-outlined text-[20px]">menu</span>
             </button>
-            <div className="flex items-center gap-2 bg-surface-container-low px-3 py-1.5 rounded-full border border-surface-container-highest/70">
+            <span className="font-headline-sm text-headline-sm font-bold text-primary lg:hidden">BuddyBase</span>
+            <div className="hidden items-center gap-2 rounded-full border border-surface-container-highest/70 bg-surface-container-low px-3 py-1.5 sm:flex">
               <BuddyBaseIcon size={16} className="rounded-sm overflow-hidden" />
               <span className="font-mono-sm text-mono-sm text-on-surface-variant">{window.location.host}</span>
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary-container/15 text-primary text-[10px] font-bold">
@@ -371,7 +372,7 @@ export function App() {
           </div>
         </header>
 
-        <main className="w-full pt-16 px-space-lg bg-surface min-h-screen">
+        <main className="min-h-screen w-full bg-surface px-4 pb-28 pt-16 sm:px-space-lg lg:pb-0">
           <div className="flex flex-col w-full pb-space-xl">
             {error && <div className="mt-space-md p-3 rounded-xl bg-error-container text-on-error-container font-label-sm text-label-sm">{error}</div>}
 
@@ -469,7 +470,7 @@ export function App() {
             )}
 
             {/* ===== Metric KPI Row ===== */}
-            <section className={`${view === 'overview' ? 'grid' : 'hidden'} grid-cols-1 gap-space-md mb-space-lg sm:grid-cols-2 xl:grid-cols-4`} id="kpi">
+            <section className={`${view === 'overview' ? 'grid' : 'hidden'} grid-cols-2 gap-space-md mb-space-lg xl:grid-cols-4`} id="kpi">
               <div className="flex flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-lowest p-space-md transition-shadow hover:shadow-md">
                 <div className="flex items-center justify-between text-outline mb-space-xs">
                   <span className="font-label-sm text-label-sm uppercase tracking-wider">Kinderprofile</span>
@@ -831,6 +832,21 @@ export function App() {
             </section>
           </div>
         </main>
+
+        <nav aria-label="Mobile Navigation" className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around border-t border-outline-variant bg-surface-container-lowest px-2 pb-safe pt-1 shadow-[0_-4px_12px_rgba(17,28,45,0.06)] lg:hidden">
+          {([
+            ['overview', 'dashboard', 'Übersicht'],
+            ['freigaben', 'verified_user', 'Freigaben'],
+            ['zeit', 'schedule', 'Zeitlimits'],
+            ['geraete', 'devices', 'Geräte'],
+            ['konto', 'menu', 'Mehr'],
+          ] as const).map(([target, icon, label]) => (
+            <button key={target} type="button" onClick={() => changeView(target)} className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 font-label-sm text-label-sm transition-all active:translate-y-0.5 ${view === target ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'}`}>
+              <span className="material-symbols-outlined text-[22px]">{icon}</span>
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
       </div>
     </div>
   );
