@@ -62,6 +62,7 @@ export function App() {
   const [deviceCounts, setDeviceCounts] = useState<Record<string, number>>({});
   const [auditEntries, setAuditEntries] = useState<AuditEntryView[]>([]);
   const [search, setSearch] = useState('');
+  const [navOpen, setNavOpen] = useState(false);
   const [familyNameDraft, setFamilyNameDraft] = useState('');
   const [familyPaused, setFamilyPaused] = useState(false);
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
@@ -208,15 +209,17 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-surface">
+      {navOpen && <div className="fixed inset-0 z-40 bg-inverse-surface/40 lg:hidden" onClick={() => setNavOpen(false)} />}
       {/* ===== Sidebar ===== */}
-      <aside className="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest shadow-bb-sidebar z-50 flex flex-col justify-between">
+      <aside className={`fixed left-0 top-0 z-50 flex h-full w-64 flex-col justify-between border-r border-outline-variant bg-surface-container-lowest shadow-bb-sidebar transition-transform duration-200 lg:translate-x-0 ${navOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex flex-col">
-          <div className="h-16 px-space-lg flex items-center bg-surface-container-lowest">
-            <BuddyBaseLogo variant="badge" theme="light" size={38} />
+          <div className="px-space-md pb-space-sm pt-space-md">
+            <BuddyBaseLogo variant="badge" theme="light" size={34} showDomain={false} />
+            <p className="mt-2 px-space-sm font-mono-sm text-mono-sm text-on-surface-variant">Eltern-Leitstand · v0.2.1</p>
           </div>
           <div className="px-space-md pt-space-md">
             <p className="px-space-sm pb-space-xs font-label-sm text-label-sm uppercase tracking-wider text-outline">Verwaltung &amp; Schutz</p>
-            <nav className="flex flex-col gap-1">
+            <nav className="flex flex-col gap-1" onClick={() => setNavOpen(false)}>
               <a className="flex items-center gap-2.5 px-space-md py-space-sm rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all cursor-pointer" onClick={() => scrollTo('kpi')}>
                 <span className="material-symbols-outlined text-[20px]">grid_view</span><span>Familien-Übersicht</span>
               </a>
@@ -234,12 +237,12 @@ export function App() {
           </div>
           <div className="px-space-md pt-space-lg">
             <p className="px-space-sm pb-space-xs font-label-sm text-label-sm uppercase tracking-wider text-outline">System &amp; Konto</p>
-            <nav className="flex flex-col gap-1">
+            <nav className="flex flex-col gap-1" onClick={() => setNavOpen(false)}>
               <a className="flex items-center gap-2.5 px-space-md py-space-sm rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all cursor-pointer" onClick={() => scrollTo('raeume')}>
                 <span className="material-symbols-outlined text-[20px]">forum</span><span>Räume &amp; Warteräume</span>
               </a>
-              <a className="flex items-center gap-2.5 px-space-md py-space-sm rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all cursor-pointer" onClick={() => scrollTo('audit')}>
-                <span className="material-symbols-outlined text-[20px]">verified_user</span><span>Aktivitäten &amp; Konto</span>
+              <a className="flex items-center gap-2.5 px-space-md py-space-sm rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all cursor-pointer" onClick={() => { scrollTo('audit'); setNavOpen(false); }}>
+                <span className="material-symbols-outlined text-[20px]">verified_user</span><span>Aktivitäten &amp; Audit-Log</span>
               </a>
             </nav>
           </div>
@@ -259,10 +262,13 @@ export function App() {
         </div>
       </aside>
 
-      <div className="pl-72">
+      <div className="lg:pl-64">
         {/* ===== Header ===== */}
-        <header className="fixed top-0 left-72 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-bb-sidebar z-40 flex items-center justify-between px-space-lg">
+        <header className="fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between bg-surface-container-lowest/90 px-space-md shadow-bb-sidebar backdrop-blur-xl lg:left-64 lg:px-space-lg">
           <div className="flex items-center gap-space-md">
+            <button className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-surface-container-low text-on-surface-variant lg:hidden" type="button" title="Navigation öffnen" onClick={() => setNavOpen(true)}>
+              <span className="material-symbols-outlined text-[20px]">menu</span>
+            </button>
             <div className="flex items-center gap-2 bg-surface-container-low px-3 py-1.5 rounded-full border border-surface-container-highest/70">
               <BuddyBaseIcon size={16} className="rounded-sm overflow-hidden" />
               <span className="font-mono-sm text-mono-sm text-on-surface-variant">{window.location.host}</span>
@@ -270,6 +276,9 @@ export function App() {
                 <span className="bb-dot bg-primary-container" /> TLS-verschlüsselt
               </span>
             </div>
+            <span className="hidden items-center gap-1.5 rounded-full bg-surface-container-low px-3 py-1 font-label-sm text-label-sm text-primary lg:inline-flex">
+              <span className="bb-dot bg-primary-container" /> Systemstatus: aktiv
+            </span>
             {children.length > 0 && (
               <div className="hidden xl:flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container">
                 <span className="material-symbols-outlined text-outline text-[18px]">family_restroom</span>
@@ -309,8 +318,15 @@ export function App() {
           <div className="flex flex-col w-full pb-space-xl">
             {error && <div className="mt-space-md p-3 rounded-xl bg-error-container text-on-error-container font-label-sm text-label-sm">{error}</div>}
 
+            <div className="mt-space-lg flex items-start gap-3 rounded-xl border border-outline-variant bg-surface-container-low px-4 py-3 text-on-surface-variant">
+              <span className="material-symbols-outlined text-[20px] text-primary">lock</span>
+              <p className="font-body-sm text-body-sm">
+                <strong className="font-bold text-on-surface">Datenschutz-Garantie:</strong> Keine Einsicht in private Text- oder Sprachinhalte. Ende-zu-Ende verschlüsselt.
+              </p>
+            </div>
+
             {/* ===== Welcome & Command Banner ===== */}
-            <section className="relative overflow-hidden bg-surface-container-lowest rounded-xl p-space-lg mt-space-lg mb-space-lg shadow-bb-banner">
+            <section className="relative mt-space-md mb-space-lg overflow-hidden rounded-xl bg-surface-container-lowest p-space-lg shadow-bb-banner">
               <div className="absolute -right-16 -top-20 w-80 h-80 rounded-full bg-primary-container/10 pointer-events-none blur-3xl" />
               <div className="absolute right-64 -bottom-16 w-56 h-56 rounded-full bg-secondary-container/10 pointer-events-none blur-2xl" />
               <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-space-lg">
@@ -372,7 +388,7 @@ export function App() {
 
             {/* ===== Metric KPI Row ===== */}
             <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md mb-space-lg" id="kpi">
-              <div className="bg-surface-container-lowest p-space-md rounded-xl flex flex-col justify-between shadow-bb-card hover:shadow-md transition-shadow">
+              <div className="flex flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-lowest p-space-md transition-shadow hover:shadow-md">
                 <div className="flex items-center justify-between text-outline mb-space-xs">
                   <span className="font-label-sm text-label-sm uppercase tracking-wider">Kinderprofile</span>
                   <span className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-primary">
@@ -394,7 +410,7 @@ export function App() {
                 </div>
               </div>
 
-              <div className="bg-surface-container-lowest p-space-md rounded-xl flex flex-col justify-between shadow-bb-card hover:shadow-md transition-shadow">
+              <div className="flex flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-lowest p-space-md transition-shadow hover:shadow-md">
                 <div className="flex items-center justify-between text-outline mb-space-xs">
                   <span className="font-label-sm text-label-sm uppercase tracking-wider">Freigaben</span>
                   <span className="w-8 h-8 rounded-lg bg-secondary-fixed flex items-center justify-center text-secondary">
@@ -416,7 +432,7 @@ export function App() {
                 </div>
               </div>
 
-              <div className="bg-surface-container-lowest p-space-md rounded-xl flex flex-col justify-between shadow-bb-card hover:shadow-md transition-shadow">
+              <div className="flex flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-lowest p-space-md transition-shadow hover:shadow-md">
                 <div className="flex items-center justify-between text-outline mb-space-xs">
                   <span className="font-label-sm text-label-sm uppercase tracking-wider">Heutige Spielzeit</span>
                   <span className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-tertiary">
@@ -444,7 +460,7 @@ export function App() {
                 </div>
               </div>
 
-              <div className="bg-surface-container-lowest p-space-md rounded-xl flex flex-col justify-between shadow-bb-card hover:shadow-md transition-shadow" id="geraete">
+              <div className="flex flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-lowest p-space-md transition-shadow hover:shadow-md" id="geraete">
                 <div className="flex items-center justify-between text-outline mb-space-xs">
                   <span className="font-label-sm text-label-sm uppercase tracking-wider">Geräte-Sicherheit</span>
                   <span className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-primary">
