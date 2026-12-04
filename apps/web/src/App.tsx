@@ -46,6 +46,18 @@ const AUDIT_ICONS: Record<string, string> = {
   'child.created': 'person_add',
 };
 
+type DashboardView = 'overview' | 'freigaben' | 'zeit' | 'geraete' | 'raeume' | 'audit' | 'konto';
+
+const VIEW_META: Record<DashboardView, { title: string; description: string }> = {
+  overview: { title: 'Familien-Übersicht', description: 'Behalten Sie Spielzeiten, Räume und Freigaben Ihrer Kinder ruhig und transparent im Blick.' },
+  freigaben: { title: 'Freundschafts-Freigaben', description: 'Neue Kontakte entstehen nur mit Zustimmung des Kindes und beider Elternhäuser.' },
+  zeit: { title: 'Zeitlimits & Regeln', description: 'Legen Sie fest, wann und wie lange Ihre Kinder BuddyBase nutzen dürfen.' },
+  geraete: { title: 'Geräte & Sicherheit', description: 'Verwalten Sie gekoppelte Geräte, Kopplungscodes und Sitzungen.' },
+  raeume: { title: 'Räume & Warteräume', description: 'Familienräume und Warteraum-Regeln im Überblick – ohne Einsicht in Inhalte.' },
+  audit: { title: 'Aktivitäten & Audit-Log', description: 'Sicherheits-, Freigabe- und Geräteereignisse revisionssicher nachvollziehen.' },
+  konto: { title: 'Konto-Einstellungen', description: 'Familienname, Datenschutz, Abmeldung und Kontolöschung.' },
+};
+
 export function App() {
   const [account, setAccount] = useState<PublicAccount | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -63,6 +75,7 @@ export function App() {
   const [auditEntries, setAuditEntries] = useState<AuditEntryView[]>([]);
   const [search, setSearch] = useState('');
   const [navOpen, setNavOpen] = useState(false);
+  const [view, setView] = useState<DashboardView>('overview');
   const [familyNameDraft, setFamilyNameDraft] = useState('');
   const [familyPaused, setFamilyPaused] = useState(false);
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
@@ -191,7 +204,17 @@ export function App() {
     });
   };
 
-  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  const changeView = (next: DashboardView) => {
+    setView(next);
+    setNavOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navItemClass = (target: DashboardView) => `flex items-center gap-2.5 px-space-md py-space-sm rounded-xl font-label-md text-label-md transition-all cursor-pointer ${
+    view === target
+      ? 'bg-surface-container-low text-primary font-bold'
+      : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
+  }`;
 
   const onboardingActive = Boolean(account) && !onboardingDismissed && (
     account?.emailVerified === false || (overview !== null && overview.children.length === 0)
@@ -220,17 +243,17 @@ export function App() {
           <div className="px-space-md pt-space-md">
             <p className="px-space-sm pb-space-xs font-label-sm text-label-sm uppercase tracking-wider text-outline">Verwaltung &amp; Schutz</p>
             <nav className="flex flex-col gap-1" onClick={() => setNavOpen(false)}>
-              <a className="flex items-center gap-2.5 px-space-md py-space-sm rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all cursor-pointer" onClick={() => scrollTo('kpi')}>
+              <a className={navItemClass('overview')} onClick={() => changeView('overview')}>
                 <span className="material-symbols-outlined text-[20px]">grid_view</span><span>Familien-Übersicht</span>
               </a>
-              <a className="flex items-center justify-between px-space-md py-space-sm rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all cursor-pointer" onClick={() => scrollTo('freigaben')}>
+              <a className={`${navItemClass('freigaben')} justify-between`} onClick={() => changeView('freigaben')}>
                 <span className="flex items-center gap-2.5"><span className="material-symbols-outlined text-[20px]">how_to_reg</span><span>Freundschafts-Freigaben</span></span>
                 {pending.length > 0 && <span className="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary font-label-sm text-label-sm">{pending.length} Neu</span>}
               </a>
-              <a className="flex items-center gap-2.5 px-space-md py-space-sm rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all cursor-pointer" onClick={() => scrollTo('zeit')}>
+              <a className={navItemClass('zeit')} onClick={() => changeView('zeit')}>
                 <span className="material-symbols-outlined text-[20px]">timer</span><span>Zeitlimits &amp; Regeln</span>
               </a>
-              <a className="flex items-center gap-2.5 px-space-md py-space-sm rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all cursor-pointer" onClick={() => scrollTo('geraete')}>
+              <a className={navItemClass('geraete')} onClick={() => changeView('geraete')}>
                 <span className="material-symbols-outlined text-[20px]">phonelink_lock</span><span>Geräte &amp; Sicherheit</span>
               </a>
             </nav>
@@ -238,11 +261,14 @@ export function App() {
           <div className="px-space-md pt-space-lg">
             <p className="px-space-sm pb-space-xs font-label-sm text-label-sm uppercase tracking-wider text-outline">System &amp; Konto</p>
             <nav className="flex flex-col gap-1" onClick={() => setNavOpen(false)}>
-              <a className="flex items-center gap-2.5 px-space-md py-space-sm rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all cursor-pointer" onClick={() => scrollTo('raeume')}>
+              <a className={navItemClass('raeume')} onClick={() => changeView('raeume')}>
                 <span className="material-symbols-outlined text-[20px]">forum</span><span>Räume &amp; Warteräume</span>
               </a>
-              <a className="flex items-center gap-2.5 px-space-md py-space-sm rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all cursor-pointer" onClick={() => { scrollTo('audit'); setNavOpen(false); }}>
+              <a className={navItemClass('audit')} onClick={() => changeView('audit')}>
                 <span className="material-symbols-outlined text-[20px]">verified_user</span><span>Aktivitäten &amp; Audit-Log</span>
+              </a>
+              <a className={navItemClass('konto')} onClick={() => changeView('konto')}>
+                <span className="material-symbols-outlined text-[20px]">settings</span><span>Konto-Einstellungen</span>
               </a>
             </nav>
           </div>
@@ -294,7 +320,7 @@ export function App() {
               <input className="w-full bg-transparent border-none outline-none font-body-sm text-body-sm text-on-surface placeholder:text-outline" placeholder="Suche, Regeln, Geräte..." type="text" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
             <div className="relative flex items-center">
-              <button className="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" type="button" onClick={() => scrollTo('freigaben')}>
+              <button className="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" type="button" onClick={() => changeView('freigaben')}>
                 <span className="material-symbols-outlined text-[20px]">notifications</span>
               </button>
               {pending.length > 0 && <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-secondary-container text-on-secondary font-label-sm text-label-sm flex items-center justify-center">{pending.length}</span>}
@@ -318,7 +344,14 @@ export function App() {
           <div className="flex flex-col w-full pb-space-xl">
             {error && <div className="mt-space-md p-3 rounded-xl bg-error-container text-on-error-container font-label-sm text-label-sm">{error}</div>}
 
-            <div className="mt-space-lg flex items-start gap-3 rounded-xl border border-outline-variant bg-surface-container-low px-4 py-3 text-on-surface-variant">
+            {view !== 'overview' && (
+              <div className="mb-space-md mt-space-lg">
+                <h1 className="font-headline-md text-headline-md text-on-surface">{VIEW_META[view].title}</h1>
+                <p className="font-body-md text-body-md text-on-surface-variant mt-1">{VIEW_META[view].description}</p>
+              </div>
+            )}
+
+            <div className={`mt-space-lg items-start gap-3 rounded-xl border border-outline-variant bg-surface-container-low px-4 py-3 text-on-surface-variant ${view === 'overview' ? 'flex' : 'hidden'}`}>
               <span className="material-symbols-outlined text-[20px] text-primary">lock</span>
               <p className="font-body-sm text-body-sm">
                 <strong className="font-bold text-on-surface">Datenschutz-Garantie:</strong> Keine Einsicht in private Text- oder Sprachinhalte. Ende-zu-Ende verschlüsselt.
@@ -326,7 +359,7 @@ export function App() {
             </div>
 
             {/* ===== Welcome & Command Banner ===== */}
-            <section className="relative mt-space-md mb-space-lg overflow-hidden rounded-xl bg-surface-container-lowest p-space-lg shadow-bb-banner">
+            <section className={`relative mt-space-md mb-space-lg overflow-hidden rounded-xl bg-surface-container-lowest p-space-lg shadow-bb-banner ${view === 'overview' ? 'block' : 'hidden'}`}>
               <div className="absolute -right-16 -top-20 w-80 h-80 rounded-full bg-primary-container/10 pointer-events-none blur-3xl" />
               <div className="absolute right-64 -bottom-16 w-56 h-56 rounded-full bg-secondary-container/10 pointer-events-none blur-2xl" />
               <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-space-lg">
@@ -354,7 +387,7 @@ export function App() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-space-sm">
-                  <button className="inline-flex items-center gap-2 px-space-md py-2.5 rounded-xl bg-surface-container-low text-on-surface font-label-md text-label-md hover:bg-surface-container transition-all active:scale-[0.98]" type="button" onClick={() => scrollTo('kind-hinzufuegen')}>
+                  <button className="inline-flex items-center gap-2 px-space-md py-2.5 rounded-xl bg-surface-container-low text-on-surface font-label-md text-label-md hover:bg-surface-container transition-all active:scale-[0.98]" type="button" onClick={() => changeView('freigaben')}>
                     <span className="material-symbols-outlined text-primary text-[20px]">person_add</span>
                     <span>+ Weiteres Kind hinzufügen</span>
                   </button>
@@ -366,7 +399,7 @@ export function App() {
               </div>
             </section>
 
-            {overview && overview.parent.familyNameConfirmed === false && (
+            {view === 'overview' && overview && overview.parent.familyNameConfirmed === false && (
               <section className="mb-space-lg bg-tertiary-fixed/40 border border-tertiary-fixed rounded-2xl p-space-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <strong className="font-headline-sm text-headline-sm text-on-surface">Familienname festlegen</strong>
@@ -387,7 +420,7 @@ export function App() {
             )}
 
             {/* ===== Metric KPI Row ===== */}
-            <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md mb-space-lg" id="kpi">
+            <section className={`${view === 'overview' ? 'grid' : 'hidden'} grid-cols-1 gap-space-md mb-space-lg sm:grid-cols-2 xl:grid-cols-4`} id="kpi">
               <div className="flex flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-lowest p-space-md transition-shadow hover:shadow-md">
                 <div className="flex items-center justify-between text-outline mb-space-xs">
                   <span className="font-label-sm text-label-sm uppercase tracking-wider">Kinderprofile</span>
@@ -425,7 +458,7 @@ export function App() {
                   <p className="font-body-sm text-body-sm text-on-surface-variant mt-1 line-clamp-1">{pending.map((friendship) => friendship.peer.displayName).join(' & ') || 'Keine offenen Anfragen'}</p>
                 </div>
                 <div className="mt-space-md pt-space-xs flex items-center justify-between">
-                  <a className="font-label-md text-label-md text-secondary hover:text-on-secondary-fixed-variant flex items-center gap-1 transition-colors cursor-pointer" onClick={() => scrollTo('freigaben')}>
+                  <a className="font-label-md text-label-md text-secondary hover:text-on-secondary-fixed-variant flex items-center gap-1 transition-colors cursor-pointer" onClick={() => changeView('freigaben')}>
                     <span>Jetzt prüfen</span>
                     <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
                   </a>
@@ -484,7 +517,7 @@ export function App() {
             </section>
 
             {/* ===== Kids Profiles Split Grid ===== */}
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-space-lg mb-space-lg" id="zeit">
+            <section className={`${view === 'overview' || view === 'zeit' || view === 'geraete' ? 'grid' : 'hidden'} grid-cols-1 gap-space-lg mb-space-lg lg:grid-cols-2`} id="zeit">
               {visibleChildren.map((child) => (
                 <ChildCard key={child.id} child={child} run={run} busy={busy} />
               ))}
@@ -500,7 +533,7 @@ export function App() {
             </section>
 
             {/* ===== Freigaben + Kind hinzufügen ===== */}
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-space-lg mb-space-lg">
+            <section className={`${view === 'freigaben' ? 'grid' : 'hidden'} grid-cols-1 gap-space-lg mb-space-lg lg:grid-cols-2`}>
               <div className="bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-audit flex flex-col" id="freigaben">
                 <div className="flex items-center gap-1.5 mb-space-md text-primary">
                   <span className="material-symbols-outlined text-[24px]">how_to_reg</span>
@@ -559,8 +592,8 @@ export function App() {
             </section>
 
             {/* ===== Räume + Audit ===== */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg mb-space-lg">
-              <div className="lg:col-span-7 bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-audit flex flex-col" id="audit">
+            <section className={`${view === 'audit' || view === 'raeume' || view === 'konto' ? 'grid' : 'hidden'} grid-cols-1 gap-space-lg mb-space-lg lg:grid-cols-12`}>
+              <div className={`${view === 'audit' ? 'flex lg:col-span-12' : 'hidden'} bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-audit flex-col`} id="audit">
                 <div className="flex items-center gap-1.5 mb-space-md text-primary">
                   <span className="material-symbols-outlined text-[24px]">history</span>
                   <h3 className="font-headline-sm text-headline-sm text-on-surface">Kürzliche Aktivitäten</h3>
@@ -584,8 +617,8 @@ export function App() {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 flex flex-col gap-space-lg">
-                <div className="bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-audit flex flex-col" id="raeume">
+              <div className={`${view === 'audit' ? 'lg:col-span-5' : 'lg:col-span-12'} flex flex-col gap-space-lg`}>
+                <div className={`${view === 'raeume' ? 'flex' : 'hidden'} bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-audit flex-col`} id="raeume">
                   <div className="flex items-center gap-1.5 mb-space-md text-primary">
                     <span className="material-symbols-outlined text-[24px]">forum</span>
                     <h3 className="font-headline-sm text-headline-sm text-on-surface">Räume &amp; Warteräume</h3>
@@ -612,7 +645,7 @@ export function App() {
                   </form>
                 </div>
 
-                <div className="bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-audit flex flex-col" id="trust">
+                <div className={`${view === 'konto' ? 'flex' : 'hidden'} bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-audit flex-col`} id="trust">
                   <div className="flex items-center gap-1.5 mb-space-sm text-primary">
                     <span className="material-symbols-outlined text-[24px]">verified_user</span>
                     <h3 className="font-headline-sm text-headline-sm text-on-surface">Privatsphäre &amp; Vertrauen</h3>
