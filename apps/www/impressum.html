@@ -2,8 +2,9 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Impressum – BuddyBase</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Impressum &amp; Rechtliches – BuddyBase</title>
+    <meta name="description" content="Impressum, Anbieterangaben und Datenschutz-Kurzübersicht von BuddyBase." />
     <meta name="theme-color" content="#00b4a2" />
     <link rel="icon" type="image/svg+xml" href="/assets/branding/buddybase-app-icon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png" />
@@ -11,51 +12,146 @@
     <link rel="manifest" href="/assets/site.webmanifest" />
     <link rel="stylesheet" href="/src/site.css" />
   </head>
-  <body class="bg-surface text-on-surface font-body-md antialiased">
-    <header class="sticky top-0 z-40 bg-surface/90 backdrop-blur-xl border-b border-outline-variant/40 pt-safe">
-      <div class="max-w-3xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-        <a href="/" class="flex items-center gap-2.5 min-w-0">
-          <img alt="BuddyBase Logo" class="h-8 w-8 rounded-lg object-contain shrink-0" src="/assets/branding/buddybase-app-icon.svg" width="32" height="32" />
-          <span class="font-headline-sm text-headline-sm">Buddy<span class="text-primary-container">Base</span></span>
+  <body class="flex min-h-screen flex-col bg-surface font-body-lg text-body-lg text-on-surface antialiased">
+    <header class="sticky top-0 z-50 w-full border-b border-outline-variant bg-surface/95 backdrop-blur-xl">
+      <div class="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-3 md:px-6 lg:px-8">
+        <a class="flex items-center gap-3" href="/" aria-label="BuddyBase Startseite">
+          <img alt="BuddyBase Logo" class="h-9 w-9 rounded-xl border border-outline-variant bg-surface-container-lowest object-contain" src="/assets/branding/buddybase-app-icon.svg" width="36" height="36" />
+          <span class="font-headline-md text-headline-md tracking-tight text-primary">BuddyBase</span>
         </a>
-        <a href="/" class="px-3 py-2 rounded-lg text-sm font-bold text-on-surface-variant hover:bg-surface-container-low">Zurück zur Startseite</a>
+        <nav aria-label="Hauptnavigation" class="hidden items-center gap-6 md:flex">
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/">Start</a>
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/kids">Für Kids</a>
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/eltern">Für Eltern</a>
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/download">Download</a>
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/anleitung">Anleitung</a>
+        </nav>
+        <div class="flex items-center gap-2">
+          <a class="hidden items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low sm:inline-flex" href="/dashboard/">Zum Eltern-Portal</a>
+          <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="/download">
+            <span class="material-symbols-outlined text-[18px]">download</span>
+            <span>Herunterladen</span>
+          </a>
+          <button type="button" data-menu-toggle class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-outline-variant/60 text-on-surface-variant md:hidden" aria-controls="mobile-menu" aria-expanded="false" aria-label="Menü öffnen">
+            <span class="material-symbols-outlined">menu</span>
+          </button>
+        </div>
       </div>
     </header>
 
-    <main class="max-w-3xl mx-auto px-5 sm:px-8 py-10 pb-24 space-y-6">
-      <h1 class="font-headline-lg text-headline-lg text-on-surface">Impressum</h1>
+    <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-10 pb-24 md:px-6">
+      <div class="mb-6 space-y-2">
+        <span class="inline-flex items-center gap-2 rounded-full bg-surface-container px-3 py-1 font-label-sm text-label-sm text-primary">
+          <span class="material-symbols-outlined text-[16px]">gavel</span>
+          <span>Rechtliche Hinweise</span>
+        </span>
+        <h1 class="font-headline-lg text-headline-lg text-on-surface">Impressum &amp; Rechtliches</h1>
+        <p class="font-body-lg text-body-lg text-on-surface-variant">Transparente Anbieterangaben gemäß § 5 DDG sowie unsere Grundsätze zu Datenschutz, Verschlüsselung und Open-Source-Vertrauen.</p>
+      </div>
 
-      <section class="bg-white rounded-2xl border border-outline-variant/50 p-6 space-y-3">
-        <h2 class="font-headline-sm text-headline-sm">Angaben gemäß § 5 DDG</h2>
-        <p class="text-on-surface-variant leading-relaxed">
-          <strong class="text-on-surface">Verantwortlich / Inhaber:</strong><br />
-          [Name / Firma]<br />
-          [Straße und Hausnummer]<br />
-          [PLZ Ort]<br />
-          Deutschland
-        </p>
-        <p class="text-on-surface-variant leading-relaxed">
-          <strong class="text-on-surface">Kontakt:</strong><br />
-          E-Mail: <a class="text-primary-container hover:underline" href="mailto:info@buddy-base.de">info@buddy-base.de</a><br />
-          Domain: <a class="text-primary-container hover:underline" href="https://buddy-base.de">buddy-base.de</a>
-        </p>
-        <p class="text-on-surface-variant leading-relaxed">
-          <strong class="text-on-surface">Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV:</strong><br />
-          [Name] (Anschrift wie oben)
-        </p>
+      <div class="mb-6 rounded-xl border border-tertiary-fixed-dim bg-tertiary-fixed p-4 font-body-md text-body-md text-on-tertiary-fixed">
+        <strong>Entwurf:</strong> Die mit <span class="font-mono-sm">[…]</span> markierten Angaben müssen vor der öffentlichen Veröffentlichung durch die echten Anbieter-, Register- und Datenschutzangaben ersetzt und rechtlich geprüft werden.
+      </div>
+
+      <section class="mb-6 space-y-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-6 md:p-8">
+        <div class="flex items-center gap-3 border-b border-outline-variant pb-4">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-container text-primary"><span class="material-symbols-outlined">apartment</span></div>
+          <h2 class="font-headline-sm text-headline-sm text-on-surface">1. Angaben gemäß § 5 DDG</h2>
+        </div>
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div class="space-y-1.5">
+            <h3 class="font-label-lg text-label-lg text-on-surface-variant">Diensteanbieter</h3>
+            <p class="font-body-lg text-body-lg text-on-surface">[Name / Firma]<br />[Straße und Hausnummer]<br />[PLZ Ort]<br />Deutschland</p>
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="font-label-lg text-label-lg text-on-surface-variant">Kontakt</h3>
+            <p class="font-body-lg text-body-lg text-on-surface">E-Mail: <a class="font-title-md text-title-md text-primary hover:underline" href="mailto:info@buddy-base.de">info@buddy-base.de</a><br />Web: <span class="font-mono-md text-mono-md text-on-surface-variant">https://buddy-base.de</span></p>
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="font-label-lg text-label-lg text-on-surface-variant">Register &amp; Umsatzsteuer</h3>
+            <p class="font-body-md text-body-md text-on-surface-variant">[Registergericht]<br />[Registernummer]<br />[USt-IdNr.]</p>
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="font-label-lg text-label-lg text-on-surface-variant">Inhaltlich verantwortlich</h3>
+            <p class="font-body-md text-body-md text-on-surface-variant">[Name]<br />(Anschrift wie oben)</p>
+          </div>
+        </div>
       </section>
 
-      <section class="bg-white rounded-2xl border border-outline-variant/50 p-6 space-y-3">
-        <h2 class="font-headline-sm text-headline-sm">Datenschutz</h2>
-        <p class="text-on-surface-variant leading-relaxed">
-          Datenschutz-Kontakt: <a class="text-primary-container hover:underline" href="mailto:info@buddy-base.de">info@buddy-base.de</a>.
-          Diese Seite ist noch keine vollständige rechtliche Prüfung; vor öffentlichem Betrieb sind Impressum,
-          Datenschutzerklärung, Auftragsverarbeitung (Server-Hosting + 1blu-E-Mail + LiveKit) und
-          Kinder-/Jugendschutz-Vorgaben rechtlich durchzuprüfen.
-        </p>
+      <section class="mb-6 space-y-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-6 md:p-8">
+        <div class="flex items-center gap-3 border-b border-outline-variant pb-4">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-container text-primary"><span class="material-symbols-outlined">verified_user</span></div>
+          <h2 class="font-headline-sm text-headline-sm text-on-surface">2. Datenschutz-Kurzübersicht</h2>
+        </div>
+        <p class="font-body-lg text-body-lg text-on-surface-variant">BuddyBase wurde für den Schutz von Kindern und Familien entwickelt. Die wichtigsten Eckpunkte:</p>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div class="space-y-1.5 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+            <div class="flex items-center gap-2 font-title-md text-title-md text-primary"><span class="material-symbols-outlined text-xl">dns</span><span>Hosting in Deutschland</span></div>
+            <p class="font-body-md text-body-md text-on-surface-variant">Die Server stehen in deutschen Rechenzentren.</p>
+          </div>
+          <div class="space-y-1.5 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+            <div class="flex items-center gap-2 font-title-md text-title-md text-primary"><span class="material-symbols-outlined text-xl">policy</span><span>DSGVO-orientiert</span></div>
+            <p class="font-body-md text-body-md text-on-surface-variant">Strikte Datensparsamkeit und keine Werbe-Tracker.</p>
+          </div>
+          <div class="space-y-1.5 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+            <div class="flex items-center gap-2 font-title-md text-title-md text-primary"><span class="material-symbols-outlined text-xl">lock</span><span>E2EE-Chat &amp; Voice</span></div>
+            <p class="font-body-md text-body-md text-on-surface-variant">Chat und Voice sind Ende-zu-Ende verschlüsselt; Eltern lesen keine Chat-Inhalte.</p>
+          </div>
+          <div class="space-y-1.5 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+            <div class="flex items-center gap-2 font-title-md text-title-md text-primary"><span class="material-symbols-outlined text-xl">block</span><span>Keine Werbung, keine Tracker</span></div>
+            <p class="font-body-md text-body-md text-on-surface-variant">Kein Profiling, keine Werbenetzwerke und keine Drittanbieter-Analyse-Cookies.</p>
+          </div>
+        </div>
+        <p class="font-body-md text-body-md text-on-surface-variant">Datenschutz-Kontakt: <a class="font-semibold text-primary hover:underline" href="mailto:info@buddy-base.de">info@buddy-base.de</a>. Diese Seite ersetzt noch keine vollständige Datenschutzerklärung; vor dem öffentlichen Betrieb sind Impressum, Datenschutzerklärung, Auftragsverarbeitung und Kinder-/Jugendschutz-Vorgaben rechtlich zu prüfen.</p>
       </section>
 
-      <p><a class="text-primary-container hover:underline font-semibold" href="/">Zurück zur Startseite</a></p>
+      <section class="mb-6 space-y-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-6 md:p-8">
+        <div class="flex items-center gap-3 border-b border-outline-variant pb-4">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-container text-primary"><span class="material-symbols-outlined">support_agent</span></div>
+          <h2 class="font-headline-sm text-headline-sm text-on-surface">3. Kontakt, Support &amp; Open-Source</h2>
+        </div>
+        <div class="flex flex-col justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-low p-4 sm:flex-row sm:items-center">
+          <div class="space-y-1">
+            <h3 class="font-title-md text-title-md text-on-surface">Direkter Kontakt</h3>
+            <p class="font-body-md text-body-md text-on-surface-variant">Bei Fragen zu Konto, Eltern-Portal oder rechtlichen Themen.</p>
+          </div>
+          <a class="inline-flex shrink-0 items-center gap-2 rounded-xl border border-outline-variant border-b-2 bg-surface-container-lowest px-4 py-2.5 font-mono-md text-mono-md text-primary transition-colors hover:bg-surface-container" href="mailto:info@buddy-base.de">
+            <span class="material-symbols-outlined text-lg">mail</span>
+            <span>info@buddy-base.de</span>
+          </a>
+        </div>
+        <div class="space-y-2 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+          <div class="flex items-center gap-2 font-title-md text-title-md text-on-surface"><span class="material-symbols-outlined text-primary">code</span><span>Open-Source-Vertrauen</span></div>
+          <p class="font-body-md text-body-md text-on-surface-variant">Sicherheit entsteht durch Transparenz. Der Quellcode von Client und Verschlüsselungsprotokollen ist öffentlich einsehbar.</p>
+          <a class="inline-flex items-center gap-1.5 font-label-sm text-label-sm text-primary hover:underline" href="https://github.com/Flyhton/buddybase" rel="noopener" target="_blank">GitHub-Repository öffnen <span class="material-symbols-outlined text-[16px]">open_in_new</span></a>
+        </div>
+      </section>
     </main>
+
+    <footer class="border-t border-outline-variant bg-surface-container-low">
+      <div class="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 md:flex-row md:px-6 lg:px-8">
+        <div class="flex items-center gap-3">
+          <span class="font-headline-sm text-headline-sm text-primary">BuddyBase</span>
+          <span class="font-body-sm text-body-sm text-on-surface-variant">© 2026 BuddyBase. Privat, werbefrei &amp; Open-Source.</span>
+        </div>
+        <nav aria-label="Footer-Navigation" class="flex flex-wrap items-center justify-center gap-5">
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/anleitung">Anleitung</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/impressum">Impressum</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/impressum">Datenschutz</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="mailto:info@buddy-base.de">Kontakt</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="https://github.com/Flyhton/buddybase" rel="noopener" target="_blank">Open-Source</a>
+        </nav>
+      </div>
+    </footer>
+
+    <nav class="fixed bottom-0 z-50 w-full border-t border-outline-variant/50 bg-surface/95 pb-safe backdrop-blur-xl md:hidden" aria-label="Mobile Navigation">
+      <div class="flex h-20 items-center justify-around px-2">
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/"><span class="material-symbols-outlined">home</span><span class="font-label-sm text-label-sm">Start</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/kids"><span class="material-symbols-outlined">sports_esports</span><span class="font-label-sm text-label-sm">Für Kids</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/eltern"><span class="material-symbols-outlined">shield_person</span><span class="font-label-sm text-label-sm">Für Eltern</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/download"><span class="material-symbols-outlined">download</span><span class="font-label-sm text-label-sm">Download</span></a>
+      </div>
+    </nav>
+    <script src="/assets/mobile-menu.js" defer></script>
   </body>
 </html>

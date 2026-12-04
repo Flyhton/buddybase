@@ -1,645 +1,235 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="de">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Download – BuddyBase für Windows</title>
-  <meta name="description" content="BuddyBase für Windows herunterladen: kindersicherer Voice- & Chat-Raum für echte Freunde. Tauri v2 Client, DSGVO-Server in Frankfurt, keine Fremden, kein Werbetracking." />
-  <meta property="og:title" content="BuddyBase für Windows herunterladen" />
-  <meta property="og:description" content="Der kindersichere, private Voice- & Chat-Raum für echte Freunde." />
-  <meta property="og:image" content="https://buddy-base.de/assets/branding/buddybase-logo-horizontal.svg" />
-  <meta property="og:url" content="https://buddy-base.de/download" />
-  <meta name="theme-color" content="#00b4a2" />
-
-  
-  
-  
-  
-
-  <link rel="icon" type="image/svg+xml" href="/assets/branding/buddybase-app-icon.svg" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png" />
-  <link rel="icon" type="image/png" sizes="16x16" href="/assets/branding/favicon-16x16.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/branding/apple-touch-icon.png" />
-  <link rel="manifest" href="/assets/site.webmanifest" />
-  <link rel="icon" href="/assets/branding/favicon.ico" sizes="any" />
-
-  
-  
-  <style>
-    html { scroll-behavior: smooth; }
-    body { overscroll-behavior-y: none; }
-    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
-    .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
-    ::-webkit-scrollbar { display: none; }
-    .wavy { text-decoration-line: underline; text-decoration-style: wavy; text-decoration-color: #4fdbc8; text-underline-offset: 6px; text-decoration-thickness: 3px; }
-    details > summary { list-style: none; cursor: pointer; }
-    details > summary::-webkit-details-marker { display: none; }
-    details[open] .faq-chevron { transform: rotate(180deg); color: #00b4a2; }
-    .faq-chevron { transition: transform .2s ease, color .2s ease; }
-    .mesh-hero {
-      background:
-        radial-gradient(60rem 30rem at 85% -10%, rgba(0,180,162,.14), transparent 60%),
-        radial-gradient(45rem 25rem at 5% 0%, rgba(2,132,199,.10), transparent 55%);
-    }
-    .glow-border { box-shadow: 0 0 0 1px rgba(0,180,162,.28), 0 30px 80px -30px rgba(0,180,162,.35); }
-  </style>
-<link rel="stylesheet" href="/src/site.css"/></head>
-<body class="bg-surface text-on-surface font-body-md text-body-md antialiased flex flex-col min-h-screen">
-
-  <!-- ===== Public Header (global website nav) ===== -->
-  <header class="fixed top-0 w-full z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.05)] pt-safe">
-    <div class="h-16 max-w-7xl mx-auto px-5 sm:px-8 flex items-center justify-between gap-4">
-      <a href="/" class="flex items-center gap-2.5 min-w-0">
-        <img alt="BuddyBase Logo" class="h-8 w-8 rounded-lg object-contain shrink-0" src="/assets/branding/buddybase-app-icon.svg" />
-        <span class="font-headline-sm text-headline-sm text-on-surface truncate">Buddy<span class="text-primary-container">Base</span></span>
-      </a>
-
-      <nav class="hidden md:flex items-center gap-1" aria-label="Hauptnavigation">
-        <a class="px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-label-md" href="/">Startseite</a>
-        <a class="px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-label-md" href="/eltern">Für Eltern</a>
-        <a class="px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-label-md" href="/kids">Für Kids</a>
-        <a aria-current="page" class="px-3 py-2 rounded-lg bg-primary-container/10 text-primary border border-primary-container/30 font-label-md" href="/download">Download</a>
-        <a class="ml-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-label-md hover:bg-primary/90 transition-colors" href="https://buddy-base.de/dashboard/">Zum Eltern-Portal</a>
-      </nav>
-
-      <button type="button" data-menu-toggle class="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-outline-variant/60 text-on-surface-variant" aria-controls="mobile-menu" aria-expanded="false" aria-label="Menü öffnen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg></button>
-    </div>
-
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>BuddyBase für Windows herunterladen – Privat, werbefrei &amp; Open-Source</title>
+    <meta name="description" content="Lade den BuddyBase Windows-Client v0.2.1 herunter: privater Chat- und Voice-Raum für Kinder, mit Eltern-Portal, Zeitlimits und Ende-zu-Ende-Verschlüsselung." />
+    <meta name="theme-color" content="#00b4a2" />
+    <link rel="icon" type="image/svg+xml" href="/assets/branding/buddybase-app-icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png" />
+    <link rel="manifest" href="/assets/site.webmanifest" />
+    <link rel="stylesheet" href="/src/site.css" />
+  </head>
+  <body class="flex min-h-screen flex-col bg-surface font-body-lg text-body-lg text-on-surface antialiased">
+    <header class="sticky top-0 z-50 w-full border-b border-outline-variant bg-surface/95 backdrop-blur-xl">
+      <div class="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-3 md:px-6 lg:px-8">
+        <a class="flex items-center gap-3" href="/" aria-label="BuddyBase Startseite">
+          <img alt="BuddyBase Logo" class="h-9 w-9 rounded-xl border border-outline-variant bg-surface-container-lowest object-contain" src="/assets/branding/buddybase-app-icon.svg" width="36" height="36" />
+          <span class="font-headline-md text-headline-md tracking-tight text-primary">BuddyBase</span>
+        </a>
+        <nav aria-label="Hauptnavigation" class="hidden items-center gap-6 md:flex">
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/">Start</a>
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/kids">Für Kids</a>
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/eltern">Für Eltern</a>
+          <a aria-current="page" class="border-b-2 border-primary pb-1 font-label-lg text-label-lg text-primary" href="/download">Download</a>
+          <a class="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary" href="/anleitung">Anleitung</a>
+        </nav>
+        <div class="flex items-center gap-2">
+          <a class="hidden items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low sm:inline-flex" href="/dashboard/">Zum Eltern-Portal</a>
+          <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="#windows-download">
+            <span class="material-symbols-outlined text-[18px]">download</span>
+            <span>Herunterladen</span>
+          </a>
+          <button type="button" data-menu-toggle class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-outline-variant/60 text-on-surface-variant md:hidden" aria-controls="mobile-menu" aria-expanded="false" aria-label="Menü öffnen">
+            <span class="material-symbols-outlined">menu</span>
+          </button>
+        </div>
+      </div>
     </header>
 
-  <main class="flex-1 mesh-hero pt-16 pb-24 md:pb-8">
-
-    <!-- ===== 1. Hero ===== -->
-    <section class="max-w-7xl mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-12 sm:pb-16">
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold mb-6">
-        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary-container/10 border border-primary-container/25 text-primary font-mono-sm">
-          <span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span><span class="whitespace-nowrap">Offizieller Windows-Client · v<span data-release-version>0.2.0</span></span>
-        </span>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/40 text-on-surface-variant font-mono-sm">TAURI V2 · X64</span>
-        </span>
-        <span class="hidden sm:inline text-outline">•</span>
-        <span class="inline-flex items-center gap-1.5 text-on-surface-variant">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#009e8e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-          Updater-signiert
-        </span>
-        <span class="hidden sm:inline text-outline">•</span>
-        <span class="inline-flex items-center gap-1.5 text-on-surface-variant">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#009e8e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          Zero-Telemetry
-        </span>
-        <span class="hidden sm:inline text-outline">•</span>
-        <span class="inline-flex items-center gap-1.5 text-on-surface-variant">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#009e8e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>
-          DSGVO Frankfurt
-        </span>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-        <!-- Left: CTA & Info -->
-        <div class="lg:col-span-7 space-y-6">
-          <h1 class="font-headline-lg font-semibold text-[34px] sm:text-[46px] leading-[1.08] tracking-tight text-on-surface">
-            BuddyBase für <span class="text-primary-container wavy">Windows</span> herunterladen
-          </h1>
-
-          <p class="text-lg text-on-surface-variant leading-relaxed max-w-2xl">
-            Der kindersichere, private Voice- &amp; Chat-Raum für echte Freunde. Keine Fremden, kein Werbetracking, volle Transparenz und intuitive Elternkontrolle.
-          </p>
-
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-            <a data-download-href href="https://github.com/Flyhton/buddybase/releases/latest"
-               class="group inline-flex items-center justify-center gap-3 px-7 py-4 rounded-xl bg-gradient-to-r from-[#00b4a2] to-[#0284c7] hover:from-[#009e8e] hover:to-[#0369a1] text-white font-bold shadow-lg shadow-teal-500/25 hover:shadow-teal-500/40 transition-all hover:-translate-y-0.5 active:translate-y-0">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span class="text-left">
-                <span class="block text-base leading-tight font-extrabold">Client herunterladen</span>
-                <span class="block text-xs font-mono-sm text-teal-50">.exe Installer (NSIS) • ~<span data-release-size>4,6 MB</span></span>
-              </span>
-            </a>
-
-            <button type="button" id="copy-hash" data-hash="E8DF0C45CB1FE09599E54A69029CEBB74BA21DFBE86DC66107A801D708D3CAA2" title="SHA-256 Prüfsumme kopieren"
-              class="inline-flex items-center justify-center gap-2 px-4 py-4 rounded-xl border border-outline-variant/70 bg-white hover:bg-surface-container-low text-on-surface-variant text-xs font-mono-sm transition-colors shadow-sm">
-              <svg id="hash-copy-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-              <span id="hash-label">Prüfsumme</span>
-            </button>
-          </div>
-
-          <p class="text-xs text-on-surface-variant flex items-center gap-2 font-mono-sm">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-            <span>
-              Unsignierter Beta-Build – SmartScreen-Warnung möglich • Windows 10/11 (64-Bit) •
-              <a data-release-url href="https://github.com/Flyhton/buddybase/releases/latest" class="text-primary-container hover:underline font-semibold" target="_blank" rel="noopener">Changelog v<span data-release-version>0.2.0</span></a>
-            </span>
-          </p>
-
-          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3 text-sm text-amber-900 shadow-sm">
-            <div class="p-2 rounded-lg bg-amber-100 shrink-0 text-amber-700">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg>
+    <main class="flex-1">
+      <section class="mx-auto max-w-7xl px-4 pb-12 pt-10 md:px-6 lg:px-8" id="windows-download">
+        <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          <div class="space-y-6 lg:col-span-7">
+            <div class="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-3.5 py-1.5 font-label-sm text-label-sm text-on-surface-variant">
+              <span class="h-2 w-2 rounded-full bg-primary-container"></span>
+              <span>Windows-Client · v0.2.1 · Windows 10/11 (64-Bit)</span>
             </div>
-            <div class="space-y-1">
-              <span class="font-bold block">Tipp: Gemeinsame Ersteinrichtung</span>
-              <p class="text-amber-800/90 text-xs leading-relaxed">
-                Lade den Client am besten gemeinsam mit deinem Kind herunter. Nach der Installation wird einmalig der
-                <strong>6-stellige Eltern-Code</strong> aus deinem BuddyBase Dashboard verlangt.
-              </p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-3 pt-1">
-            <div class="bg-white border border-outline-variant/50 rounded-xl p-3 text-center shadow-sm">
-              <div class="text-xl font-extrabold text-primary">42 MB</div>
-              <div class="text-[10px] text-on-surface-variant uppercase font-bold tracking-wide">RAM-Fußabdruck</div>
-            </div>
-            <div class="bg-white border border-outline-variant/50 rounded-xl p-3 text-center shadow-sm">
-              <div class="text-xl font-extrabold text-primary">0 %</div>
-              <div class="text-[10px] text-on-surface-variant uppercase font-bold tracking-wide">Werbung / Tracker</div>
-            </div>
-            <div class="bg-white border border-outline-variant/50 rounded-xl p-3 text-center shadow-sm">
-              <div class="text-xl font-extrabold text-primary">&lt; 12 ms</div>
-              <div class="text-[10px] text-on-surface-variant uppercase font-bold tracking-wide">Voice-Latenz (DE)</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right: Client mockup -->
-        <div class="lg:col-span-5 relative">
-          <div class="relative rounded-2xl overflow-hidden shadow-2xl border border-slate-800 bg-[#0f131c] text-white">
-            <div class="h-11 bg-[#0a0e17] px-3 flex items-center justify-between border-b border-slate-800 select-none">
-              <div class="flex items-center gap-2 min-w-0">
-                <img src="/assets/branding/buddybase-app-icon.svg" alt="" class="w-5 h-5 rounded shrink-0" />
-                <span class="text-[11px] font-mono text-slate-400 truncate">BuddyBase Desktop v<span data-release-version>0.2.0</span></span>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-teal-950 text-teal-300 border border-teal-800/80">Timer: 1h 15m</span>
-                <span class="flex gap-1.5">
-                  <span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
-                  <span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
-                  <span class="w-2.5 h-2.5 rounded-full bg-teal-500/80"></span>
-                </span>
-              </div>
+            <h1 class="font-headline-lg text-headline-lg text-on-surface">BuddyBase für Windows herunterladen</h1>
+            <p class="max-w-2xl font-body-lg text-body-lg text-on-surface-variant">
+              Der geschützte Chat- und Sprachraum für Kinder von 7 bis 13 Jahren. Ohne Werbung, ohne Tracking und mit voller Kontrolle im Eltern-Portal.
+            </p>
+            <div class="flex flex-wrap items-center gap-4 pt-1">
+              <a class="inline-flex items-center gap-3 rounded-xl border-b-4 border-primary bg-primary-container px-6 py-4 font-title-lg text-title-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="https://github.com/Flyhton/buddybase/releases/download/v0.2.1/BuddyBase_0.2.1_x64-setup.exe" rel="noopener">
+                <span class="material-symbols-outlined">download</span>
+                <span>Windows-Installer herunterladen (.exe)</span>
+              </a>
+              <span class="font-body-md text-body-md text-on-surface-variant">Version 0.2.1 · 4,6 MB</span>
             </div>
 
-            <div class="p-4 space-y-4">
-              <div class="bg-[#181c25] rounded-xl p-3 border border-slate-800 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                  <div class="w-9 h-9 rounded-full bg-teal-600/30 flex items-center justify-center text-teal-400 font-bold border border-teal-500/30">FG</div>
-                  <div>
-                    <div class="text-sm font-bold flex items-center gap-1.5">Finn_Gamer <span class="text-[10px] bg-teal-900 text-teal-300 px-1 rounded">Host</span></div>
-                    <div class="text-xs text-slate-400">Im Voice: Baumhaus</div>
-                  </div>
+            <div class="space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+              <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                <div class="flex items-center gap-2 font-title-md text-title-md text-on-surface">
+                  <span class="material-symbols-outlined text-[20px] text-primary">verified_user</span>
+                  <span>SHA-256 Prüfsumme</span>
                 </div>
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              </div>
-
-              <div class="space-y-1.5 text-xs">
-                <div class="text-slate-400 font-semibold px-1 uppercase tracking-wider text-[10px]">Aktive Voice Lounge</div>
-                <div class="bg-teal-950/40 border border-teal-800/60 rounded-lg p-2.5 flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-teal-200 font-medium">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
-                    Baumhaus Squad (3/4)
-                  </div>
-                  <span class="text-[11px] text-teal-400 font-mono">14 ms</span>
-                </div>
-              </div>
-
-              <div class="bg-[#141822] rounded-xl p-3 border border-slate-800/80 text-xs space-y-2">
-                <div class="text-slate-400 text-[10px]">Chat #baumhaus-gang</div>
-                <div class="bg-[#1c2230] p-2 rounded-lg text-slate-200">
-                  <span class="font-bold text-teal-400">Leo_MC:</span> Sollen wir in Minecraft die Festung bauen?
-                </div>
-                <div class="bg-teal-900/40 border border-teal-700/50 p-2 rounded-lg text-teal-100 ml-4">
-                  <span class="font-bold text-teal-300">Du:</span> Ja bin sofort da!
-                </div>
-              </div>
-            </div>
-
-            <div class="bg-[#0a0e17] px-4 py-2 border-t border-slate-800 flex justify-between items-center text-[11px] text-slate-400 font-mono">
-              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-teal-400"></span> PTT: STRG RECHTS</span>
-              <span>E2EE · TLS 1.3 · DTLS-SRTP</span>
-            </div>
-          </div>
-
-          <div class="hidden lg:block absolute -bottom-4 -right-3 bg-white rounded-xl shadow-xl border border-outline-variant/40 px-3 py-2">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span class="text-[11px] font-mono-sm text-on-surface-variant">buddy-base.de</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 2. Performance ===== -->
-    <section class="py-16 bg-white border-y border-outline-variant/40">
-      <div class="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
-        <div class="text-center max-w-3xl mx-auto space-y-3">
-          <span class="inline-block text-xs font-bold uppercase tracking-wider text-primary bg-primary-container/10 px-3 py-1 rounded-full border border-primary-container/20">Architektur &amp; Gaming-Performance</span>
-          <h2 class="font-headline-lg font-semibold text-3xl sm:text-[34px] leading-tight text-on-surface">Gebaut für flüssiges Gaming ohne PC-Belastung</h2>
-          <p class="text-on-surface-variant">
-            Im Gegensatz zu aufgeblähten Plattformen wie Discord schont BuddyBase die Hardware deiner Kinder vollständig. Minecraft, Roblox &amp; Co. laufen mit vollen FPS.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div class="bg-surface-container-low p-6 rounded-2xl border border-outline-variant/40 space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-primary-container/15 flex items-center justify-center text-primary">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>
-            </div>
-            <h3 class="text-base font-bold text-on-surface">Tauri v2 + Rust</h3>
-            <p class="text-xs text-on-surface-variant leading-relaxed">
-              Bis zu 10x sparsamer als Electron-Apps. Verbraucht fast keinen Arbeitsspeicher und startet in unter 0,8 Sekunden.
-            </p>
-            <div class="pt-2"><span class="inline-block px-2.5 py-1 rounded bg-primary-container/10 text-primary font-mono-sm font-bold">~45 MB RAM</span></div>
-          </div>
-
-          <div class="bg-surface-container-low p-6 rounded-2xl border border-outline-variant/40 space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-primary-container/15 flex items-center justify-center text-primary">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
-            </div>
-            <h3 class="text-base font-bold text-on-surface">Globales Push-to-Talk</h3>
-            <p class="text-xs text-on-surface-variant leading-relaxed">
-              Funktioniert absolut zuverlässig im Hintergrund bei randlosen und exklusiven Vollbild-Spielen. Frei belegbare Tasten.
-            </p>
-            <div class="pt-2"><span class="inline-block px-2.5 py-1 rounded bg-slate-200 text-slate-800 font-mono-sm font-bold">Standard: STRG RECHTS</span></div>
-          </div>
-
-          <div class="bg-surface-container-low p-6 rounded-2xl border border-outline-variant/40 space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-primary-container/15 flex items-center justify-center text-primary">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
-            </div>
-            <h3 class="text-base font-bold text-on-surface">Windows 10 / 11 Native</h3>
-            <p class="text-xs text-on-surface-variant leading-relaxed">
-              Verwendet die systemeigene Microsoft Edge WebView2 Laufzeitumgebung. Keine doppelten Browser-Instanzen.
-            </p>
-            <div class="pt-2"><span class="text-xs text-primary font-semibold">x86-64 optimiert</span></div>
-          </div>
-
-          <div class="bg-surface-container-low p-6 rounded-2xl border border-outline-variant/40 space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-primary-container/15 flex items-center justify-center text-primary">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-            </div>
-            <h3 class="text-base font-bold text-on-surface">Lautlose Auto-Updates</h3>
-            <p class="text-xs text-on-surface-variant leading-relaxed">
-              Kryptografisch signierte Updates (Tauri-Updater) installieren sich leise beim Programmstart. Keine störenden Popups beim Zocken.
-            </p>
-            <div class="pt-2"><span class="text-xs text-on-surface-variant font-mono-sm">Zero-Disruption Policy</span></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 3. Setup in 3 Schritten ===== -->
-    <section class="py-16 px-5 sm:px-8">
-      <div class="max-w-5xl mx-auto bg-gradient-to-b from-primary-container/[0.07] to-white border border-primary-container/20 rounded-3xl p-8 sm:p-12 shadow-sm space-y-8">
-        <div class="text-center space-y-2">
-          <span class="inline-block text-xs font-mono-sm font-bold text-primary uppercase bg-primary-container/10 px-3 py-1 rounded-full">In 3 Minuten spielbereit</span>
-          <h2 class="font-headline-lg font-semibold text-2xl sm:text-3xl text-on-surface">Der einfache 3-Schritte Einrichtungs-Guide</h2>
-          <p class="text-on-surface-variant text-sm">Eltern behalten das Steuerrad – Kinder bekommen ihre geschützte Gaming-Freiheit ohne Reibung.</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div class="bg-white p-6 rounded-2xl border border-outline-variant/40 shadow-sm space-y-3">
-            <div class="w-8 h-8 rounded-full bg-primary-container text-white font-extrabold flex items-center justify-center text-sm">1</div>
-            <h3 class="font-bold text-on-surface text-base">Eltern-Konto erstellen</h3>
-            <p class="text-xs text-on-surface-variant leading-relaxed">
-              Registriere dich als Elternteil auf <a href="/" class="text-primary-container font-semibold hover:underline">buddy-base.de</a>. Hier legst du Kinderprofile fest und verwaltest Spielzeit-Regeln.
-            </p>
-          </div>
-
-          <div class="bg-white p-6 rounded-2xl border border-outline-variant/40 shadow-sm space-y-3">
-            <div class="w-8 h-8 rounded-full bg-primary-container text-white font-extrabold flex items-center justify-center text-sm">2</div>
-            <h3 class="font-bold text-on-surface text-base">Installer ausführen</h3>
-            <p class="text-xs text-on-surface-variant leading-relaxed">
-              Lade den Installer über den Button oben herunter und führe ihn per Doppelklick aus. Die Installation dauert wenige Sekunden und benötigt keine Admin-Rechte.
-            </p>
-          </div>
-
-          <div class="bg-white p-6 rounded-2xl border border-outline-variant/40 shadow-sm space-y-3">
-            <div class="w-8 h-8 rounded-full bg-primary-container text-white font-extrabold flex items-center justify-center text-sm">3</div>
-            <h3 class="font-bold text-on-surface text-base">Kopplungscode eingeben</h3>
-            <p class="text-xs text-on-surface-variant leading-relaxed">
-              Öffne den Client und gib den 6-stelligen Freischaltcode ein, der im Eltern-Dashboard generiert wird. Der PC ist sofort verknüpft.
-            </p>
-          </div>
-        </div>
-
-        <div class="pt-4 border-t border-outline-variant/40 flex flex-col sm:flex-row items-center justify-between text-xs text-on-surface-variant gap-4">
-          <span>Brauchst du Hilfe bei der Installation oder Mehrbenutzer-PCs?</span>
-          <a href="/anleitung.html" class="text-primary font-bold hover:underline inline-flex items-center gap-1">
-            Schritt-für-Schritt-Handbuch öffnen
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 4. Companion App ===== -->
-    <section class="py-16 px-5 sm:px-8">
-      <div class="max-w-7xl mx-auto bg-gradient-to-br from-[#0a0e17] via-[#0f131c] to-[#141926] rounded-3xl p-8 sm:p-12 text-white border border-slate-800 shadow-2xl glow-border">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div class="lg:col-span-8 space-y-6">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-950/80 border border-teal-800/60 text-teal-300 text-xs font-mono">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
-              <span>COMING SOON</span>
-              <span class="text-slate-600">|</span>
-              <span>iOS &amp; Android</span>
-            </div>
-
-            <h2 class="font-headline-lg font-semibold text-3xl sm:text-4xl tracking-tight leading-tight">
-              BuddyBase Companion: Die mobile Schaltzentrale für die Hosentasche
-            </h2>
-
-            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
-              Ob unterwegs beim Einkaufen oder auf dem Sofa: Behalte Sprechzeiten im Auge, genehmige Freundschaftsanfragen mit einem Wisch oder rufe die Kids mit dem digitalen <strong class="text-white">„Abendessen-Gong“</strong> zum Essen.
-            </p>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-              <div class="bg-white/5 border border-white/10 rounded-xl p-4 space-y-2">
-                <div class="text-teal-400 font-bold text-sm flex items-center gap-2">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
-                  Für Eltern
-                </div>
-                <p class="text-xs text-slate-300 leading-relaxed">
-                  Push-Freigaben für neue Freunde, Live-Timer &amp; der One-Tap „Abendessen-Gong“, der sanft im Headset erklingt.
-                </p>
-              </div>
-
-              <div class="bg-white/5 border border-white/10 rounded-xl p-4 space-y-2">
-                <div class="text-amber-400 font-bold text-sm flex items-center gap-2">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
-                  Für Kids
-                </div>
-                <p class="text-xs text-slate-300 leading-relaxed">
-                  Eigenen 3D-Avatar gestalten, Squad-Status prüfen und sehen, wann die Freunde für Minecraft online kommen.
-                </p>
-              </div>
-            </div>
-
-            <div class="pt-2">
-              <form id="beta-form" class="flex flex-col sm:flex-row gap-3 max-w-md" novalidate>
-                <label class="sr-only" for="beta-email">E-Mail-Adresse</label>
-                <input id="beta-email" name="email" type="email" autocomplete="email" required placeholder="eltern@beispiel.de"
-                  class="px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-teal-500 grow" />
-                <button type="submit" id="beta-submit" class="px-5 py-3 rounded-xl bg-[#00b4a2] hover:bg-[#009e8e] text-white font-bold text-sm transition-colors shrink-0 disabled:opacity-60">
-                  Vorab-Zugang sichern
+                <button class="inline-flex items-center gap-1.5 self-start rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 font-label-sm text-label-sm text-on-surface transition-colors hover:text-primary sm:self-auto" id="copy-sha-btn" type="button">
+                  <span class="material-symbols-outlined text-[16px]" id="copy-sha-icon">content_copy</span>
+                  <span id="copy-sha-label">Prüfsumme kopieren</span>
                 </button>
-              </form>
-              <p id="beta-status" class="text-xs text-teal-400 mt-2 font-mono hidden" role="status"></p>
+              </div>
+              <div class="overflow-x-auto rounded-lg border border-outline-variant bg-surface-container-low px-3.5 py-2.5">
+                <code class="select-all whitespace-nowrap font-mono-sm text-mono-sm text-on-surface" id="sha256-value">A00297EC55A013DE55E8F4E8A9EC437B7266926B69347063265DC17300CCD25B</code>
+              </div>
+              <div class="flex flex-wrap gap-x-6 gap-y-2 border-t border-outline-variant pt-1 font-body-md text-body-md text-on-surface-variant">
+                <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px] text-primary">desktop_windows</span>Windows 10 oder 11 (64-Bit)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px] text-primary">mic</span>Mikrofon für Sprachräume</span>
+                <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px] text-primary">wifi</span>Stabile Internetverbindung</span>
+              </div>
             </div>
           </div>
 
-          <div class="lg:col-span-4 flex justify-center">
-            <div class="w-56 h-[27rem] bg-slate-900 border-4 border-slate-700 rounded-[2rem] p-3 shadow-2xl flex flex-col justify-between">
-              <div class="w-20 h-4 bg-slate-800 rounded-full mx-auto mb-2"></div>
-              <div class="bg-slate-950 rounded-2xl p-3 border border-slate-800 space-y-3 grow">
-                <div class="text-[10px] text-teal-400 font-bold uppercase">Buddy Companion</div>
-                <div class="bg-teal-950/60 p-2.5 rounded-lg border border-teal-800/60 text-[11px] space-y-1">
-                  <div class="font-bold text-white flex items-center gap-1">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
-                    Freundschaftsanfrage
-                  </div>
-                  <div class="text-slate-300 text-[10px]">Jonas möchte sich mit Finn verbinden.</div>
-                  <div class="flex gap-1.5 pt-1">
-                    <span class="px-2 py-0.5 rounded bg-teal-600 text-white text-[9px] font-bold">Freigeben</span>
-                    <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px]">Ablehnen</span>
-                  </div>
-                </div>
-
-                <div class="bg-amber-950/30 p-2.5 rounded-lg border border-amber-800/40 text-[10px] space-y-1">
-                  <div class="font-bold text-amber-300">Abendessen-Gong</div>
-                  <div class="text-slate-400 text-[9px]">Sendet Chime an PC-Headset</div>
-                </div>
-
-                <div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-[10px] space-y-1">
-                  <div class="text-slate-400">Spielzeit heute</div>
-                  <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full w-2/3 bg-teal-500 rounded-full"></div></div>
-                  <div class="font-mono text-teal-300">1h 15m / 2h</div>
+          <div class="space-y-5 lg:col-span-5">
+            <div class="space-y-3 rounded-xl border border-tertiary-fixed-dim bg-tertiary-fixed p-6">
+              <div class="flex items-start gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tertiary-fixed-dim text-on-tertiary-fixed">
+                  <span class="material-symbols-outlined">family_restroom</span>
+                </span>
+                <div class="space-y-1.5">
+                  <h2 class="font-title-lg text-title-lg text-on-tertiary-fixed">Gemeinsam einrichten</h2>
+                  <p class="font-body-md text-body-md text-on-tertiary-fixed-variant">Nach der Installation wird der 6-stellige Koppel-Code aus dem Eltern-Portal benötigt.</p>
                 </div>
               </div>
-              <div class="text-center text-[10px] font-mono text-slate-500 pt-2">Sync: Verbunden</div>
+              <a class="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-on-tertiary-fixed hover:underline" href="/dashboard/">
+                <span>Eltern-Portal öffnen</span>
+                <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+              </a>
+            </div>
+
+            <div class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+              <div class="flex items-center gap-2 font-title-md text-title-md text-on-surface">
+                <span class="material-symbols-outlined text-[20px] text-primary">code</span>
+                <span>Transparent &amp; Open-Source</span>
+              </div>
+              <p class="font-body-md text-body-md text-on-surface-variant">Der Windows-Client wird öffentlich entwickelt. Jede Version kann vor der Installation über die SHA-256-Prüfsumme verifiziert werden.</p>
+              <a class="inline-flex items-center gap-1.5 font-label-sm text-label-sm text-primary hover:underline" href="https://github.com/Flyhton/buddybase/releases" rel="noopener" target="_blank">
+                Alle Releases ansehen
+                <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+              </a>
+            </div>
+
+            <div class="space-y-2 rounded-xl border border-outline-variant bg-surface-container-low p-5">
+              <p class="font-label-sm text-label-sm uppercase tracking-wider text-primary">Neu in v0.2.1</p>
+              <ul class="space-y-1.5 font-body-md text-body-md text-on-surface-variant">
+                <li>• Sender-/Voice-Keys bleiben in Rust</li>
+                <li>• Trust-Check blockiert Senden bei Key-Wechsel</li>
+                <li>• Automatischer Auth-/Envelope-Cleanup</li>
+              </ul>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ===== 5. Datenschutz & Trust ===== -->
-    <section class="py-16 bg-white border-y border-outline-variant/40 px-5 sm:px-8">
-      <div class="max-w-7xl mx-auto space-y-10">
-        <div class="text-center max-w-2xl mx-auto space-y-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-primary">Keine Kompromisse</span>
-          <h2 class="font-headline-lg font-semibold text-3xl text-on-surface">Datenschutz, der diesen Namen verdient</h2>
-          <p class="text-on-surface-variant text-sm">Kinder gehören nicht in gewinnorientierte Werbenetzwerke. BuddyBase funktioniert nach dem Prinzip der absoluten Datensparsamkeit.</p>
+      <section class="mx-auto max-w-7xl px-4 py-10 md:px-6 lg:px-8">
+        <div class="mb-6">
+          <h2 class="font-headline-md text-headline-md text-on-surface">In 3 Schritten startklar</h2>
+          <p class="mt-1 font-body-lg text-body-lg text-on-surface-variant">So verbinden Sie den Windows-Client sicher mit dem Konto Ihres Kindes.</p>
         </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div class="p-6 rounded-2xl border border-outline-variant/40 bg-surface-container-low space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-primary-container/15 flex items-center justify-center text-primary">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+            <div class="flex items-center justify-between">
+              <span class="flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface-container-low font-title-md text-title-md text-primary">1</span>
+              <span class="material-symbols-outlined text-primary">person_add</span>
             </div>
-            <h3 class="font-bold text-on-surface">Open-Source Client-Kern</h3>
-            <p class="text-xs text-on-surface-variant leading-relaxed">
-              Der Quellcode des Tauri-Clients ist öffentlich auf GitHub einsehbar. Unabhängige Entwickler und Sicherheitsexperten können jede Codezeile prüfen.
-            </p>
-            <a href="https://github.com/Flyhton/buddybase" target="_blank" rel="noopener" class="text-xs text-primary-container font-bold hover:underline inline-block pt-1">GitHub Repository ansehen →</a>
+            <h3 class="font-title-lg text-title-lg text-on-surface">Eltern-Konto anlegen</h3>
+            <p class="font-body-md text-body-md text-on-surface-variant">Erstellen Sie im Eltern-Portal ein Konto und legen Sie ein Profil für Ihr Kind an. Dort erhalten Sie den 6-stelligen Koppel-Code.</p>
           </div>
-
-          <div class="p-6 rounded-2xl border border-outline-variant/40 bg-surface-container-low space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-primary-container/15 flex items-center justify-center text-primary">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <div class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+            <div class="flex items-center justify-between">
+              <span class="flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface-container-low font-title-md text-title-md text-primary">2</span>
+              <span class="material-symbols-outlined text-primary">install_desktop</span>
             </div>
-            <h3 class="font-bold text-on-surface">Ende-zu-Ende-Verschlüsselung</h3>
-            <p class="text-xs text-on-surface-variant leading-relaxed">
-              Chat und Sprache werden auf den Geräten ver- und entschlüsselt. Der Server und der Voice-Relay sehen nur Ciphertext und Metadaten. Chatverläufe werden im Eltern-Dashboard nicht angezeigt.
-            </p>
-            <span class="text-xs font-mono-sm text-outline">E2EE · TLS 1.3 · DTLS-SRTP</span>
+            <h3 class="font-title-lg text-title-lg text-on-surface">Installer ausführen</h3>
+            <p class="font-body-md text-body-md text-on-surface-variant">Starten Sie die heruntergeladene <span class="font-mono-sm text-mono-sm">.exe</span>-Datei auf dem Windows-PC Ihres Kindes und folgen Sie den kurzen Hinweisen.</p>
           </div>
-
-          <div class="p-6 rounded-2xl border border-outline-variant/40 bg-surface-container-low space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-primary-container/15 flex items-center justify-center text-primary">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>
+          <div class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+            <div class="flex items-center justify-between">
+              <span class="flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface-container-low font-title-md text-title-md text-primary">3</span>
+              <span class="material-symbols-outlined text-primary">link</span>
             </div>
-            <h3 class="font-bold text-on-surface">Standort Deutschland</h3>
-            <p class="text-xs text-on-surface-variant leading-relaxed">
-              Unsere Datenbank- und Relay-Server stehen bei einem deutschen Hosting-Anbieter. Volle DSGVO-Konformität ohne Cloud-Export.
-            </p>
-            <span class="text-xs font-mono-sm text-outline">Serverstandort Deutschland</span>
+            <h3 class="font-title-lg text-title-lg text-on-surface">Mit Koppel-Code verbinden</h3>
+            <p class="font-body-md text-body-md text-on-surface-variant">Geben Sie beim ersten Start den 6-stelligen Code ein. Danach gelten sofort Ihre festgelegten Zeitlimits und Kontakte.</p>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ===== 6. Mirrors & Paketmanager ===== -->
-    <section class="py-12 bg-surface-container-low border-b border-outline-variant/40 px-5 sm:px-8">
-      <div class="max-w-7xl mx-auto space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <h2 class="font-headline-sm text-lg font-bold text-on-surface">Weitere Download-Optionen &amp; Mirrors</h2>
-            <p class="text-xs text-on-surface-variant">Aktuelle Version <span data-release-version>0.2.0</span> für IT-Administratoren, Schulen und alternative Paketmanager.</p>
-          </div>
-          <div class="text-xs text-on-surface-variant font-mono-sm">Release: <span data-release-date>—</span></div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="bg-white p-4 rounded-xl border border-outline-variant/50 flex items-center justify-between gap-3">
-            <div>
-              <div class="text-sm font-bold text-on-surface">Windows MSI-Paket</div>
-              <div class="text-xs text-outline font-mono-sm">Für Gruppenrichtlinien / AD</div>
-            </div>
-            <span class="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full bg-surface-container text-on-surface-variant shrink-0">In Vorbereitung</span>
-          </div>
-
-          <div class="bg-white p-4 rounded-xl border border-outline-variant/50 flex items-center justify-between gap-3">
-            <div>
-              <div class="text-sm font-bold text-on-surface">Portables ZIP-Archiv</div>
-              <div class="text-xs text-outline font-mono-sm">Ohne Installation</div>
-            </div>
-            <span class="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full bg-surface-container text-on-surface-variant shrink-0">In Vorbereitung</span>
-          </div>
-
-          <div class="bg-white p-4 rounded-xl border border-outline-variant/50 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="text-sm font-bold text-on-surface">Windows Package Manager</div>
-              <div class="text-xs font-mono-sm text-primary bg-primary-container/10 px-2 py-0.5 rounded mt-0.5 inline-block">winget install BuddyBase</div>
-            </div>
-            <button type="button" id="copy-winget" title="Befehl kopieren" class="p-2 hover:bg-surface-container-low rounded-lg text-outline transition-colors shrink-0">
-              <svg id="winget-copy-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <p class="text-[11px] text-on-surface-variant">
-          Alle Release-Dateien und Prüfsummen findest du im
-          <a data-release-url href="https://github.com/Flyhton/buddybase/releases/latest" target="_blank" rel="noopener" class="text-primary-container font-semibold hover:underline">GitHub-Release</a>.
-        </p>
-      </div>
-    </section>
-
-    <!-- ===== 7. FAQ ===== -->
-    <section id="faq" class="py-16 px-5 sm:px-8">
-      <div class="max-w-4xl mx-auto">
-        <h2 class="font-headline-lg font-semibold text-2xl sm:text-3xl text-on-surface text-center mb-8">Häufige Fragen vor dem Download</h2>
-
-        <div class="space-y-3">
-          <details class="border border-outline-variant/50 rounded-xl bg-white overflow-hidden shadow-sm">
-            <summary class="w-full text-left p-4 sm:p-5 flex justify-between items-center gap-4 font-bold text-on-surface text-sm sm:text-base hover:bg-surface-container-low transition-colors">
-              <span>Kann mein Kind ohne meine Erlaubnis fremde Personen hinzufügen?</span>
-              <svg class="faq-chevron shrink-0 text-outline" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      <section class="mx-auto max-w-7xl px-4 pb-16 pt-6 md:px-6 lg:px-8" id="faq">
+        <div class="space-y-4">
+          <h2 class="font-headline-sm text-headline-sm text-on-surface">Häufige Fragen zum Start</h2>
+          <details class="group rounded-xl border border-outline-variant bg-surface-container-lowest p-5" open>
+            <summary class="flex cursor-pointer list-none items-center justify-between font-title-md text-title-md text-on-surface">
+              <span>Wie funktionieren Zeitlimits in BuddyBase?</span>
+              <span class="material-symbols-outlined text-on-surface-variant transition-transform group-open:rotate-180">expand_more</span>
             </summary>
-            <div class="px-4 pb-4 sm:px-5 sm:pb-5 text-xs sm:text-sm text-on-surface-variant leading-relaxed border-t border-outline-variant/30 pt-3">
-              Nein. Bei BuddyBase existieren keine offenen Server-Listen oder globale Benutzersuchen. Freundschaften können ausschließlich durch einen 6-stelligen Code initiiert werden und erfordern zwingend die Freigabe der Eltern über das Dashboard.
-            </div>
+            <p class="mt-3 font-body-md text-body-md text-on-surface-variant">Im Eltern-Portal legen Sie tägliche Nutzungszeiten oder feste Ruhezeiten fest. Ist die Zeit abgelaufen, verabschiedet sich die App ruhig und schließt laufende Sprachräume automatisch.</p>
           </details>
-
-          <details class="border border-outline-variant/50 rounded-xl bg-white overflow-hidden shadow-sm">
-            <summary class="w-full text-left p-4 sm:p-5 flex justify-between items-center gap-4 font-bold text-on-surface text-sm sm:text-base hover:bg-surface-container-low transition-colors">
-              <span>Ist der Download und die Nutzung wirklich dauerhaft kostenlos?</span>
-              <svg class="faq-chevron shrink-0 text-outline" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          <details class="group rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <summary class="flex cursor-pointer list-none items-center justify-between font-title-md text-title-md text-on-surface">
+              <span>Wer kann mit meinem Kind befreundet sein?</span>
+              <span class="material-symbols-outlined text-on-surface-variant transition-transform group-open:rotate-180">expand_more</span>
             </summary>
-            <div class="px-4 pb-4 sm:px-5 sm:pb-5 text-xs sm:text-sm text-on-surface-variant leading-relaxed border-t border-outline-variant/30 pt-3">
-              Ja, der Basis-Client und die sichere Voice-Kommunikation für Familien und geschlossene Freundeskreise sind kostenlos und werbefrei. Es gibt keine Werbe-Datenweitergabe und keine versteckten Abos.
-            </div>
+            <p class="mt-3 font-body-md text-body-md text-on-surface-variant">Es gibt keine öffentliche Suche und keine Fremdanfragen. Neue Freundschaften entstehen nur über einen persönlichen Einladungscode – und jede Anfrage muss von Ihnen im Eltern-Portal bestätigt werden.</p>
           </details>
-
-          <details class="border border-outline-variant/50 rounded-xl bg-white overflow-hidden shadow-sm">
-            <summary class="w-full text-left p-4 sm:p-5 flex justify-between items-center gap-4 font-bold text-on-surface text-sm sm:text-base hover:bg-surface-container-low transition-colors">
-              <span>Was passiert, wenn die festgelegte Spielzeit abgelaufen ist?</span>
-              <svg class="faq-chevron shrink-0 text-outline" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          <details class="group rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <summary class="flex cursor-pointer list-none items-center justify-between font-title-md text-title-md text-on-surface">
+              <span>Braucht mein Kind eine eigene E-Mail-Adresse?</span>
+              <span class="material-symbols-outlined text-on-surface-variant transition-transform group-open:rotate-180">expand_more</span>
             </summary>
-            <div class="px-4 pb-4 sm:px-5 sm:pb-5 text-xs sm:text-sm text-on-surface-variant leading-relaxed border-t border-outline-variant/30 pt-3">
-              Sobald das Zeitlimit erreicht ist, schaltet der Client in den Pause-Modus. Sprachverbindungen werden mit einer Vorwarnung beendet, sodass Spiele ordentlich gespeichert werden können. Eltern können die Zeit über das Dashboard verlängern oder pausieren.
-            </div>
+            <p class="mt-3 font-body-md text-body-md text-on-surface-variant">Nein. Die Anmeldung am Windows-PC erfolgt über das Kinderprofil und die Kinder-PIN. Das Elternkonto verwaltet Freigaben, Zeitlimits und Geräte.</p>
           </details>
         </div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
 
-  <!-- ===== Footer (public website) ===== -->
-  <footer class="bg-white border-t border-outline-variant/40 pb-24 md:pb-0">
-    <div class="max-w-7xl mx-auto px-5 sm:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
-      <div class="space-y-3">
-        <div class="flex items-center gap-2.5">
-          <img alt="BuddyBase Logo" class="h-8 w-8 rounded-lg object-contain" src="/assets/branding/buddybase-app-icon.svg" />
-          <span class="font-headline-sm text-headline-sm text-on-surface">Buddy<span class="text-primary-container">Base</span></span>
+    <footer class="border-t border-outline-variant bg-surface-container-low">
+      <div class="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 md:flex-row md:px-6 lg:px-8">
+        <div class="flex items-center gap-3">
+          <span class="font-headline-sm text-headline-sm text-primary">BuddyBase</span>
+          <span class="font-body-sm text-body-sm text-on-surface-variant">© 2026 BuddyBase. Privat, werbefrei &amp; Open-Source.</span>
         </div>
-        <p class="text-xs text-on-surface-variant leading-relaxed">Der kindersichere Voice- &amp; Chat-Raum für echte Freunde. Keine Fremden. Kein Werbetracking.</p>
+        <nav aria-label="Footer-Navigation" class="flex flex-wrap items-center justify-center gap-5">
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/anleitung">Anleitung</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/impressum">Impressum</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/impressum">Datenschutz</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="mailto:info@buddy-base.de">Kontakt</a>
+          <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="https://github.com/Flyhton/buddybase" rel="noopener" target="_blank">Open-Source</a>
+        </nav>
       </div>
+    </footer>
 
-      <div>
-        <h3 class="text-xs font-bold uppercase tracking-wider text-on-surface mb-3">Produkt</h3>
-        <ul class="space-y-2 text-sm text-on-surface-variant">
-          <li><a class="hover:text-primary-container" href="/download">Download</a></li>
-          <li><a class="hover:text-primary-container" href="/eltern">Für Eltern</a></li>
-          <li><a class="hover:text-primary-container" href="/kids">Für Kids</a></li>
-          <li><a class="hover:text-primary-container" href="https://buddy-base.de/dashboard/">Eltern-Portal</a></li>
-        </ul>
+    <nav class="fixed bottom-0 z-50 w-full border-t border-outline-variant/50 bg-surface/95 pb-safe backdrop-blur-xl md:hidden" aria-label="Mobile Navigation">
+      <div class="flex h-20 items-center justify-around px-2">
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/"><span class="material-symbols-outlined">home</span><span class="font-label-sm text-label-sm">Start</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/kids"><span class="material-symbols-outlined">sports_esports</span><span class="font-label-sm text-label-sm">Für Kids</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/eltern"><span class="material-symbols-outlined">shield_person</span><span class="font-label-sm text-label-sm">Für Eltern</span></a>
+        <a aria-current="page" class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-primary" href="/download"><span class="material-symbols-outlined">download</span><span class="font-label-sm text-label-sm">Download</span></a>
       </div>
+    </nav>
 
-      <div>
-        <h3 class="text-xs font-bold uppercase tracking-wider text-on-surface mb-3">Hilfe</h3>
-        <ul class="space-y-2 text-sm text-on-surface-variant">
-          <li><a class="hover:text-primary-container" href="/anleitung.html">Installations-Handbuch</a></li>
-          <li><a class="hover:text-primary-container" href="#faq">Häufige Fragen</a></li>
-          <li><a class="hover:text-primary-container" href="mailto:info@buddy-base.de">Kontakt</a></li>
-        </ul>
-      </div>
-
-      <div>
-        <h3 class="text-xs font-bold uppercase tracking-wider text-on-surface mb-3">Rechtliches &amp; Transparenz</h3>
-        <ul class="space-y-2 text-sm text-on-surface-variant">
-          <li><a class="hover:text-primary-container" href="/impressum.html">Impressum &amp; Datenschutz</a></li>
-          <li><a class="hover:text-primary-container" href="https://github.com/Flyhton/buddybase" target="_blank" rel="noopener">Open Source</a></li>
-          <li><a class="hover:text-primary-container" href="https://github.com/Flyhton/buddybase/releases" target="_blank" rel="noopener">Alle Releases</a></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="border-t border-outline-variant/40">
-      <div class="max-w-7xl mx-auto px-5 sm:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-on-surface-variant">
-        <span>© 2026 BuddyBase · Made in Germany</span>
-        <span class="font-mono-sm">Serverstandort Deutschland · DSGVO · Zero-Telemetry</span>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Mobile bottom nav -->
-  <nav class="fixed bottom-0 w-full z-40 pb-safe bg-surface/95 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.06)] md:hidden">
-    <div class="flex justify-around items-center h-16 px-1">
-      <a class="flex flex-col items-center justify-center gap-0.5 min-w-[44px] min-h-[44px] px-2 text-on-surface-variant" href="/">
-        <span class="material-symbols-outlined text-[22px]">home</span>
-        <span class="font-label-sm text-[10px]">Start</span>
-      </a>
-      <a class="flex flex-col items-center justify-center gap-0.5 min-w-[44px] min-h-[44px] px-2 text-on-surface-variant" href="/kids">
-        <span class="material-symbols-outlined text-[22px]">sports_esports</span>
-        <span class="font-label-sm text-[10px]">Für Kids</span>
-      </a>
-      <a class="flex flex-col items-center justify-center gap-0.5 min-w-[44px] min-h-[44px] px-2 text-on-surface-variant" href="/eltern">
-        <span class="material-symbols-outlined text-[22px]">shield_person</span>
-        <span class="font-label-sm text-[10px]">Für Eltern</span>
-      </a>
-      <a aria-current="page" class="flex flex-col items-center justify-center gap-0.5 min-w-[44px] min-h-[44px] px-2 text-primary" href="/download">
-        <span class="material-symbols-outlined text-[22px]">download</span>
-        <span class="font-label-sm text-[10px]">Download</span>
-      </a>
-    </div>
-  </nav>
-
-  
-<script src="/assets/mobile-menu.js" defer></script><script>
-(function () {
-  var button = document.getElementById('copy-hash');
-  if (!button) return;
-  var hash = button.getAttribute('data-hash') || '';
-  button.addEventListener('click', function () {
-    if (!hash || !navigator.clipboard || !navigator.clipboard.writeText) return;
-    navigator.clipboard.writeText(hash).then(function () {
-      var label = document.getElementById('hash-label');
-      if (!label) return;
-      var old = label.textContent;
-      label.textContent = 'Kopiert!';
-      setTimeout(function () { label.textContent = old; }, 1500);
-    }).catch(function () {});
-  });
-})();
-</script>
-</body>
+    <script>
+      const copyButton = document.getElementById('copy-sha-btn');
+      if (copyButton) {
+        copyButton.addEventListener('click', async () => {
+          const value = document.getElementById('sha256-value')?.textContent?.trim();
+          if (!value || !navigator.clipboard) return;
+          try {
+            await navigator.clipboard.writeText(value);
+            const label = document.getElementById('copy-sha-label');
+            const icon = document.getElementById('copy-sha-icon');
+            if (label) label.textContent = 'Kopiert!';
+            if (icon) icon.textContent = 'check';
+            setTimeout(() => {
+              if (label) label.textContent = 'Prüfsumme kopieren';
+              if (icon) icon.textContent = 'content_copy';
+            }, 2000);
+          } catch {
+            /* Clipboard kann vom Browser verweigert werden. */
+          }
+        });
+      }
+    </script>
+    <script src="/assets/mobile-menu.js" defer></script>
+  </body>
 </html>
