@@ -1,6 +1,6 @@
 # BuddyBase – To-Dos / Backlog
 
-Stand: 04.12.2026
+Stand: 05.12.2026
 
 ## ⚠️ Deploy-Regel (Website)
 
@@ -9,9 +9,21 @@ Nach **jedem** Upload nach `/var/www/html` muss `deploy/fix-www-permissions.sh` 
 (Logo, Icons, Fonts kaputt). Besser: `deploy/deploy-www.sh` verwenden – das uploadet und
 setzt die Rechte in einem Schritt.
 
+## ✅ Erledigt (Stand 05.12.2026)
+
+- [x] **Chat-/Voice-E2EE:** X3DH/Double Ratchet, Sender Keys, Safety Number, lokale DPAPI-Historie und Voice-Epoch-Keys sind umgesetzt.
+- [x] **Rust-Key-Isolation:** Sender-Key-Distribution und Voice-Room-Key-Envelopes werden in Rust erzeugt und pairwise verschlüsselt; die WebView erhält nur Ciphertext bzw. den abgeleiteten Media-Key.
+- [x] **Trust-Check beim Senden:** `sendEncrypted` blockiert bei geändertem Identity-Key fail-closed und aktiviert den Trust-Banner.
+- [x] **Envelope-Cleanup:** eigener Worker/Flag (`ENVELOPE_CLEANUP_ENABLED`, `ENVELOPE_CLEANUP_INTERVAL_MS`) unabhängig von `RETENTION_ENABLED`.
+- [x] **Auth-Cleanup:** Refresh-Tokens werden nach Ablauf + 24 h Reuse-Karenz, alte Sessions nach `AUTH_CLEANUP_RETENTION_DAYS` ohne aktive Tokens gelöscht; Dry-Run vorhanden.
+- [x] **Client v0.2.1:** signierter Windows-Installer, `.exe.sig`, `latest.json` und Auto-Update von `0.2.0` veröffentlicht.
+- [x] **Dashboard-Grundlayout:** Sidebar, Topbar, Suche, Benachrichtigungsglocke und Profilbereich sind umgesetzt.
+- [x] **CSP für Website/Dashboard:** Apache-Security-Header inkl. Content-Security-Policy sind deployt.
+- [x] **Deploy-Skripte:** `deploy/deploy-www.sh` und `deploy/fix-www-permissions.sh` verhindern fehlerhafte Asset-Rechte.
+
 ## Nächster Sprint: Räume administrieren
 
-**Ausgangslage:** Räume sind inzwischen strikt pro Familie (`rooms.family_id`). Nur Eltern können Räume anlegen (`POST /api/rooms`, adult-only). Kinder sehen ausschließlich Räume ihrer Familie, den Familienraum (`fam_*`), ihre DMs und den globalen Info-Kanal (`sys_info`).
+**Ausgangslage:** Räume sind strikt pro Familie (`rooms.family_id`). Nur Eltern können Räume anlegen (`POST /api/rooms`, adult-only). Kinder sehen ausschließlich Räume ihrer Familie, den Familienraum (`fam_*`), ihre DMs und den globalen Info-Kanal (`sys_info`). Es gibt aktuell **keine** API/UI zum Umbenennen, Löschen oder Typwechsel.
 
 - [ ] **Raum bearbeiten:** Namen ändern (Dashboard + API).
 - [ ] **Raum löschen:** mit Sicherheitsabfrage; Mitglieder, Nachrichten und Verlauf mitlöschen (Cascade prüfen).
@@ -40,19 +52,33 @@ setzt die Rechte in einem Schritt.
 - [ ] **Datenschutz:** Statistiken aggregiert/anonymisiert, Support-Aktionen nur mit nachvollziehbarem Grund und Audit-Trail, DSGVO-Löschung sauber abbilden.
 - [ ] **Sicherheit:** Admin-Panel getrennt deployen (eigener Port/Subdomain), Rate-Limits und Session-Handling wie beim Hauptlogin.
 
-## Nächster Schritt: SEO, Accessibility, Wartbarkeit
+## SEO, Accessibility, Wartbarkeit
 
 - [ ] OG-/Twitter-Tags + Canonical für Start/Kids/Eltern; `sitemap.xml`, `robots.txt`.
+  - Aktuell hat nur `download.html` OG-Tags; die übrigen Seiten nicht.
 - [ ] Aussagekräftige `alt`-Texte, Fokus-Ringe, Kontrast (WCAG AA) prüfen.
+  - Mehrere Bilder nutzen derzeit `data-alt` statt `alt`; dadurch fehlt der echte Alternativtext.
 - [ ] Header/Footer der vier HTML-Seiten als Build-Partial (Include) teilen, damit sie nicht auseinanderlaufen.
-- [ ] Hero-Bild in höherer Auflösung (Quelle ist 512 px → auf Retina weich).
+- [ ] Hero-Bild in höherer Auflösung (aktuell `512x247` → auf Retina weich).
 - [ ] Tap-Targets der dekorativen Mockups (Zeit-Presets, Reaktions-Chips) prüfen.
-- [ ] Version auf statischen Seiten automatisch aus dem Release ziehen.
+- [ ] Version auf allen statischen Seiten automatisch aus dem Release ziehen.
+  - Aktuell nur auf `download.html` über `data-release-version`.
+
+## Dashboard
+
+- [x] Sidebar/Topbar/Suche/Bell/Profil-Grundlayout.
+- [ ] Modul-Routen/Deep-Links für die Dashboard-Bereiche (aktuell Scroll-Anker statt eigener Routen).
+- [ ] Dashboard-UI-Feinschliff nach der neuen Spec (leere Zustände, mobile Navigation, konsistente Tabellen).
+
+## Offene Betriebspunkte
+
+- [ ] **coturn/TURN produktiv:** Zertifikat für `turn.buddy-base.de`, Ports 3478/tcp+udp und 5349/tcp+udp, `TURN_HOST`/`TURN_SHARED_SECRET`, `/api/voice/ice` prüfen.
+- [ ] **Manuelle Windows-Abnahme v0.2.1:** 2er-DM, Trust-Blockade, 3er-Familienraum-Rotation, Voice-E2EE mit Late-Joiner/Leave-Epoch/15-min-Rotation, TURN-Fallback bei blockiertem UDP, Refresh-Rotation/Reuse-Kill, Geräte-Widerruf.
+- [ ] **LiveKit-Identität pro Gerät:** aktuell `identity = accountId`; zwei Geräte desselben Kontos können nicht gleichzeitig im selben Voice-Room sein.
+- [ ] **Legacy-Cookie abschließen:** nach vollständigem Client-Rollout `COOKIE_SAMESITE_LEGACY=lax` setzen.
 
 ## Später
 
-- [ ] Dashboard-UI-Redesign nach der neuen Spec (Sidebar/Topbar/Suche/Bell/Profil, Modul-Routen).
 - [ ] Self-Hosted/Home-Lab Relay-URL pro Familie.
-- [ ] Echtes E2EE für Chat (Server speichert nur Ciphertext) und Voice (LiveKit E2EE/Insertable Streams); bis dahin bleiben die öffentlichen Aussagen bei „Transportverschlüsselung".
-- [ ] Eltern-PIN-Gate vor Kind-Einstellungen (Lautstärke/Updates).
-- [ ] CSP für Website/Dashboard (vorsichtig wegen Inline-Scripts).
+- [ ] Eltern-PIN-Gate vor sicherheitsrelevanten Kind-Einstellungen (u. a. Session-Widerruf, Updates, Audio).
+- [ ] Optional: Key-Backup/Wiederherstellung für Gerätewechsel (bewusst noch nicht vorhanden).
