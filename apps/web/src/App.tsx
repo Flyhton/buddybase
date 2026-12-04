@@ -76,6 +76,8 @@ export function App() {
   const [search, setSearch] = useState('');
   const [navOpen, setNavOpen] = useState(false);
   const [view, setView] = useState<DashboardView>('overview');
+  const [friendFilter, setFriendFilter] = useState<'pending' | 'approved'>('pending');
+  const [auditSearch, setAuditSearch] = useState('');
   const [familyNameDraft, setFamilyNameDraft] = useState('');
   const [familyPaused, setFamilyPaused] = useState(false);
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
@@ -190,11 +192,19 @@ export function App() {
 
   const children = overview?.children ?? [];
   const pending = (overview?.friendships ?? []).filter((friendship) => friendship.status !== 'approved');
+  const approvedFriendships = (overview?.friendships ?? []).filter((friendship) => friendship.status === 'approved');
   const onlineCount = children.filter((child) => child.online).length;
   const deviceTotal = Object.values(deviceCounts).reduce((sum, count) => sum + count, 0);
   const query = search.trim().toLowerCase();
   const visibleChildren = query ? children.filter((child) => child.displayName.toLowerCase().includes(query) || child.username.toLowerCase().includes(query)) : children;
   const visiblePending = query ? pending.filter((friendship) => friendship.peer.displayName.toLowerCase().includes(query)) : pending;
+  const visibleApproved = query ? approvedFriendships.filter((friendship) => friendship.peer.displayName.toLowerCase().includes(query)) : approvedFriendships;
+  const visibleAudit = auditSearch.trim()
+    ? auditEntries.filter((entry) => {
+        const haystack = `${AUDIT_LABELS[entry.action] ?? entry.action} ${entry.actor} ${entry.target}`.toLowerCase();
+        return haystack.includes(auditSearch.trim().toLowerCase());
+      })
+    : auditEntries;
 
   const toggleFamilyPause = () => {
     if (!window.confirm(familyPaused ? 'Pause für ALLE Kinder aufheben?' : 'Sprach- und Chatzugriff für ALLE Kinder jetzt sofort pausieren?')) return;
@@ -215,6 +225,27 @@ export function App() {
       ? 'bg-surface-container-low text-primary font-bold'
       : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
   }`;
+
+  const exportAuditCsv = () => {
+    const escape = (value: string) => `"${value.replace(/"/g, '""')}"`;
+    const rows = [
+      ['Zeitpunkt', 'Aktion', 'Akteur', 'Ziel'],
+      ...auditEntries.map((entry) => [
+        new Date(entry.createdAt).toISOString(),
+        AUDIT_LABELS[entry.action] ?? entry.action,
+        entry.actor,
+        entry.target,
+      ]),
+    ];
+    const csv = rows.map((row) => row.map(escape).join(';')).join('\r\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `buddybase-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   const onboardingActive = Boolean(account) && !onboardingDismissed && (
     account?.emailVerified === false || (overview !== null && overview.children.length === 0)
@@ -419,6 +450,24 @@ export function App() {
               </section>
             )}
 
+            {view === 'overview' && familyPaused && (
+              <section className="mb-space-lg rounded-xl border border-secondary-container bg-secondary-fixed p-space-md">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <span className="material-symbols-outlined text-[24px] text-secondary">pause_circle</span>
+                    <div>
+                      <p className="font-title-md text-title-md text-on-secondary-fixed">Familien-Sofortpause aktiv</p>
+                      <p className="font-body-sm text-body-sm text-on-secondary-fixed-variant">Alle Sprach- und Chat-Räume sind vorübergehend gesperrt.</p>
+                    </div>
+                  </div>
+                  <button type="button" onClick={toggleFamilyPause} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-container px-4 py-2.5 font-label-md text-label-md text-on-primary shadow-[0_3px_0_#003f38] transition-all hover:bg-primary active:translate-y-[2px]">
+                    <span className="material-symbols-outlined text-[18px]">play_circle</span>
+                    Aufheben
+                  </button>
+                </div>
+              </section>
+            )}
+
             {/* ===== Metric KPI Row ===== */}
             <section className={`${view === 'overview' ? 'grid' : 'hidden'} grid-cols-1 gap-space-md mb-space-lg sm:grid-cols-2 xl:grid-cols-4`} id="kpi">
               <div className="flex flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-lowest p-space-md transition-shadow hover:shadow-md">
@@ -532,6 +581,38 @@ export function App() {
               )}
             </section>
 
+            {view === 'overview' && (
+              <section className="mb-space-lg rounded-xl border border-outline-variant bg-surface-container-lowest p-space-lg">
+                <div className="mb-space-md flex items-center justify-between gap-3">
+                  <h2 className="font-title-lg text-title-lg text-on-surface">Letzte Ereignisse</h2>
+                  <button type="button" className="font-label-md text-label-md text-primary hover:underline" onClick={() => changeView('audit')}>Alle im Audit-Log ansehen</button>
+                </div>
+                <div className="divide-y divide-outline-variant">
+                  {auditEntries.slice(0, 4).map((entry) => (
+                    <div key={entry.id} className="flex items-center justify-between gap-3 py-3">
+                      <div className="flex items-center gap-3">
+                        <span className="material-symbols-outlined text-[20px] text-primary">{AUDIT_ICONS[entry.action] ?? 'circle'}</span>
+                        <span className="font-body-md text-body-md text-on-surface">{AUDIT_LABELS[entry.action] ?? entry.action}</span>
+                      </div>
+                      <span className="shrink-0 font-mono-sm text-mono-sm text-on-surface-variant">{new Date(entry.createdAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+                    </div>
+                  ))}
+                  {auditEntries.length === 0 && <p className="py-3 font-body-sm text-body-sm text-on-surface-variant">Noch keine Ereignisse.</p>}
+                </div>
+              </section>
+            )}
+
+            {view === 'freigaben' && (
+              <div className="mb-space-md flex flex-wrap items-center gap-2 border-b border-outline-variant pb-3">
+                <button type="button" onClick={() => setFriendFilter('pending')} className={`rounded-full px-4 py-2 font-label-md text-label-md transition-colors ${friendFilter === 'pending' ? 'bg-primary-container text-on-primary' : 'border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low'}`}>
+                  Ausstehende Prüfungen ({pending.length})
+                </button>
+                <button type="button" onClick={() => setFriendFilter('approved')} className={`rounded-full px-4 py-2 font-label-md text-label-md transition-colors ${friendFilter === 'approved' ? 'bg-primary-container text-on-primary' : 'border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low'}`}>
+                  Aktive Freundschaften ({approvedFriendships.length})
+                </button>
+              </div>
+            )}
+
             {/* ===== Freigaben + Kind hinzufügen ===== */}
             <section className={`${view === 'freigaben' ? 'grid' : 'hidden'} grid-cols-1 gap-space-lg mb-space-lg lg:grid-cols-2`}>
               <div className="bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-audit flex flex-col" id="freigaben">
@@ -539,28 +620,57 @@ export function App() {
                   <span className="material-symbols-outlined text-[24px]">how_to_reg</span>
                   <h3 className="font-headline-sm text-headline-sm text-on-surface">Freundschafts-Freigaben</h3>
                 </div>
-                {visiblePending.map((friendship) => (
-                  <div key={friendship.id} className="p-space-sm rounded-xl bg-surface-container-low flex items-center justify-between gap-space-sm mb-2">
-                    <div className="min-w-0">
-                      <p className="font-label-md text-label-md text-on-surface">{friendship.peer.displayName}</p>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant">
-                        {friendship.status === 'pending_child'
-                          ? (friendship.childApproved ? 'Kind hat bestätigt' : 'Wartet auf Bestätigung des Kindes')
-                          : (friendship.parentApproved ? 'Freigegeben' : 'Wartet auf Freigabe der Eltern')}
-                      </p>
-                      <p className="font-body-sm text-body-sm text-outline">Kind: {friendship.childApproved ? '✓' : '…'} · Eltern: {friendship.parentApproved ? '✓' : '…'}</p>
-                    </div>
-                    <div className="flex flex-col sm:flex-row gap-2 shrink-0">
-                      {friendship.parentApprovedByMe ? (
-                        <span className="px-3 py-2 rounded-xl bg-primary-container/15 text-primary font-label-sm text-label-sm text-center">Von dir freigegeben</span>
-                      ) : (
-                        <button disabled={busy} className="px-3 py-2 rounded-xl bg-primary text-on-primary font-label-sm text-label-sm shadow-[0_3px_0_#003f38] hover:bg-primary-container transition-all active:translate-y-[2px]" onClick={() => void run(() => post(`/parent/friendships/${friendship.id}/approve`))}>Freigeben</button>
-                      )}
-                      <button disabled={busy} className="px-3 py-2 rounded-xl bg-surface-container text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-high transition-all" onClick={() => void run(() => post(`/parent/friendships/${friendship.id}/reject`))}>Ablehnen</button>
-                    </div>
-                  </div>
-                ))}
-                {pending.length === 0 && <p className="font-body-sm text-body-sm text-on-surface-variant">Keine offenen Anfragen. Neue Anfragen erscheinen hier, sobald beide Kinder zugestimmt haben.</p>}
+                {friendFilter === 'approved' ? (
+                  <>
+                    {visibleApproved.map((friendship) => (
+                      <div key={friendship.id} className="mb-2 flex items-center justify-between gap-space-sm rounded-xl bg-surface-container-low p-space-sm">
+                        <div className="min-w-0">
+                          <p className="font-label-md text-label-md text-on-surface">{friendship.peer.displayName}</p>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">Aktive Freundschaft · E2EE-Kanal freigegeben</p>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-primary-container/15 px-3 py-1 font-label-sm text-label-sm text-primary">Aktiv</span>
+                      </div>
+                    ))}
+                    {approvedFriendships.length === 0 && (
+                      <div className="rounded-xl border border-outline-variant bg-surface-container-low px-5 py-8 text-center">
+                        <span className="material-symbols-outlined text-[32px] text-primary">group_add</span>
+                        <p className="mt-2 font-title-md text-title-md text-on-surface">Noch keine aktiven Freundschaften</p>
+                        <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Sobald beide Elternhäuser eine Anfrage freigeben, erscheint der Kontakt hier.</p>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {visiblePending.map((friendship) => (
+                      <div key={friendship.id} className="p-space-sm rounded-xl bg-surface-container-low flex items-center justify-between gap-space-sm mb-2">
+                        <div className="min-w-0">
+                          <p className="font-label-md text-label-md text-on-surface">{friendship.peer.displayName}</p>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">
+                            {friendship.status === 'pending_child'
+                              ? (friendship.childApproved ? 'Kind hat bestätigt' : 'Wartet auf Bestätigung des Kindes')
+                              : (friendship.parentApproved ? 'Freigegeben' : 'Wartet auf Freigabe der Eltern')}
+                          </p>
+                          <p className="font-body-sm text-body-sm text-outline">Kind: {friendship.childApproved ? '✓' : '…'} · Eltern: {friendship.parentApproved ? '✓' : '…'}</p>
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+                          {friendship.parentApprovedByMe ? (
+                            <span className="px-3 py-2 rounded-xl bg-primary-container/15 text-primary font-label-sm text-label-sm text-center">Von dir freigegeben</span>
+                          ) : (
+                            <button disabled={busy} className="px-3 py-2 rounded-xl bg-primary text-on-primary font-label-sm text-label-sm shadow-[0_3px_0_#003f38] hover:bg-primary-container transition-all active:translate-y-[2px]" onClick={() => void run(() => post(`/parent/friendships/${friendship.id}/approve`))}>Freigeben</button>
+                          )}
+                          <button disabled={busy} className="px-3 py-2 rounded-xl bg-surface-container text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-high transition-all" onClick={() => void run(() => post(`/parent/friendships/${friendship.id}/reject`))}>Ablehnen</button>
+                        </div>
+                      </div>
+                    ))}
+                    {pending.length === 0 && (
+                      <div className="rounded-xl border border-outline-variant bg-surface-container-low px-5 py-8 text-center">
+                        <span className="material-symbols-outlined text-[32px] text-primary">group_add</span>
+                        <p className="mt-2 font-title-md text-title-md text-on-surface">Keine offenen Freundschaftsanfragen</p>
+                        <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Neue Anfragen erscheinen hier, sobald beide Kinder zugestimmt haben. Fremde können Ihr Kind nicht suchen.</p>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
 
               <div className="bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-audit flex flex-col" id="kind-hinzufuegen">
@@ -594,12 +704,21 @@ export function App() {
             {/* ===== Räume + Audit ===== */}
             <section className={`${view === 'audit' || view === 'raeume' || view === 'konto' ? 'grid' : 'hidden'} grid-cols-1 gap-space-lg mb-space-lg lg:grid-cols-12`}>
               <div className={`${view === 'audit' ? 'flex lg:col-span-12' : 'hidden'} bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-audit flex-col`} id="audit">
-                <div className="flex items-center gap-1.5 mb-space-md text-primary">
-                  <span className="material-symbols-outlined text-[24px]">history</span>
-                  <h3 className="font-headline-sm text-headline-sm text-on-surface">Kürzliche Aktivitäten</h3>
+                <div className="mb-space-md flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-1.5 text-primary">
+                    <span className="material-symbols-outlined text-[24px]">history</span>
+                    <h3 className="font-headline-sm text-headline-sm text-on-surface">Kürzliche Aktivitäten</h3>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input className="bb-input h-9 w-full sm:w-56" placeholder="Ereignis suchen …" value={auditSearch} onChange={(event) => setAuditSearch(event.target.value)} />
+                    <button type="button" className="inline-flex items-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2 font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low" onClick={exportAuditCsv}>
+                      <span className="material-symbols-outlined text-[16px]">download</span>
+                      CSV
+                    </button>
+                  </div>
                 </div>
                 <div className="flex flex-col gap-2">
-                  {auditEntries.map((entry) => (
+                  {visibleAudit.map((entry) => (
                     <div key={entry.id} className="p-space-sm rounded-xl bg-surface-container-low flex items-start justify-between gap-space-sm">
                       <div className="flex items-start gap-2">
                         <div className="w-8 h-8 rounded-lg bg-surface-container text-primary flex items-center justify-center shrink-0 mt-0.5">
@@ -613,7 +732,7 @@ export function App() {
                       <span className="font-mono-sm text-mono-sm text-outline shrink-0">{new Date(entry.createdAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
                     </div>
                   ))}
-                  {auditEntries.length === 0 && <p className="font-body-sm text-body-sm text-on-surface-variant">Noch keine Aktivitäten. Aktionen wie Freigaben, Regeländerungen und Bonus erscheinen hier revisionssicher.</p>}
+                  {visibleAudit.length === 0 && <p className="font-body-sm text-body-sm text-on-surface-variant">{auditSearch ? 'Keine passenden Ereignisse gefunden.' : 'Noch keine Aktivitäten. Aktionen wie Freigaben, Regeländerungen und Bonus erscheinen hier revisionssicher.'}</p>}
                 </div>
               </div>
 
