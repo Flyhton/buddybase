@@ -167,7 +167,7 @@ corepack pnpm --filter @kidsplace/server test
 corepack pnpm --filter @kidsplace/client build
 ```
 
-Erwartet: **23 Rust-Tests**, **40 Server-Tests**, Client-Build ohne Fehler.
+Erwartet: **30 Rust-Tests**, **50 Server-Tests**, Client-Build ohne Fehler.
 
 ---
 

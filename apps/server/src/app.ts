@@ -983,7 +983,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.get('/api/voice/config', async (_request, reply) => {    await reply.send({ enabled: livekitConfigured(), url: livekitConfigured() ? config.livekit.url : null });
   });
 
-  app.post('/api/voice/token', { preHandler: requireAccount }, async (request, reply) => {
+  app.post('/api/voice/token', { preHandler: [requireCurrentClient, requireAccount] }, async (request, reply) => {
     try {
       const body = request.body as {
         roomId?: string;

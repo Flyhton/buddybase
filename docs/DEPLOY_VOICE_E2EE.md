@@ -68,11 +68,11 @@ opake `voice_room_key`-Envelopes, nie den Key.
 ```bash
 # Rust: Voice-AAD, Epoch-Ratchet, Envelope-Signatur, Ring-Clear
 cd apps/client/src-tauri && cargo test --lib
-# → 27 Tests
+# → 30 Tests
 
 # Server: Claim (NX), Voice-Envelope-TTL, Envelope-Routing
 corepack pnpm --filter @kidsplace/server test
-# → 42 Tests
+# → 50 Tests
 
 # Client: Worker-Bundling + TypeScript
 corepack pnpm --filter @kidsplace/client build
