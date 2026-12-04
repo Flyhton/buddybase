@@ -15,6 +15,16 @@ interface Overview {
 }
 
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const DAY_MS = 86_400_000;
+
+type AuditType = 'Freigabe' | 'Zeitlimit' | 'Gerät' | 'Sicherheit';
+
+function auditTypeOf(action: string): AuditType {
+  if (action.startsWith('friendship.')) return 'Freigabe';
+  if (['rules.updated', 'bonus.granted', 'child.paused', 'child.resumed', 'family.paused', 'family.resumed', 'grade.updated'].includes(action)) return 'Zeitlimit';
+  if (action.startsWith('device.') || ['child.created', 'pairing.created'].includes(action)) return 'Gerät';
+  return 'Sicherheit';
+}
 
 const AUDIT_LABELS: Record<string, string> = {
   'friendship.approved': 'Freundschaft freigegeben',
@@ -78,6 +88,9 @@ export function App() {
   const [view, setView] = useState<DashboardView>('overview');
   const [friendFilter, setFriendFilter] = useState<'pending' | 'approved'>('pending');
   const [auditSearch, setAuditSearch] = useState('');
+  const [auditPeriod, setAuditPeriod] = useState<'30d' | '7d' | 'all'>('30d');
+  const [auditChild, setAuditChild] = useState('all');
+  const [auditType, setAuditType] = useState<'all' | AuditType>('all');
   const [familyNameDraft, setFamilyNameDraft] = useState('');
   const [familyPaused, setFamilyPaused] = useState(false);
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
@@ -199,12 +212,15 @@ export function App() {
   const visibleChildren = query ? children.filter((child) => child.displayName.toLowerCase().includes(query) || child.username.toLowerCase().includes(query)) : children;
   const visiblePending = query ? pending.filter((friendship) => friendship.peer.displayName.toLowerCase().includes(query)) : pending;
   const visibleApproved = query ? approvedFriendships.filter((friendship) => friendship.peer.displayName.toLowerCase().includes(query)) : approvedFriendships;
-  const visibleAudit = auditSearch.trim()
-    ? auditEntries.filter((entry) => {
-        const haystack = `${AUDIT_LABELS[entry.action] ?? entry.action} ${entry.actor} ${entry.target}`.toLowerCase();
-        return haystack.includes(auditSearch.trim().toLowerCase());
-      })
-    : auditEntries;
+  const visibleAudit = auditEntries.filter((entry) => {
+    const cutoff = auditPeriod === 'all' ? 0 : Date.now() - (auditPeriod === '7d' ? 7 : 30) * DAY_MS;
+    if (entry.createdAt < cutoff) return false;
+    if (auditChild !== 'all' && !entry.target.toLowerCase().includes(auditChild.toLowerCase())) return false;
+    if (auditType !== 'all' && auditTypeOf(entry.action) !== auditType) return false;
+    if (!auditSearch.trim()) return true;
+    const haystack = `${AUDIT_LABELS[entry.action] ?? entry.action} ${entry.actor} ${entry.target}`.toLowerCase();
+    return haystack.includes(auditSearch.trim().toLowerCase());
+  });
 
   const toggleFamilyPause = () => {
     if (!window.confirm(familyPaused ? 'Pause für ALLE Kinder aufheben?' : 'Sprach- und Chatzugriff für ALLE Kinder jetzt sofort pausieren?')) return;
@@ -230,7 +246,7 @@ export function App() {
     const escape = (value: string) => `"${value.replace(/"/g, '""')}"`;
     const rows = [
       ['Zeitpunkt', 'Aktion', 'Akteur', 'Ziel'],
-      ...auditEntries.map((entry) => [
+      ...visibleAudit.map((entry) => [
         new Date(entry.createdAt).toISOString(),
         AUDIT_LABELS[entry.action] ?? entry.action,
         entry.actor,
@@ -717,6 +733,24 @@ export function App() {
                       CSV
                     </button>
                   </div>
+                </div>
+                <div className="mb-space-md grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <select className="bb-input" value={auditPeriod} onChange={(event) => setAuditPeriod(event.target.value as typeof auditPeriod)} aria-label="Zeitraum">
+                    <option value="30d">Zeitraum: Letzte 30 Tage</option>
+                    <option value="7d">Zeitraum: Letzte 7 Tage</option>
+                    <option value="all">Zeitraum: Gesamt</option>
+                  </select>
+                  <select className="bb-input" value={auditChild} onChange={(event) => setAuditChild(event.target.value)} aria-label="Kind">
+                    <option value="all">Kind: Alle</option>
+                    {children.map((child) => <option key={child.id} value={child.displayName}>Kind: {child.displayName}</option>)}
+                  </select>
+                  <select className="bb-input" value={auditType} onChange={(event) => setAuditType(event.target.value as typeof auditType)} aria-label="Ereignistyp">
+                    <option value="all">Ereignistyp: Alle</option>
+                    <option value="Freigabe">Freigabe &amp; Kontakte</option>
+                    <option value="Zeitlimit">Zeitlimits &amp; Pause</option>
+                    <option value="Gerät">Geräte &amp; Sicherheit</option>
+                    <option value="Sicherheit">Sicherheit &amp; Konto</option>
+                  </select>
                 </div>
                 <div className="flex flex-col gap-2">
                   {visibleAudit.map((entry) => (
