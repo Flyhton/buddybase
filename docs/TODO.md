@@ -70,6 +70,21 @@ setzt die Rechte in einem Schritt.
 - [ ] Modul-Routen/Deep-Links für die Dashboard-Bereiche (aktuell Scroll-Anker statt eigener Routen).
 - [ ] Dashboard-UI-Feinschliff nach der neuen Spec (leere Zustände, mobile Navigation, konsistente Tabellen).
 
+## P1-Design-Lücken (bewusst nicht gebaut)
+
+Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt sie unterstützen. Vollständige Liste mit Begründung: **`docs/STITCH_BRIEF.md`, Abschnitt 11**.
+
+- [ ] YubiKey/WebAuthn und 2FA
+- [ ] Eltern-PIN-Gate
+- [ ] Pro-Freundschaft Chat-/Voice-Rechte
+- [ ] Elternseitiges Freundschafts-Widerrufen
+- [ ] Kind-Sitzungsübersicht und Session-Kill
+- [ ] Raum-Pause und Warteraum-Regeln pro Raum
+- [ ] Live-Mitgliederzahlen pro Raum
+- [ ] Vollständiger DSGVO-Datenexport
+- [ ] Konfigurierbare Vorwarnung / „keine Auto-Anrufe“ / Medienfilter
+- [ ] Erweiterte Audit-Filter und Offline-Retry-Dashboard
+
 ## Offene Betriebspunkte
 
 - [ ] **coturn/TURN produktiv:** Zertifikat für `turn.buddy-base.de`, Ports 3478/tcp+udp und 5349/tcp+udp, `TURN_HOST`/`TURN_SHARED_SECRET`, `/api/voice/ice` prüfen.

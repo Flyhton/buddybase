@@ -351,3 +351,48 @@ Diese Fragen soll das Design sichtbar machen, aber nicht vorwegnehmen:
 ## 10. Kompakter Stitch-Prompt
 
 > Design a cohesive product system for **BuddyBase**, a private, German, ad-free chat and voice platform for kids (7–13) with a parent dashboard and a Windows desktop client. The brand is tactile, friendly, gaming-literate, and trustworthy — never childish or corporate. Use Base Teal `#00B4A2`, Buddy Coral `#FF6B5B`, Electric Volt `#FFD166`; dark chat/voice surfaces (`#12161F`, `#1A202C`, `#232B3A`) and a calm light parent dashboard (`#F4F7FA`, `#FFFFFF`). Typography: Fredoka for headlines, Nunito for body, JetBrains Mono for timers/codes. Core screens: marketing website (Start, Kids, Parents, Download, Guide, Imprint), parent dashboard (overview, approvals, time limits, devices, rooms, audit), and Windows client (setup, login, friends, chat, voice with PTT and E2EE status, settings, info, timeout/update/call overlays). No public feeds, no strangers, no ads, no dark patterns, no parent access to chat contents. German UI copy. Deliver responsive screens, all empty/loading/error/blocked states, and a reusable component library.
+
+---
+
+## 11. Bewusst nicht übernommene Stitch-Elemente (Stand 05.12.2026)
+
+Diese Liste ist die verbindliche Referenz für künftige Stitch-Runden: Elemente hier dürfen **nicht** als fertige Funktion dargestellt werden, solange Backend/Produkt sie nicht wirklich unterstützen.
+
+### 11.1 Fehlende Backend-/Produktfunktionen
+
+| Stitch-Element | Warum nicht übernommen | Was zuerst nötig wäre |
+|---|---|---|
+| **YubiKey / Hardware-Schlüssel** | Keine WebAuthn-/Hardware-Key-Integration. Geräte werden über E2EE-Key-Registrierung und Eltern-Codes gekoppelt. | WebAuthn/CTAP, Credential-Verwaltung, Fallback, Tests |
+| **2-Faktor-Login aktiv** | Kein zweiter Faktor für Elternkonten implementiert. | TOTP/WebAuthn + Recovery-Codes + UI |
+| **Eltern-PIN** | Es gibt eine Kinder-PIN, aber keine Eltern-PIN als Gate vor Einstellungen. | PIN-Hash, Verifikation, Sperr-/Reset-Flow |
+| **Pro-Freundschaft Chat-/Voice-Berechtigungen** | `FriendshipView` kennt keine Rechtefelder; Freigabe ist aktuell all-or-nothing. | Schema-/API-Erweiterung pro Freundschaft + Enforcement |
+| **Elternseitiges „Freundschaft widerrufen“** | Eltern können Anfragen freigeben/ablehnen; Entfernen/Blockieren liegt aktuell beim Kind (`/api/friends/:id`). | Parent-Endpunkt + Audit + UI |
+| **Kind-Sitzungsübersicht mit Client-Version/E2EE-Status** | Auth-Sessions sind account-/gerätebezogen; Kind-Sessions, Client-Version und Netzwerkstatus werden nicht so exponiert. | Parent-Session-API, sichere Metadaten, Session-Kill |
+| **„Sitzung beenden“ pro Kindgerät** | Es gibt Geräte-Widerruf, aber keinen separaten Session-Kill pro Kind-Session im Dashboard. | Session-ID-basierter Revoke + UI |
+| **„Schutzlevel: Maximal“ / „Alle Sitzungen verifiziert“** | Es gibt keinen berechneten oder zertifizierten Schutzlevel. | Definierte Metrik + serverseitige Berechnung |
+| **ISO-27001-Rechenzentrum / Frankfurt** | Nicht verifiziert und keine Zertifizierungsangabe im Produkt. | Nachweis + Freigabe der Aussage |
+| **Warteraum erzwingen pro Raum** | Voice-Warteraum existiert, aber kein per-Raum-Konfigurationsfeld/API. | Raum-Schema + Policy + UI |
+| **Raum pausieren pro Raum** | Es gibt Familien-/Kind-Pause, aber keine Raum-Pause. | Raum-Status + Enforcement + Audit |
+| **Standard-Warteraum-Regeln** | Keine raumübergreifende Regelkonfiguration vorhanden. | Settings-Modell + API |
+| **„3/6 aktiv“ / Live-Mitgliederzahl pro Raum** | `RoomView` liefert Mitgliederzahl, aber keine Live-Aktivzählung für Text-Räume. | Presence-/Occupancy-API pro Raum |
+| **DSGVO-Export (CSV) als Serverfunktion** | Wir exportieren derzeit nur das echte Audit-Log clientseitig als CSV. Ein vollständiger DSGVO-Datenexport fehlt. | Export-Job, Dateninventar, Auth, Löschkonzept |
+| **„Sanfte Vorwarnung“ als konfigurierbarer Toggle** | `usage:warning` existiert automatisch; es gibt keinen per-Kind-Schalter. | Regel-Feld + UI + Enforcement |
+| **„Keine Auto-Anrufe“ als Regel** | Anrufe müssen immer aktiv angenommen/abgelehnt werden; kein Regel-Feld nötig/vorhanden. | Produktentscheidung + Schema |
+| **„Strikter Medien-Filter“** | `chatFilter` filtert Text; ein separater Sticker-/Bild-Filter ist nicht implementiert. | Medien-Pipeline + Moderationsregeln |
+| **Erweiterte Audit-Filter (Zeitraum/Kind/Typ)** | Aktuell ist nur die Freitextsuche umgesetzt. | Filter-API/Client-Filter + UI |
+| **Offline-/Retry-Dashboard mit Skeletons** | Der echte Client zeigt aktuell Auth-/Fehlerzustände, aber kein Offline-Dashboard mit Skeleton-Daten. | Retry-/Cache-Strategie + Zustandsmodell |
+
+### 11.2 Technisch nicht übernommene Stitch-Exporte
+
+Diese Dinge sind **keine** Produktfunktionen und werden grundsätzlich nicht übernommen:
+
+- Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`)
+- Tailwind-CDN (`cdn.tailwindcss.com`)
+- extern gehostete Google-/Aida-Bilder (`lh3.googleusercontent.com`)
+- `data-alt` statt echtem `alt`
+- Dummy-Daten („Finn“, „Mia“, „Familie Weber“, 2025er-Daten)
+- `href="#"`-Platzhalter
+- Inline-Tailwind-Konfiguration statt Build-Konfiguration
+- erfundene Badges/Siegel/Zertifikate
+
+**Regel:** Stitch liefert das visuelle Ziel. Die Umsetzung erfolgt ausschließlich mit lokalen Assets, selbst gehosteten Fonts, kompiliertem Tailwind und den realen API-Feldern. Fehlende Funktionen bleiben sichtbar als Backlog markiert – sie werden nicht als funktionsfähig ins UI gebaut.
