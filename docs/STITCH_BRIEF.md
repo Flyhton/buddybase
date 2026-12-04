@@ -379,7 +379,7 @@ Diese Liste ist die verbindliche Referenz für künftige Stitch-Runden: Elemente
 | **„Sanfte Vorwarnung“ als konfigurierbarer Toggle** | `usage:warning` existiert automatisch; es gibt keinen per-Kind-Schalter. | Regel-Feld + UI + Enforcement |
 | **„Keine Auto-Anrufe“ als Regel** | Anrufe müssen immer aktiv angenommen/abgelehnt werden; kein Regel-Feld nötig/vorhanden. | Produktentscheidung + Schema |
 | **„Strikter Medien-Filter“** | `chatFilter` filtert Text; ein separater Sticker-/Bild-Filter ist nicht implementiert. | Medien-Pipeline + Moderationsregeln |
-| **Erweiterte Audit-Filter (Zeitraum/Kind/Typ)** | Aktuell ist nur die Freitextsuche umgesetzt. | Filter-API/Client-Filter + UI |
+| **Erweiterte Audit-Filter (Zeitraum/Kind/Typ)** | **Umgesetzt am 05.12.2026** – Freitextsuche plus Zeitraum-, Kind- und Ereignistyp-Filter im Dashboard. | – |
 | **Offline-/Retry-Dashboard mit Skeletons** | Der echte Client zeigt aktuell Auth-/Fehlerzustände, aber kein Offline-Dashboard mit Skeleton-Daten. | Retry-/Cache-Strategie + Zustandsmodell |
 
 ### 11.2 Technisch nicht übernommene Stitch-Exporte

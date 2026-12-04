@@ -83,7 +83,8 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 - [ ] Live-Mitgliederzahlen pro Raum
 - [ ] Vollständiger DSGVO-Datenexport
 - [ ] Konfigurierbare Vorwarnung / „keine Auto-Anrufe“ / Medienfilter
-- [ ] Erweiterte Audit-Filter und Offline-Retry-Dashboard
+- [x] Erweiterte Audit-Filter (Zeitraum/Kind/Typ)
+- [ ] Offline-Retry-Dashboard
 
 ## Offene Betriebspunkte
 
