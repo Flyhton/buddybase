@@ -25,6 +25,15 @@ export const verifyEmailSchema = z.object({
   code: z.string().regex(/^\d{6}$/),
 });
 
+export const requestPasswordResetSchema = z.object({
+  email: z.email().max(200),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(20).max(200),
+  password: z.string().min(8).max(128),
+});
+
 export const pairingLoginSchema = z.object({
   code: z.string().regex(/^\d{6}$/),
 });

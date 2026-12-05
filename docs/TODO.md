@@ -84,6 +84,7 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 - [ ] YubiKey/WebAuthn
 - [x] 2FA für Eltern (TOTP inkl. Einmal-Recovery-Codes)
 - [x] Eltern-PIN-Gate für destruktive Aktionen
+- [x] Self-Service-Passwort-Reset per E-Mail-Link (30 Min, Einmal-Token, beendet alle Sessions)
 - [ ] Pro-Freundschaft Chat-/Voice-Rechte
 - [x] Elternseitiges Freundschafts-Widerrufen inkl. Audit
 - [x] Kind-Sitzungsübersicht (Gerät, Client-Typ, letzte Aktivität, E2EE-Schlüssel)

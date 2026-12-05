@@ -73,7 +73,7 @@
 - Login-Rate-Limit: 8 Fehlversuche pro Kennung+IP, 60 pro IP / 15 Min
 - Device-Approval (6-stelliger Code, 10 Min, 8 Versuche), Pairing-Code (15 Min, 8 Versuche)
 - E-Mail-Verifikation (6-stellig, 10 Min, 8 Versuche)
-- Kein Self-Service-Passwort-Reset, keine 2FA für Elternkonten
+- Self-Service-Passwort-Reset per E-Mail-Link (30 Min, Einmal-Token, nur Hash gespeichert); 2FA für Elternkonten (TOTP + Recovery-Codes)
 
 ### E. Server-Härtung & Betrieb
 
@@ -111,7 +111,7 @@
 ### Mittel
 10. Session-Tokens werden nicht rotiert; keine Geräte-/Session-Übersicht.
 11. Passwort-Hashing scrypt statt Argon2id (akzeptabel, aber nicht Best Practice).
-12. Kein Self-Service-Passwort-Reset, keine 2FA für Eltern.
+12. ~~Kein Self-Service-Passwort-Reset, keine 2FA für Eltern.~~ Behoben: E-Mail-Reset-Link, TOTP-2FA mit Recovery-Codes.
 13. Keine CSP; keine Verschlüsselung „at rest“ (DB/Backups).
 14. CI installiert ohne `--frozen-lockfile`; keine Dependency-/SCA-Prüfung.
 15. Account-Enumeration über öffentlichen Username-Check.

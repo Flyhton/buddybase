@@ -142,12 +142,17 @@ export async function login(kind: 'adult' | 'child', identifier: string, secret:
 
 export async function createSession(reply: FastifyReply, accountId: string, sameSite: 'lax' | 'strict' | 'none' = config.cookieSameSite): Promise<void> {
   const token = newToken();
+  const hash = tokenHash(token);
   await cache.set(
-    sessionKey(tokenHash(token)),
+    sessionKey(hash),
     JSON.stringify({ accountId, expiresAt: now() + config.sessionTtlSeconds * 1000 }),
     'EX',
     config.sessionTtlSeconds,
   );
+  // Index pro Konto, damit z. B. ein Passwort-Reset alle Cookie-Sessions beenden kann.
+  const indexKey = accountSessionsKey(accountId);
+  await cache.sadd(indexKey, hash);
+  await cache.expire(indexKey, config.sessionTtlSeconds + 60);
   void reply.setCookie(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite,
@@ -159,8 +164,30 @@ export async function createSession(reply: FastifyReply, accountId: string, same
 
 export async function destroySession(request: FastifyRequest, reply: FastifyReply): Promise<void> {
   const token = request.cookies?.[COOKIE_NAME];
-  if (token) await cache.del(sessionKey(tokenHash(token)));
+  if (token) {
+    const hash = tokenHash(token);
+    const raw = await cache.get(sessionKey(hash));
+    if (raw) {
+      try {
+        const session = JSON.parse(raw) as { accountId?: string };
+        if (session.accountId) await cache.srem(accountSessionsKey(session.accountId), hash);
+      } catch { /* defekter Eintrag */ }
+    }
+    await cache.del(sessionKey(hash));
+  }
   void reply.clearCookie(COOKIE_NAME, { path: '/', sameSite: config.cookieSameSite, secure: true });
+}
+
+/** Beendet alle Cookie-Sessions eines Kontos (z. B. nach Passwort-Reset). */
+export async function revokeCookieSessionsForAccount(accountId: string): Promise<void> {
+  const indexKey = accountSessionsKey(accountId);
+  const hashes = await cache.smembers(indexKey);
+  if (hashes.length) await cache.del(...hashes.map((hash) => sessionKey(hash)));
+  await cache.del(indexKey);
+}
+
+function accountSessionsKey(accountId: string): string {
+  return `sessions:account:${accountId}`;
 }
 
 /** Lädt ein Konto per ID (z. B. aus einem WS-Ticket). */

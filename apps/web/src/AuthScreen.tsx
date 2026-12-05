@@ -15,8 +15,10 @@ interface AuthScreenProps {
   displayName: string;
   setDisplayName: (value: string) => void;
   error: string;
+  notice?: string;
   busy: boolean;
   onSubmit: (event: FormEvent) => void;
+  onForgotPassword: () => void;
 }
 
 const FEATURES = [
@@ -46,7 +48,7 @@ const BADGES = ['Keine Werbung', 'Keine Fremden', 'E2E-verschlüsselt', 'Open So
 
 export function AuthScreen({
   authMode, setAuthMode, email, setEmail, password, setPassword, totp, setTotp,
-  familyName, setFamilyName, displayName, setDisplayName, error, busy, onSubmit,
+  familyName, setFamilyName, displayName, setDisplayName, error, notice, busy, onSubmit, onForgotPassword,
 }: AuthScreenProps) {
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col">
@@ -145,6 +147,7 @@ export function AuthScreen({
           </div>
 
           {error && <div className="p-3 rounded-xl bg-error-container text-on-error-container font-label-sm text-label-sm">{error}</div>}
+          {notice && <div className="p-3 rounded-xl bg-primary-container/10 text-primary font-label-sm text-label-sm">{notice}</div>}
 
           {authMode === 'register' && (
             <>
@@ -168,7 +171,7 @@ export function AuthScreen({
           </button>
 
           <p className="text-center font-body-sm text-body-sm text-on-surface-variant">
-            Passwort vergessen? <a className="text-primary font-label-md hover:underline" href="mailto:info@buddy-base.de">info@buddy-base.de</a>
+            Passwort vergessen? <button type="button" className="text-primary font-label-md hover:underline" onClick={onForgotPassword}>Zurücksetzen</button>
           </p>
 
           <div className="pt-3 border-t border-surface-container-high/70 text-center font-body-sm text-body-sm text-on-surface-variant">

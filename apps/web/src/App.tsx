@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { PairingCodeView, AuditEntryView, ChildProfile, FriendshipView, PublicAccount, RoomView, TimeWindow, TrustedDeviceView, ParentSessionView } from '@kidsplace/shared';
 import { api, post, put, patch } from './api';
 import { AuthScreen } from './AuthScreen';
+import { PasswordResetScreen } from './PasswordResetScreen';
 import { AvatarSelect } from './AvatarSelect';
 import { AvatarFace } from './AvatarFace';
 import { OnboardingFlow } from './OnboardingFlow';
@@ -114,6 +115,9 @@ export function App() {
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [familyWaitingMin, setFamilyWaitingMin] = useState(2);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [forgotMode, setForgotMode] = useState(false);
+  const [resetToken, setResetToken] = useState(() => new URLSearchParams(window.location.search).get('reset') ?? '');
+  const [authNotice, setAuthNotice] = useState('');
   const [familyName, setFamilyName] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [newChild, setNewChild] = useState({ displayName: '', username: '', pin: '', avatar: '🦊', grade: 4 });
@@ -277,6 +281,34 @@ export function App() {
     }
   };
 
+  if (!account && (resetToken || forgotMode)) {
+    const backToLogin = () => {
+      setResetToken('');
+      setForgotMode(false);
+      if (window.location.search) window.history.replaceState({}, '', window.location.pathname);
+    };
+    return (
+      <PasswordResetScreen
+        mode={resetToken ? 'reset' : 'request'}
+        token={resetToken || undefined}
+        initialEmail={email}
+        onBack={backToLogin}
+        onRequest={async (value) => {
+          setEmail(value);
+          await post('/auth/password/forgot', { email: value });
+        }}
+        onReset={async (token, newPassword) => {
+          await post('/auth/password/reset', { token, password: newPassword });
+          setPassword('');
+          setTotp('');
+          setAuthNotice('Passwort geändert. Bitte melde dich mit dem neuen Passwort an.');
+          setError('');
+          backToLogin();
+        }}
+      />
+    );
+  }
+
   if (!account) {
     return (
       <AuthScreen
@@ -293,9 +325,11 @@ export function App() {
         displayName={displayName}
         setDisplayName={setDisplayName}
         error={error}
+        notice={authNotice}
         busy={busy}
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
+          setAuthNotice('');
           void run(async () => {
             const result = authMode === 'register'
               ? await post<{ account: PublicAccount }>('/auth/register-adult', { email, password, displayName, familyName })
@@ -303,6 +337,11 @@ export function App() {
             setAccount(result.account);
             await load();
           });
+        }}
+        onForgotPassword={() => {
+          setAuthNotice('');
+          setError('');
+          setForgotMode(true);
         }}
       />
     );

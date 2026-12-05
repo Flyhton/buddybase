@@ -172,6 +172,17 @@ export const emailVerifications = pgTable('email_verifications', {
   createdAt: bigint('created_at', { mode: 'number' }).notNull(),
 }, (table) => [index('idx_email_verifications_account').on(table.accountId)]);
 
+/** Einmal-Tokens für den elternseitigen Passwort-Reset (nur Hash gespeichert). */
+export const passwordResets = pgTable('password_resets', {
+  id: text('id').primaryKey(),
+  accountId: text('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  tokenHash: text('token_hash').notNull().unique(),
+  expiresAt: bigint('expires_at', { mode: 'number' }).notNull(),
+  usedAt: bigint('used_at', { mode: 'number' }),
+  ip: text('ip'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+}, (table) => [index('idx_password_resets_account').on(table.accountId)]);
+
 export const auditLog = pgTable('audit_log', {
   id: text('id').primaryKey(),
   actorId: text('actor_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),

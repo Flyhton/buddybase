@@ -6,7 +6,7 @@ import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestS
 import { accountById, accountFromRequest, currentAuth, COOKIE_NAME, createChild, createSession, currentAccount, destroySession, login, publicAccount, registerAdult, requireAccount, requireAdult, updateAvatar, type AccountRow } from './auth.js';
 import { id } from './crypto.js';
 import { hashSecret, verifySecret } from './crypto.js';
-import { config } from './config.js';
+import { config, isTest } from './config.js';
 import { cache, presenceKey } from './cache.js';
 import { blockFriendship, childApprove, getFriendship, listFriendships, parentDecision, removeFriendship, requestFriendship } from './friendships.js';
 import { events } from './events.js';
@@ -26,7 +26,7 @@ import { confirmDeviceApproval, createDeviceApproval, isTrustedDevice, listTrust
 import { confirmEmailVerification, consumePairingCode, createEmailVerification, createPairingCode, getOrCreatePairingCode, listChildrenForPairingCode } from './onboarding.js';
 import { deleteParentAccount } from './account-cleanup.js';
 import { getInfo, toggleInfoTodo } from './info.js';
-import { verifyEmailSchema, pairingChildrenSchema, setFamilyNameSchema } from '@kidsplace/shared';
+import { verifyEmailSchema, pairingChildrenSchema, setFamilyNameSchema, requestPasswordResetSchema, resetPasswordSchema } from '@kidsplace/shared';
 import { eq, and, desc, inArray, or, sql } from 'drizzle-orm';
 import { consumeRateLimit } from './rate-limit.js';
 import { consumeWsTicket, issueWsTicket } from './ws-ticket.js';
@@ -37,6 +37,7 @@ import { isVersionAtLeast } from './version.js';
 import { generateRecoveryCodes, generateTotpSecret, normalizeRecoveryCode, totpUri, verifyTotp } from './totp.js';
 import { decryptSecret, encryptSecret } from './secret-box.js';
 import { registerAdminRoutes } from './admin.js';
+import { completePasswordReset, requestPasswordReset } from './password-reset.js';
 import { createDeviceChallenge, verifyDeviceChallenge } from './device-auth.js';
 import { issueSession, listAuthSessions, revokeSession, revokeSessionsForDevice, revokeAllSessionsForAccount, rotateRefreshToken } from './tokens.js';
 
@@ -60,6 +61,7 @@ const errorCodes: Record<string, number> = {
   REFRESH_REUSE: 401, REFRESH_EXPIRED: 401, SESSION_REVOKED: 401, SESSION_NOT_FOUND: 404,
   PIN_CHANGED_RELOGIN: 403,
   TOTP_ALREADY_ENABLED: 409, TOTP_NOT_SETUP: 400, TOTP_INVALID: 401, TOTP_LOCKED: 429, PARENT_PIN_LOCKED: 429,
+  RESET_LINK_INVALID: 400,
 };
 
 async function assertUsageAllowed(account: AccountRow): Promise<void> {
@@ -233,6 +235,28 @@ export async function buildApp(): Promise<FastifyInstance> {
         text: `Hallo ${account.displayName},\n\ndein BuddyBase-Elternkonto wurde erstellt. Du kannst jetzt Kinderprofile anlegen und Freundschaftsanfragen verwalten.\n\nWichtig: Erst nach Kind-Bestätigung und der Freigabe durch beide Eltern wird ein Kinder-DM/Voice-Raum aktiv.\n\nBuddyBase`,
       });
       await reply.code(201).send({ account: publicAccount(account) });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.post('/api/auth/password/forgot', async (request, reply) => {
+    try {
+      const input = requestPasswordResetSchema.parse(request.body);
+      const resetToken = await requestPasswordReset(input.email, request.ip || 'unknown');
+      // Immer dieselbe Antwort – keine Auskunft, ob die Adresse existiert.
+      await reply.send(isTest && resetToken ? { ok: true, token: resetToken } : { ok: true });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.post('/api/auth/password/reset', async (request, reply) => {
+    try {
+      const input = resetPasswordSchema.parse(request.body);
+      const limit = await consumeRateLimit('password-reset-ip', request.ip || 'unknown', 20, 15 * 60);
+      if (!limit.allowed) {
+        await reply.header('Retry-After', String(Math.max(1, limit.resetIn))).code(429).send({ error: 'Zu viele Anfragen.', code: 'RATE_LIMITED' });
+        return;
+      }
+      await completePasswordReset(input.token, input.password);
+      await reply.send({ ok: true });
     } catch (error) { fail(reply, error); }
   });
 

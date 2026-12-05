@@ -603,3 +603,38 @@ describe('Info-Kanal, Familienname und Login-Schutz', () => {
     expect(pinRemoved.statusCode).toBe(200);
   });
 });
+
+describe('Passwort-Reset fuer Eltern', () => {
+  it('fordert einen Link an, setzt ein neues Passwort und beendet alte Sessions', async () => {
+    const parent = await call('POST', '/api/auth/register-adult', {
+      email: 'reset@example.com', password: 'altes-passwort', displayName: 'Reset Parent',
+    }, 'resetParent');
+    expect(parent.statusCode).toBe(201);
+
+    const forgot = await call('POST', '/api/auth/password/forgot', { email: 'reset@example.com' });
+    expect(forgot.statusCode).toBe(200);
+    const token = forgot.json().token as string;
+    expect(token).toBeTruthy();
+
+    const reset = await call('POST', '/api/auth/password/reset', { token, password: 'neues-passwort' });
+    expect(reset.statusCode).toBe(200);
+
+    const oldLogin = await call('POST', '/api/auth/login', { kind: 'adult', email: 'reset@example.com', password: 'altes-passwort' });
+    expect(oldLogin.statusCode).toBe(401);
+    const newLogin = await call('POST', '/api/auth/login', { kind: 'adult', email: 'reset@example.com', password: 'neues-passwort' });
+    expect(newLogin.statusCode).toBe(200);
+
+    const reuse = await call('POST', '/api/auth/password/reset', { token, password: 'drittes-passwort' });
+    expect(reuse.statusCode).toBe(400);
+    expect(reuse.json().code).toBe('RESET_LINK_INVALID');
+
+    const me = await call('GET', '/api/auth/me', undefined, 'resetParent');
+    expect(me.statusCode).toBe(401);
+  });
+
+  it('verraet nicht, ob eine Adresse existiert', async () => {
+    const res = await call('POST', '/api/auth/password/forgot', { email: 'niemand@example.com' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().token).toBeUndefined();
+  });
+});

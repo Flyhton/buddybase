@@ -293,3 +293,11 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 - **Support:** Familienübersicht/-suche, Login entsperren, E-Mail-Verifikation erneut senden, Familie/Kind pausieren, Bonuszeit, Kopplungscode, Geräte-/Session-Widerruf, Audit-Log. Keine Chat-/Voice-Inhalte.
 - **Betrieb:** Admin-Account per pnpm --filter @kidsplace/server admin:create <email> <passwort> [rolle]; statische Auslieferung über Apache-Alias; /admin live.
 - **Tests:** 62 Server- + 2 Client-Tests grün; corepack pnpm -r build inkl. pps/admin grün.
+## 2026-12-05 – Self-Service-Passwort-Reset für Eltern
+
+- **API:** POST /api/auth/password/forgot (immer neutrale Antwort, 3/15 Min pro E-Mail, 10/15 Min pro IP) und POST /api/auth/password/reset.
+- **Token:** 32 Byte Zufall, nur als SHA-256+Pepper-Hash in password_resets (Migration  017), 30 Min gültig, einmalig, pro Konto nur ein aktiver Reset.
+- **E-Mail:** Link auf `/dashboard/?reset=…` über den vorhandenen SMTP-Versand (uth@…).
+- **Sicherheit:** Reset beendet alle Bearer- und Cookie-Sessions; 2FA bleibt aktiv und wird nicht umgangen; Audit parent.password_reset_requested|completed.
+- **UI:** „Passwort vergessen?" im Eltern-Login, eigene Reset-Ansicht für Link-Anforderung und neues Passwort.
+- **Tests:** 64 Server- + 2 Client-Tests grün.
