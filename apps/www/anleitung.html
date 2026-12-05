@@ -25,7 +25,7 @@
   <body class="flex min-h-screen flex-col bg-surface font-body-lg text-body-lg text-on-surface antialiased">
     <header class="no-print sticky top-0 z-50 w-full border-b border-outline-variant bg-surface/95 backdrop-blur-xl">
       <div class="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-3 md:px-6 lg:px-8">
-        <a class="flex items-center gap-3" href="/" aria-label="BuddyBase Startseite">
+        <a class="flex shrink-0 items-center gap-3" href="/" aria-label="BuddyBase Startseite">
           <img alt="BuddyBase Logo" class="h-9 w-9 rounded-xl border border-outline-variant bg-surface-container-lowest object-contain" src="/assets/branding/buddybase-app-icon.svg" width="36" height="36" />
           <span class="font-headline-md text-headline-md tracking-tight text-primary">BuddyBase</span>
         </a>
@@ -41,7 +41,7 @@
             <span class="material-symbols-outlined text-[18px]">print</span>
             <span>Drucken / PDF</span>
           </button>
-          <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="/download">
+          <a class="hidden items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px] sm:inline-flex" href="/download">
             <span class="material-symbols-outlined text-[18px]">download</span>
             <span>Download</span>
           </a>
@@ -52,10 +52,10 @@
       </div>
     </header>
 
-    <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-10 pb-24 md:px-6">
+    <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-10 md:px-6">
       <div class="mb-8 space-y-2">
         <span class="inline-block rounded-full bg-primary-container/10 px-3 py-1 font-label-sm text-label-sm uppercase tracking-wider text-primary">Installations-Handbuch</span>
-        <h1 class="font-headline-lg text-headline-lg text-on-surface">BuddyBase auf Windows installieren</h1>
+        <h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">BuddyBase auf Windows installieren</h1>
         <p class="font-body-lg text-body-lg text-on-surface-variant">Diese Anleitung führt euch in etwa 10 Minuten vom Elternkonto bis zum ersten Chat. Für Kinder ist kein Administrator-Konto nötig.</p>
       </div>
 
@@ -146,7 +146,7 @@
       </div>
     </main>
 
-    <footer class="border-t border-outline-variant bg-surface-container-low">
+    <footer class="border-t border-outline-variant bg-surface-container-low pb-20 md:pb-0">
       <div class="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 md:flex-row md:px-6 lg:px-8">
         <div class="flex items-center gap-3">
           <span class="font-headline-sm text-headline-sm text-primary">BuddyBase</span>
@@ -168,6 +168,7 @@
         <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/kids"><span class="material-symbols-outlined">sports_esports</span><span class="font-label-sm text-label-sm">Für Kids</span></a>
         <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/eltern"><span class="material-symbols-outlined">shield_person</span><span class="font-label-sm text-label-sm">Für Eltern</span></a>
         <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/download"><span class="material-symbols-outlined">download</span><span class="font-label-sm text-label-sm">Download</span></a>
+        <a aria-current="page" class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-primary" href="/anleitung"><span class="material-symbols-outlined">menu_book</span><span class="font-label-sm text-label-sm">Anleitung</span></a>
       </div>
     </nav>
     <script src="/assets/mobile-menu.js" defer></script>

@@ -15,7 +15,7 @@
   <body class="bg-background text-on-background font-body-lg text-body-lg antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
     <header class="sticky top-0 z-50 w-full border-b border-outline-variant bg-surface/95 backdrop-blur-xl">
       <div class="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-3 md:px-6 lg:px-8">
-        <a class="flex items-center gap-3" href="/" aria-label="BuddyBase Startseite">
+        <a class="flex shrink-0 items-center gap-3" href="/" aria-label="BuddyBase Startseite">
           <img alt="BuddyBase Logo" class="h-10 w-10 rounded-xl border border-outline-variant bg-surface-container-lowest object-contain" src="/assets/branding/buddybase-app-icon.svg" width="40" height="40" />
           <span class="font-headline-md text-headline-md tracking-tight text-primary">BuddyBase</span>
         </a>
@@ -28,7 +28,7 @@
         </nav>
         <div class="flex items-center gap-2">
           <a class="hidden items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low sm:inline-flex" href="/dashboard/">Zum Eltern-Portal</a>
-          <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="/download">
+          <a class="hidden items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px] sm:inline-flex" href="/download">
             <span class="material-symbols-outlined text-[18px]">download</span>
             <span>Herunterladen</span>
           </a>
@@ -41,22 +41,22 @@
 
     <main>
       <section class="overflow-hidden border-b border-outline-variant bg-surface-container-low">
-        <div class="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-14 md:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
+        <div class="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 py-10 md:gap-10 md:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
           <div class="space-y-6 lg:col-span-6">
             <div class="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-3.5 py-1.5 font-label-sm text-label-sm text-primary">
               <span class="material-symbols-outlined text-[16px]">verified_user</span>
               <span>buddy-base.de · Privat &amp; werbefrei</span>
             </div>
-            <h1 class="font-headline-lg text-headline-lg text-on-surface">Deine sichere Base für echte Freunde</h1>
+            <h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">Deine sichere Base für echte Freunde</h1>
             <p class="max-w-xl font-body-lg text-body-lg text-on-surface-variant">
               Der private, werbefreie Chat- und Voice-Raum für Kinder im Freundeskreis – mit ruhiger Eltern-Steuerung ohne Chat-Einsicht.
             </p>
-            <div class="flex flex-wrap items-center gap-4 pt-2">
-              <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-6 py-3.5 font-title-md text-title-md text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="/kids">
+            <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+              <a class="inline-flex w-full items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-6 py-3.5 font-title-md text-title-md text-on-primary transition-all hover:bg-primary active:translate-y-[3px] sm:w-auto" href="/kids">
                 <span class="material-symbols-outlined text-[20px]">stadia_controller</span>
                 <span>Für Kids entdecken</span>
               </a>
-              <a class="inline-flex items-center justify-center gap-2 rounded-xl border border-outline-variant border-b-4 bg-surface-container-lowest px-6 py-3.5 font-title-md text-title-md text-on-surface transition-all hover:bg-surface-container active:translate-y-[2px]" href="/eltern">
+              <a class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-outline-variant border-b-4 bg-surface-container-lowest px-6 py-3.5 font-title-md text-title-md text-on-surface transition-all hover:bg-surface-container active:translate-y-[2px] sm:w-auto" href="/eltern">
                 <span class="material-symbols-outlined text-[20px] text-primary">shield_person</span>
                 <span>Für Eltern informieren</span>
               </a>
@@ -121,7 +121,7 @@
         </div>
       </section>
 
-      <section class="mx-auto max-w-7xl px-4 py-16 md:px-6 lg:px-8" id="fuer-kids">
+      <section class="mx-auto max-w-7xl px-4 py-10 md:py-16 md:px-6 lg:px-8" id="fuer-kids">
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
           <div class="flex flex-col justify-between gap-6 rounded-xl border border-outline bg-inverse-surface p-8 text-inverse-on-surface">
             <div class="space-y-4">
@@ -167,7 +167,7 @@
         </div>
       </section>
 
-      <section class="border-y border-outline-variant bg-surface-container-low py-16">
+      <section class="border-y border-outline-variant bg-surface-container-low py-10 md:py-16">
         <div class="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
           <div class="mb-10 max-w-2xl">
             <h2 class="font-headline-md text-headline-md text-on-surface">Ehrliche Technik statt leerer Versprechen</h2>
@@ -198,7 +198,7 @@
         </div>
       </section>
 
-      <section class="mx-auto max-w-7xl px-4 py-16 md:px-6 lg:px-8" id="anleitung">
+      <section class="mx-auto max-w-7xl px-4 py-10 md:py-16 md:px-6 lg:px-8" id="anleitung">
         <div class="mb-10 max-w-2xl">
           <h2 class="font-headline-md text-headline-md text-on-surface">Gemacht für entspannte Nachmittage</h2>
           <p class="mt-2 font-body-lg text-body-lg text-on-surface-variant">Alle Funktionen sind bewusst ruhig gehalten – ohne Endlos-Feeds oder Ablenkung.</p>
@@ -240,18 +240,18 @@
         </div>
       </section>
 
-      <section class="mx-auto max-w-7xl px-4 pb-16 md:px-6 lg:px-8" id="download">
+      <section class="mx-auto max-w-7xl px-4 pb-10 md:pb-16 md:px-6 lg:px-8" id="download">
         <div class="flex flex-col items-start justify-between gap-8 rounded-xl border border-outline-variant bg-surface-container p-8 md:p-12 lg:flex-row lg:items-center" id="eltern-portal">
           <div class="max-w-2xl space-y-3">
             <h2 class="font-headline-md text-headline-md text-on-surface">Bereit für eure eigene BuddyBase?</h2>
             <p class="font-body-lg text-body-lg text-on-surface-variant">Laden Sie die App für Ihr Kind herunter oder richten Sie im Eltern-Portal direkt das erste Familienkonto ein.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-4">
-            <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-6 py-3.5 font-title-md text-title-md text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="/download">
+          <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+            <a class="inline-flex w-full items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-6 py-3.5 font-title-md text-title-md text-on-primary transition-all hover:bg-primary active:translate-y-[3px] sm:w-auto" href="/download">
               <span class="material-symbols-outlined text-[20px]">download</span>
               <span>Herunterladen</span>
             </a>
-            <a class="inline-flex items-center justify-center gap-2 rounded-xl border border-outline-variant border-b-4 bg-surface-container-lowest px-6 py-3.5 font-title-md text-title-md text-on-surface transition-all hover:bg-surface-container-low active:translate-y-[2px]" href="/dashboard/">
+            <a class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-outline-variant border-b-4 bg-surface-container-lowest px-6 py-3.5 font-title-md text-title-md text-on-surface transition-all hover:bg-surface-container-low active:translate-y-[2px] sm:w-auto" href="/dashboard/">
               <span class="material-symbols-outlined text-[20px] text-primary">login</span>
               <span>Zum Eltern-Portal</span>
             </a>
@@ -260,7 +260,7 @@
       </section>
     </main>
 
-    <footer class="border-t border-outline-variant bg-surface-container-low">
+    <footer class="border-t border-outline-variant bg-surface-container-low pb-20 md:pb-0">
       <div class="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 md:flex-row md:px-6 lg:px-8">
         <div class="flex items-center gap-3">
           <span class="font-headline-sm text-headline-sm text-primary">BuddyBase</span>
@@ -282,6 +282,7 @@
         <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/kids"><span class="material-symbols-outlined">sports_esports</span><span class="font-label-sm text-label-sm">Für Kids</span></a>
         <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/eltern"><span class="material-symbols-outlined">shield_person</span><span class="font-label-sm text-label-sm">Für Eltern</span></a>
         <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/download"><span class="material-symbols-outlined">download</span><span class="font-label-sm text-label-sm">Download</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/anleitung"><span class="material-symbols-outlined">menu_book</span><span class="font-label-sm text-label-sm">Anleitung</span></a>
       </div>
     </nav>
     <script src="/assets/mobile-menu.js" defer></script>

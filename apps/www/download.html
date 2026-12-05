@@ -15,7 +15,7 @@
   <body class="flex min-h-screen flex-col bg-surface font-body-lg text-body-lg text-on-surface antialiased">
     <header class="sticky top-0 z-50 w-full border-b border-outline-variant bg-surface/95 backdrop-blur-xl">
       <div class="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-3 md:px-6 lg:px-8">
-        <a class="flex items-center gap-3" href="/" aria-label="BuddyBase Startseite">
+        <a class="flex shrink-0 items-center gap-3" href="/" aria-label="BuddyBase Startseite">
           <img alt="BuddyBase Logo" class="h-9 w-9 rounded-xl border border-outline-variant bg-surface-container-lowest object-contain" src="/assets/branding/buddybase-app-icon.svg" width="36" height="36" />
           <span class="font-headline-md text-headline-md tracking-tight text-primary">BuddyBase</span>
         </a>
@@ -28,7 +28,7 @@
         </nav>
         <div class="flex items-center gap-2">
           <a class="hidden items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low sm:inline-flex" href="/dashboard/">Zum Eltern-Portal</a>
-          <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="#windows-download">
+          <a class="hidden items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px] sm:inline-flex" href="#windows-download">
             <span class="material-symbols-outlined text-[18px]">download</span>
             <span>Herunterladen</span>
           </a>
@@ -47,12 +47,12 @@
               <span class="h-2 w-2 rounded-full bg-primary-container"></span>
               <span>Windows-Client · v0.2.1 · Windows 10/11 (64-Bit)</span>
             </div>
-            <h1 class="font-headline-lg text-headline-lg text-on-surface">BuddyBase für Windows herunterladen</h1>
+            <h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">BuddyBase für Windows herunterladen</h1>
             <p class="max-w-2xl font-body-lg text-body-lg text-on-surface-variant">
               Der geschützte Chat- und Sprachraum für Kinder von 7 bis 13 Jahren. Ohne Werbung, ohne Tracking und mit voller Kontrolle im Eltern-Portal.
             </p>
-            <div class="flex flex-wrap items-center gap-4 pt-1">
-              <a class="inline-flex items-center gap-3 rounded-xl border-b-4 border-primary bg-primary-container px-6 py-4 font-title-lg text-title-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="https://github.com/Flyhton/buddybase/releases/download/v0.2.1/BuddyBase_0.2.1_x64-setup.exe" rel="noopener">
+            <div class="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+              <a class="inline-flex w-full items-center justify-center gap-3 rounded-xl border-b-4 border-primary bg-primary-container px-6 py-4 text-center font-title-lg text-title-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px] sm:w-auto" href="https://github.com/Flyhton/buddybase/releases/download/v0.2.1/BuddyBase_0.2.1_x64-setup.exe" rel="noopener">
                 <span class="material-symbols-outlined">download</span>
                 <span>Windows-Installer herunterladen (.exe)</span>
               </a>
@@ -70,8 +70,8 @@
                   <span id="copy-sha-label">Prüfsumme kopieren</span>
                 </button>
               </div>
-              <div class="overflow-x-auto rounded-lg border border-outline-variant bg-surface-container-low px-3.5 py-2.5">
-                <code class="select-all whitespace-nowrap font-mono-sm text-mono-sm text-on-surface" id="sha256-value">A00297EC55A013DE55E8F4E8A9EC437B7266926B69347063265DC17300CCD25B</code>
+              <div class="rounded-lg border border-outline-variant bg-surface-container-low px-3.5 py-2.5">
+                <code class="select-all break-all font-mono-sm text-mono-sm text-on-surface" id="sha256-value">A00297EC55A013DE55E8F4E8A9EC437B7266926B69347063265DC17300CCD25B</code>
               </div>
               <div class="flex flex-wrap gap-x-6 gap-y-2 border-t border-outline-variant pt-1 font-body-md text-body-md text-on-surface-variant">
                 <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px] text-primary">desktop_windows</span>Windows 10 oder 11 (64-Bit)</span>
@@ -183,7 +183,7 @@
       </section>
     </main>
 
-    <footer class="border-t border-outline-variant bg-surface-container-low">
+    <footer class="border-t border-outline-variant bg-surface-container-low pb-20 md:pb-0">
       <div class="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 md:flex-row md:px-6 lg:px-8">
         <div class="flex items-center gap-3">
           <span class="font-headline-sm text-headline-sm text-primary">BuddyBase</span>
@@ -205,6 +205,7 @@
         <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/kids"><span class="material-symbols-outlined">sports_esports</span><span class="font-label-sm text-label-sm">Für Kids</span></a>
         <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/eltern"><span class="material-symbols-outlined">shield_person</span><span class="font-label-sm text-label-sm">Für Eltern</span></a>
         <a aria-current="page" class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-primary" href="/download"><span class="material-symbols-outlined">download</span><span class="font-label-sm text-label-sm">Download</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant" href="/anleitung"><span class="material-symbols-outlined">menu_book</span><span class="font-label-sm text-label-sm">Anleitung</span></a>
       </div>
     </nav>
 

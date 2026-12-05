@@ -22,6 +22,7 @@
     + item('/eltern', 'Für Eltern', path === '/eltern')
     + item('/kids', 'Für Kids', path === '/kids')
     + item('/download', 'Download', path === '/download')
+    + item('/anleitung', 'Anleitung', path === '/anleitung')
     + '<a class="mt-2 px-3 py-3 rounded-lg bg-primary text-on-primary font-label-md text-center" href="https://buddy-base.de/dashboard/">Zum Eltern-Portal</a>'
     + '</nav>';
 

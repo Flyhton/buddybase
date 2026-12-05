@@ -15,7 +15,7 @@
   <body class="bg-on-surface text-inverse-on-surface font-body-lg text-body-lg antialiased selection:bg-primary-container selection:text-on-primary-fixed">
     <header class="sticky top-0 z-50 w-full border-b border-outline-variant bg-surface/95 backdrop-blur-xl dark:border-outline dark:bg-inverse-surface/95">
       <div class="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-3 md:px-6 lg:px-8">
-        <a class="flex items-center gap-3" href="/" aria-label="BuddyBase Startseite">
+        <a class="flex shrink-0 items-center gap-3" href="/" aria-label="BuddyBase Startseite">
           <img alt="BuddyBase Logo" class="h-9 w-9 rounded-xl border border-outline-variant bg-surface-container-lowest object-contain" src="/assets/branding/buddybase-app-icon.svg" width="36" height="36" />
           <span class="font-headline-md text-headline-md tracking-tight text-primary dark:text-inverse-primary">BuddyBase</span>
         </a>
@@ -28,7 +28,7 @@
         </nav>
         <div class="flex items-center gap-2">
           <a class="hidden items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low dark:border-outline dark:bg-inverse-surface dark:text-inverse-on-surface dark:hover:bg-on-surface sm:inline-flex" href="/dashboard/">Zum Eltern-Portal</a>
-          <a class="inline-flex items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px]" href="/download">
+          <a class="hidden items-center justify-center gap-2 rounded-xl border-b-4 border-primary bg-primary-container px-4 py-2 font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary active:translate-y-[3px] sm:inline-flex" href="/download">
             <span class="material-symbols-outlined text-[18px]">download</span>
             <span>Herunterladen</span>
           </a>
@@ -39,23 +39,23 @@
       </div>
     </header>
 
-    <main class="mx-auto max-w-7xl space-y-20 px-4 py-12 md:px-6 lg:px-8">
+    <main class="mx-auto max-w-7xl space-y-12 px-4 py-10 md:space-y-20 md:px-6 md:py-12 lg:px-8">
       <section class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
         <div class="space-y-6 lg:col-span-7">
           <div class="inline-flex items-center gap-2 rounded-full border border-outline bg-inverse-surface px-3.5 py-1.5 font-label-sm text-label-sm text-inverse-primary">
             <span class="h-2 w-2 rounded-full bg-primary-container"></span>
             <span>Für Kids von 7–13 Jahren · 100 % werbefrei</span>
           </div>
-          <h1 class="font-headline-lg text-headline-lg text-inverse-on-surface">Dein privater Voice- &amp; Chat-Raum – nur für deine echten Freunde.</h1>
+          <h1 class="font-headline-lg-mobile text-headline-lg-mobile text-inverse-on-surface md:font-headline-lg md:text-headline-lg">Dein privater Voice- &amp; Chat-Raum – nur für deine echten Freunde.</h1>
           <p class="max-w-2xl font-body-lg text-body-lg text-surface-variant">
             Quatsche mit deiner Crew, zockt zusammen und schickt euch Nachrichten – ganz ohne fremde Leute, ohne nervige Werbung und ohne dass jemand mitliest.
           </p>
-          <div class="flex flex-wrap items-center gap-4 pt-2" id="download">
-            <a class="inline-flex items-center gap-3 rounded-xl border-b-4 border-primary bg-primary-container px-7 py-4 font-title-lg text-title-lg text-on-primary transition-all hover:bg-primary-fixed-dim active:translate-y-[3px]" href="/download">
+          <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4" id="download">
+            <a class="inline-flex w-full items-center justify-center gap-3 rounded-xl border-b-4 border-primary bg-primary-container px-7 py-4 font-title-lg text-title-lg text-on-primary transition-all hover:bg-primary-fixed-dim active:translate-y-[3px] sm:w-auto" href="/download">
               <span class="material-symbols-outlined">desktop_windows</span>
               <span>Windows-Client holen</span>
             </a>
-            <div class="flex items-center gap-2 rounded-xl border border-outline bg-inverse-surface px-4 py-2.5 font-mono-sm text-mono-sm text-surface-variant">
+            <div class="flex items-center justify-center gap-2 rounded-xl border border-outline bg-inverse-surface px-4 py-2.5 font-mono-sm text-mono-sm text-surface-variant">
               <span class="material-symbols-outlined text-[18px] text-inverse-primary">verified_user</span>
               <span>v0.2.1 · Open-Source</span>
             </div>
@@ -216,7 +216,7 @@
       </section>
     </main>
 
-    <footer class="mt-16 border-t border-outline-variant bg-surface-container-low dark:border-outline dark:bg-inverse-surface">
+    <footer class="mt-12 border-t border-outline-variant bg-surface-container-low pb-20 dark:border-outline dark:bg-inverse-surface md:mt-16 md:pb-0">
       <div class="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 md:flex-row md:px-6 lg:px-8">
         <div class="flex items-center gap-3">
           <span class="font-headline-sm text-headline-sm text-primary dark:text-inverse-primary">BuddyBase</span>
@@ -238,6 +238,7 @@
         <a aria-current="page" class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-primary dark:text-inverse-primary" href="/kids"><span class="material-symbols-outlined">sports_esports</span><span class="font-label-sm text-label-sm">Für Kids</span></a>
         <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant dark:text-surface-variant" href="/eltern"><span class="material-symbols-outlined">shield_person</span><span class="font-label-sm text-label-sm">Für Eltern</span></a>
         <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant dark:text-surface-variant" href="/download"><span class="material-symbols-outlined">download</span><span class="font-label-sm text-label-sm">Download</span></a>
+        <a class="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-1 text-on-surface-variant dark:text-surface-variant" href="/anleitung"><span class="material-symbols-outlined">menu_book</span><span class="font-label-sm text-label-sm">Anleitung</span></a>
       </div>
     </nav>
 
