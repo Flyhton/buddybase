@@ -20,6 +20,7 @@ setzt die Rechte in einem Schritt.
 - [x] **Dashboard-Grundlayout:** Sidebar, Topbar, Suche, Benachrichtigungsglocke und Profilbereich sind umgesetzt.
 - [x] **CSP für Website/Dashboard:** Apache-Security-Header inkl. Content-Security-Policy sind deployt.
 - [x] **Deploy-Skripte:** `deploy/deploy-www.sh` und `deploy/fix-www-permissions.sh` verhindern fehlerhafte Asset-Rechte.
+- [x] **Mobile Website-Pass:** 390-px-Typografie, gestapelte CTAs, kompakter Header, Bottom-Nav inkl. Anleitung und Safe-Area-Abstand sind für alle P0-Seiten umgesetzt.
 
 ## Nächster Sprint: Räume administrieren
 

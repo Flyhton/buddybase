@@ -396,3 +396,19 @@ Diese Dinge sind **keine** Produktfunktionen und werden grundsätzlich nicht üb
 - erfundene Badges/Siegel/Zertifikate
 
 **Regel:** Stitch liefert das visuelle Ziel. Die Umsetzung erfolgt ausschließlich mit lokalen Assets, selbst gehosteten Fonts, kompiliertem Tailwind und den realen API-Feldern. Fehlende Funktionen bleiben sichtbar als Backlog markiert – sie werden nicht als funktionsfähig ins UI gebaut.
+
+### 11.3 Mobile Website-Vorschläge (05.12.2026)
+
+**Übernommen:** mobile Typografie (`headline-lg-mobile`), gestapelte Full-Width-CTAs, kompakter Header ohne Download-Button auf kleinen Screens, Karten-/Abstands-Rhythmus, Bottom-Navigation mit „Anleitung“, Safe-Area-Abstand und SHA-256-Umbruch statt horizontalem Scrollen.
+
+**Nicht übernommen, weil falsch oder nicht belegt:**
+
+| Vorschlag | Grund |
+|---|---|
+| „AGPL-3.0 (Server) / MIT (Client UI)“ | Das Repository steht unter MIT; eine getrennte AGPL-Server-Lizenz ist nicht vorhanden. |
+| „hallo@buddy-base.de“ | Echter Kontakt ist `info@buddy-base.de`. |
+| „Serverstandort Frankfurt am Main“ | Nur „Hosting in Deutschland“ ist belegt; Frankfurt ist nicht verifiziert. |
+| „Ca. 18 MB“ und Beispiel-SHA `e3b0c442…` | Falsche Release-Daten; es gelten `v0.2.1`, 4,6 MB und `A00297EC…CCD25B`. |
+| „iOS & Android Companion-App – Coming Soon“ | Es gibt keine mobile App und keinen belegten Release-Termin. |
+| „SQUAD-4829“, „3D-Avatare & Sound-Chimes“, „Baumhaus-Lounge · 3 online“, „04:18“ | Dummy-Daten bzw. nicht implementierte Funktionen. |
+| „Max Mustermann / Musterstraße 42“ | Erfundene Anbieterdaten; es gilt „Florian Damm, Privatperson/Hobbyprojekt“. |
