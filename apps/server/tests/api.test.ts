@@ -566,6 +566,8 @@ describe('Info-Kanal, Familienname und Login-Schutz', () => {
     expect(setup.statusCode).toBe(200);
     const secret = setup.json().secret as string;
     expect(setup.json().uri).toContain('otpauth://totp/');
+    const [storedAccount] = await db.select().from(accounts).where(eq(accounts.email, 'security@example.com'));
+    expect(storedAccount?.totpSecret).toMatch(/^v1:/);
     const enabled = await call('POST', '/api/parent/2fa/enable', { code: totpCode(secret) }, 'securityParent');
     expect(enabled.statusCode).toBe(200);
     expect(enabled.json().recoveryCodes.length).toBe(8);
@@ -593,7 +595,11 @@ describe('Info-Kanal, Familienname und Login-Schutz', () => {
 
     const disabled = await call('POST', '/api/parent/2fa/disable', { code: totpCode(secret) }, 'securityParent');
     expect(disabled.statusCode).toBe(200);
-    const pinRemoved = await call('DELETE', '/api/parent/pin', { pin: '2468' }, 'securityParent');
+    const pinChangeDenied = await call('POST', '/api/parent/pin', { pin: '1357' }, 'securityParent');
+    expect(pinChangeDenied.statusCode).toBe(403);
+    const pinChangeAllowed = await call('POST', '/api/parent/pin', { pin: '1357' }, 'securityParent', { 'x-parent-pin': '2468' });
+    expect(pinChangeAllowed.statusCode).toBe(200);
+    const pinRemoved = await call('DELETE', '/api/parent/pin', { pin: '1357' }, 'securityParent');
     expect(pinRemoved.statusCode).toBe(200);
   });
 });

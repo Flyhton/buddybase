@@ -77,6 +77,7 @@ Die Konfiguration wird aus `.env` im **Repo-Root** geladen (`src/config.ts` zeig
 | `AUTH_REFRESH_TTL_SECONDS` | Lebensdauer des Refresh-Tokens |
 | `AUTH_CHALLENGE_TTL_SECONDS` | Gültigkeit der Geräte-Challenge |
 | `AUTH_AUDIENCE` | Token-Audience |
+| `TOTP_ENCRYPTION_KEY` | 32-Byte-Base64-Key für 2FA-Secrets at rest; leer = Ableitung aus `SESSION_PEPPER` |
 
 Key erzeugen:
 

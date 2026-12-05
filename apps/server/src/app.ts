@@ -35,6 +35,7 @@ import { devicesOfAccounts, getKeyBundle, listOwnDevices, registerDevice, revoke
 import { ackEnvelopes, enqueueEnvelopes, listEnvelopes } from './envelopes.js';
 import { isVersionAtLeast } from './version.js';
 import { generateRecoveryCodes, generateTotpSecret, normalizeRecoveryCode, totpUri, verifyTotp } from './totp.js';
+import { decryptSecret, encryptSecret } from './secret-box.js';
 import { createDeviceChallenge, verifyDeviceChallenge } from './device-auth.js';
 import { issueSession, listAuthSessions, revokeSession, revokeSessionsForDevice, revokeAllSessionsForAccount, rotateRefreshToken } from './tokens.js';
 
@@ -57,7 +58,7 @@ const errorCodes: Record<string, number> = {
   CHALLENGE_INVALID: 401, CHALLENGE_EXPIRED: 410, INVALID_REFRESH_TOKEN: 401,
   REFRESH_REUSE: 401, REFRESH_EXPIRED: 401, SESSION_REVOKED: 401, SESSION_NOT_FOUND: 404,
   PIN_CHANGED_RELOGIN: 403,
-  TOTP_ALREADY_ENABLED: 409, TOTP_NOT_SETUP: 400, TOTP_INVALID: 401,
+  TOTP_ALREADY_ENABLED: 409, TOTP_NOT_SETUP: 400, TOTP_INVALID: 401, TOTP_LOCKED: 429, PARENT_PIN_LOCKED: 429,
 };
 
 async function assertUsageAllowed(account: AccountRow): Promise<void> {
@@ -70,9 +71,17 @@ async function assertUsageAllowed(account: AccountRow): Promise<void> {
 async function requireParentPin(request: FastifyRequest): Promise<void> {
   const parent = currentAccount(request);
   if (!parent.pinHash) return;
+  const failKey = `parent:pin:fail:${parent.id}`;
+  if (Number(await cache.get(failKey) ?? 0) >= 5) throw new Error('PARENT_PIN_LOCKED');
   const raw = request.headers['x-parent-pin'];
   const pin = Array.isArray(raw) ? raw[0] : raw;
-  if (!pin || !verifySecret(pin, parent.pinHash)) throw new Error('PARENT_PIN_REQUIRED');
+  if (!pin || !verifySecret(pin, parent.pinHash)) {
+    const fails = await cache.incr(failKey);
+    if (fails === 1) await cache.expire(failKey, 15 * 60);
+    if (fails >= 5) throw new Error('PARENT_PIN_LOCKED');
+    throw new Error('PARENT_PIN_REQUIRED');
+  }
+  await cache.del(failKey);
 }
 
 async function assertFeatureAllowed(account: AccountRow, feature: 'chat' | 'voice'): Promise<void> {
@@ -252,11 +261,23 @@ export async function buildApp(): Promise<FastifyInstance> {
         return;
       }
       if (account.accountType === 'adult' && account.totpEnabled) {
+        const totpFailKey = `login:2fa:${account.id}`;
+        if (Number(await cache.get(totpFailKey) ?? 0) >= 5) {
+          await reply.code(429).send({ error: 'Zu viele 2FA-Versuche. Bitte später erneut versuchen.', code: 'TOTP_LOCKED' });
+          return;
+        }
         if (!input.totp) {
+          const fails = await cache.incr(totpFailKey);
+          if (fails === 1) await cache.expire(totpFailKey, 15 * 60);
+          if (fails >= 5) {
+            await reply.code(429).send({ error: 'Zu viele 2FA-Versuche. Bitte später erneut versuchen.', code: 'TOTP_LOCKED' });
+            return;
+          }
           await reply.code(401).send({ error: '2FA-Code erforderlich.', code: 'TOTP_REQUIRED' });
           return;
         }
-        const totpOk = Boolean(account.totpSecret && verifyTotp(account.totpSecret, input.totp));
+        const secret = account.totpSecret ? decryptSecret(account.totpSecret, account.id) : null;
+        const totpOk = Boolean(secret && verifyTotp(secret, input.totp));
         if (!totpOk) {
           const normalized = normalizeRecoveryCode(input.totp);
           const remaining: string[] = [];
@@ -269,12 +290,19 @@ export async function buildApp(): Promise<FastifyInstance> {
             }
           }
           if (!usedRecoveryCode) {
+            const fails = await cache.incr(totpFailKey);
+            if (fails === 1) await cache.expire(totpFailKey, 15 * 60);
+            if (fails >= 5) {
+              await reply.code(429).send({ error: 'Zu viele 2FA-Versuche. Bitte später erneut versuchen.', code: 'TOTP_LOCKED' });
+              return;
+            }
             await reply.code(401).send({ error: '2FA-Code ungültig.', code: 'TOTP_INVALID' });
             return;
           }
           await db.update(accounts).set({ totpRecoveryCodes: remaining }).where(eq(accounts.id, account.id));
           await audit(account.id, 'parent.2fa_recovery_used', 'account:self');
         }
+        await cache.del(totpFailKey);
       }
       await cache.del(attemptKey);
       if (account.accountType === 'child') {
@@ -466,6 +494,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     try {
       const input = parentPinSchema.parse(request.body);
       const parent = currentAccount(request);
+      await requireParentPin(request);
       await db.update(accounts).set({ pinHash: hashSecret(input.pin) }).where(eq(accounts.id, parent.id));
       await audit(parent.id, 'parent.pin_set', 'account:self');
       await reply.send({ enabled: true });
@@ -492,8 +521,8 @@ export async function buildApp(): Promise<FastifyInstance> {
       const parent = currentAccount(request);
       if (parent.totpEnabled) throw new Error('TOTP_ALREADY_ENABLED');
       const secret = generateTotpSecret();
-      await db.update(accounts).set({ totpSecret: secret, totpEnabled: false, totpRecoveryCodes: [] }).where(eq(accounts.id, parent.id));
-      await reply.send({ secret, uri: totpUri(secret, parent.email ?? parent.username) });
+      await db.update(accounts).set({ totpSecret: encryptSecret(secret, parent.id), totpEnabled: false, totpRecoveryCodes: [] }).where(eq(accounts.id, parent.id));
+      await reply.header('Cache-Control', 'no-store').send({ secret, uri: totpUri(secret, parent.email ?? parent.username) });
     } catch (error) { fail(reply, error); }
   });
 
@@ -502,7 +531,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       const input = totpCodeSchema.parse(request.body);
       const parent = currentAccount(request);
       if (!parent.totpSecret) throw new Error('TOTP_NOT_SETUP');
-      if (!verifyTotp(parent.totpSecret, input.code)) throw new Error('TOTP_INVALID');
+      if (!verifyTotp(decryptSecret(parent.totpSecret, parent.id), input.code)) throw new Error('TOTP_INVALID');
       const recoveryCodes = generateRecoveryCodes();
       await db.update(accounts).set({
         totpEnabled: true,
@@ -517,7 +546,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     try {
       const input = totpCodeSchema.parse(request.body);
       const parent = currentAccount(request);
-      if (!parent.totpSecret || !verifyTotp(parent.totpSecret, input.code)) throw new Error('TOTP_INVALID');
+      if (!parent.totpSecret || !verifyTotp(decryptSecret(parent.totpSecret, parent.id), input.code)) throw new Error('TOTP_INVALID');
       await db.update(accounts).set({ totpSecret: null, totpEnabled: false, totpRecoveryCodes: [] }).where(eq(accounts.id, parent.id));
       await audit(parent.id, 'parent.2fa_disabled', 'account:self');
       await reply.send({ enabled: false });

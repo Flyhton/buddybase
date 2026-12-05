@@ -248,7 +248,9 @@ export function App() {
         NOT_ALLOWED: 'Diese Aktion ist für dieses Konto nicht erlaubt.',
         TOTP_REQUIRED: 'Bitte gib deinen 2FA-Code ein.',
         TOTP_INVALID: 'Der 2FA-Code ist ungültig.',
+        TOTP_LOCKED: 'Zu viele 2FA-Versuche. Bitte später erneut versuchen.',
         PARENT_PIN_REQUIRED: 'Eltern-PIN erforderlich oder falsch.',
+        PARENT_PIN_LOCKED: 'Zu viele falsche Eltern-PINs. Bitte später erneut versuchen.',
       };
       setError(texts[message] ?? message);
     } finally {
@@ -1019,9 +1021,18 @@ export function App() {
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button type="button" disabled={busy} className="rounded-xl bg-surface-container px-3 py-2 font-label-sm text-label-sm text-on-surface transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => {
+                        const currentPin = parentPinEnabled ? window.prompt('Aktuelle Eltern-PIN eingeben') : '';
+                        if (parentPinEnabled && !currentPin) return;
                         const pin = window.prompt(parentPinEnabled ? 'Neue Eltern-PIN (4–10 Ziffern)' : 'Eltern-PIN festlegen (4–10 Ziffern)');
                         if (!pin) return;
-                        void run(async () => { await post('/parent/pin', { pin }); await loadSecurity(); });
+                        void run(async () => {
+                          await api('/parent/pin', {
+                            method: 'POST',
+                            headers: currentPin ? { 'x-parent-pin': currentPin } : undefined,
+                            body: JSON.stringify({ pin }),
+                          });
+                          await loadSecurity();
+                        });
                       }}>{parentPinEnabled ? 'PIN ändern' : 'PIN setzen'}</button>
                       {parentPinEnabled && (
                         <button type="button" disabled={busy} className="rounded-xl bg-surface-container px-3 py-2 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => {

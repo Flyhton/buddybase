@@ -363,7 +363,7 @@ Diese Liste ist die verbindliche Referenz für künftige Stitch-Runden: Elemente
 | Stitch-Element | Warum nicht übernommen | Was zuerst nötig wäre |
 |---|---|---|
 | **YubiKey / Hardware-Schlüssel** | Keine WebAuthn-/Hardware-Key-Integration. Geräte werden über E2EE-Key-Registrierung und Eltern-Codes gekoppelt. | WebAuthn/CTAP, Credential-Verwaltung, Fallback, Tests |
-| **2-Faktor-Login aktiv** | **Umgesetzt am 05.12.2026** – TOTP mit Einmal-Recovery-Codes, Setup/Enable/Disable und Login-Code. WebAuthn und Secret-Verschlüsselung at rest bleiben offen. | optional: WebAuthn + Secret-Encryption |
+| **2-Faktor-Login aktiv** | **Umgesetzt und gehärtet am 05.12.2026** – TOTP mit Einmal-Recovery-Codes, Setup/Enable/Disable, Login-Code, AES-256-GCM-verschlüsseltem Secret at rest und 2FA-Lockout. WebAuthn bleibt offen. | optional: WebAuthn/YubiKey |
 | **Eltern-PIN** | **Umgesetzt am 05.12.2026** – PIN-Gate für destruktive Aktionen (Session-/Geräte-Widerruf, Freundschafts-/Raum-Löschung, Kontolöschung). Kein Gate vor allen Einstellungen. | optional: PIN-Gate auf weitere Einstellungen ausweiten |
 | **Pro-Freundschaft Chat-/Voice-Berechtigungen** | `FriendshipView` kennt keine Rechtefelder; Freigabe ist aktuell all-or-nothing. | Schema-/API-Erweiterung pro Freundschaft + Enforcement |
 | **Elternseitiges "Freundschaft widerrufen"** | **Umgesetzt am 05.12.2026** – Eltern können eine aktive Freundschaft im Dashboard widerrufen; der DM-Raum wird geschlossen und der Vorgang auditiert. | – |
