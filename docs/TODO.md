@@ -82,7 +82,8 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 - [ ] Eltern-PIN-Gate
 - [ ] Pro-Freundschaft Chat-/Voice-Rechte
 - [ ] Elternseitiges Freundschafts-Widerrufen
-- [ ] Kind-Sitzungsübersicht und Session-Kill
+- [x] Kind-Sitzungsübersicht (Gerät, Client-Typ, letzte Aktivität, E2EE-Schlüssel)
+- [x] Session-Kill pro Kindgerät und „alle Sitzungen beenden“
 - [ ] Raum-Pause und Warteraum-Regeln pro Raum
 - [ ] Live-Mitgliederzahlen pro Raum
 - [ ] Vollständiger DSGVO-Datenexport

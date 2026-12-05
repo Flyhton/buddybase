@@ -369,6 +369,17 @@ export interface TrustedDeviceView {
   lastSeenAt: number;
 }
 
+/** Elternsicht auf eine aktive Auth-Session eines Kindes. */
+export interface ParentSessionView {
+  id: string;
+  deviceId: string | null;
+  deviceName: string | null;
+  client: string;
+  createdAt: number;
+  lastSeenAt: number;
+  e2eeKeyRegistered: boolean;
+}
+
 export interface DeviceApprovalPendingView {
   id: string;
   accountId: string;

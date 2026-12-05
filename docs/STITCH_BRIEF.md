@@ -367,8 +367,8 @@ Diese Liste ist die verbindliche Referenz für künftige Stitch-Runden: Elemente
 | **Eltern-PIN** | Es gibt eine Kinder-PIN, aber keine Eltern-PIN als Gate vor Einstellungen. | PIN-Hash, Verifikation, Sperr-/Reset-Flow |
 | **Pro-Freundschaft Chat-/Voice-Berechtigungen** | `FriendshipView` kennt keine Rechtefelder; Freigabe ist aktuell all-or-nothing. | Schema-/API-Erweiterung pro Freundschaft + Enforcement |
 | **Elternseitiges „Freundschaft widerrufen“** | Eltern können Anfragen freigeben/ablehnen; Entfernen/Blockieren liegt aktuell beim Kind (`/api/friends/:id`). | Parent-Endpunkt + Audit + UI |
-| **Kind-Sitzungsübersicht mit Client-Version/E2EE-Status** | Auth-Sessions sind account-/gerätebezogen; Kind-Sessions, Client-Version und Netzwerkstatus werden nicht so exponiert. | Parent-Session-API, sichere Metadaten, Session-Kill |
-| **„Sitzung beenden“ pro Kindgerät** | Es gibt Geräte-Widerruf, aber keinen separaten Session-Kill pro Kind-Session im Dashboard. | Session-ID-basierter Revoke + UI |
+| **Kind-Sitzungsübersicht mit Client-Version/E2EE-Status** | **Umgesetzt am 05.12.2026** – Eltern sehen aktive Sessions pro Kind inkl. Gerät, Client-Typ, letzter Aktivität und ob ein E2EE-Schlüssel registriert ist. Eine Client-Versionsanzeige pro Session fehlt weiterhin. | optional: `client_version` in `auth_sessions` persistieren |
+| **„Sitzung beenden“ pro Kindgerät** | **Umgesetzt am 05.12.2026** – einzelne Kind-Session oder alle Sessions eines Kindes können im Dashboard widerrufen werden. | – |
 | **„Schutzlevel: Maximal“ / „Alle Sitzungen verifiziert“** | Es gibt keinen berechneten oder zertifizierten Schutzlevel. | Definierte Metrik + serverseitige Berechnung |
 | **ISO-27001-Rechenzentrum / Frankfurt** | Nicht verifiziert und keine Zertifizierungsangabe im Produkt. | Nachweis + Freigabe der Aussage |
 | **Warteraum erzwingen pro Raum** | Voice-Warteraum existiert, aber kein per-Raum-Konfigurationsfeld/API. | Raum-Schema + Policy + UI |

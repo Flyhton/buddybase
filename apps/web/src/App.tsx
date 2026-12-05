@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import type { PairingCodeView, AuditEntryView, ChildProfile, FriendshipView, PublicAccount, RoomView, TimeWindow, TrustedDeviceView } from '@kidsplace/shared';
+import type { PairingCodeView, AuditEntryView, ChildProfile, FriendshipView, PublicAccount, RoomView, TimeWindow, TrustedDeviceView, ParentSessionView } from '@kidsplace/shared';
 import { api, del, post, put, patch } from './api';
 import { AuthScreen } from './AuthScreen';
 import { AvatarSelect } from './AvatarSelect';
@@ -22,7 +22,7 @@ type AuditType = 'Freigabe' | 'Zeitlimit' | 'Gerät' | 'Sicherheit';
 function auditTypeOf(action: string): AuditType {
   if (action.startsWith('friendship.')) return 'Freigabe';
   if (['rules.updated', 'bonus.granted', 'child.paused', 'child.resumed', 'family.paused', 'family.resumed', 'grade.updated'].includes(action)) return 'Zeitlimit';
-  if (action.startsWith('device.') || ['child.created', 'pairing.created'].includes(action)) return 'Gerät';
+  if (action.startsWith('device.') || ['child.created', 'pairing.created', 'child.session_revoked', 'child.sessions_revoked'].includes(action)) return 'Gerät';
   return 'Sicherheit';
 }
 
@@ -39,6 +39,8 @@ const AUDIT_LABELS: Record<string, string> = {
   'child.pin_changed': 'Kinder-PIN geändert',
   'device.revoked': 'Gerät entfernt',
   'child.created': 'Kinderprofil angelegt',
+  'child.session_revoked': 'Kind-Sitzung beendet',
+  'child.sessions_revoked': 'Alle Kind-Sitzungen beendet',
 };
 
 const AUDIT_ICONS: Record<string, string> = {
@@ -54,6 +56,8 @@ const AUDIT_ICONS: Record<string, string> = {
   'child.pin_changed': 'pin',
   'device.revoked': 'phonelink_lock',
   'child.created': 'person_add',
+  'child.session_revoked': 'logout',
+  'child.sessions_revoked': 'logout',
 };
 
 type DashboardView = 'overview' | 'freigaben' | 'zeit' | 'geraete' | 'raeume' | 'audit' | 'konto';
@@ -902,6 +906,7 @@ function ChildCard({ child, run, busy }: { child: ChildProfile; run: (action: ()
   const [newPin, setNewPin] = useState('');
   const [open, setOpen] = useState(false);
   const [devices, setDevices] = useState<TrustedDeviceView[]>([]);
+  const [sessions, setSessions] = useState<ParentSessionView[]>([]);
   const [pairing, setPairing] = useState<PairingCodeView | null>(null);
   const [pairingLeft, setPairingLeft] = useState(0);
   const paused = child.rules.pausedUntil !== null;
@@ -909,6 +914,11 @@ function ChildCard({ child, run, busy }: { child: ChildProfile; run: (action: ()
   const loadDevices = useCallback(async () => {
     const res = await api<{ devices: TrustedDeviceView[] }>(`/parent/children/${child.id}/devices`);
     setDevices(res.devices);
+  }, [child.id]);
+
+  const loadSessions = useCallback(async () => {
+    const res = await api<{ sessions: ParentSessionView[] }>(`/parent/children/${child.id}/sessions`);
+    setSessions(res.sessions);
   }, [child.id]);
 
   const loadPairing = useCallback(async () => {
@@ -920,6 +930,10 @@ function ChildCard({ child, run, busy }: { child: ChildProfile; run: (action: ()
   useEffect(() => {
     if (open) void loadDevices().catch(() => {});
   }, [open, loadDevices]);
+
+  useEffect(() => {
+    if (open) void loadSessions().catch(() => {});
+  }, [open, loadSessions]);
 
   useEffect(() => {
     if (!open) return;
@@ -1217,6 +1231,57 @@ function ChildCard({ child, run, busy }: { child: ChildProfile; run: (action: ()
                     <p className="font-body-sm text-body-sm text-on-surface-variant">Zuletzt: {new Date(device.lastSeenAt).toLocaleString()}</p>
                   </div>
                   <button type="button" className="px-3 py-2 rounded-xl bg-surface-container text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-high transition-all" onClick={() => void run(async () => { await del(`/parent/devices/${device.id}`); await loadDevices(); })}>Entfernen</button>
+                </div>
+              ))}
+            </div>
+
+            {/* Active sessions */}
+            <div className="flex flex-col gap-2 pt-2 border-t border-surface-container-highest">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline">Aktive Sitzungen</span>
+                {sessions.length > 0 && (
+                  <button
+                    type="button"
+                    className="px-2.5 py-1.5 rounded-lg bg-error-container/50 text-on-error-container font-label-sm text-label-sm hover:bg-error-container transition-all"
+                    onClick={() => {
+                      if (!window.confirm(`Alle aktiven Sitzungen von ${child.displayName} beenden?`)) return;
+                      void run(async () => {
+                        await del(`/parent/children/${child.id}/sessions`);
+                        await loadSessions();
+                      });
+                    }}
+                  >
+                    Alle beenden
+                  </button>
+                )}
+              </div>
+              {sessions.length === 0 && <p className="font-body-sm text-body-sm text-on-surface-variant">Keine aktiven Sitzungen.</p>}
+              {sessions.map((session) => (
+                <div key={session.id} className="flex items-center justify-between gap-2 rounded-xl bg-surface-container-low px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="font-label-md text-label-md text-on-surface truncate">
+                      {session.deviceName || session.deviceId || (session.client === 'web' ? 'Eltern-Dashboard' : 'Kind-Gerät')}
+                    </p>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant">
+                      {session.client === 'desktop' ? 'Windows-Client' : 'Web'} · Zuletzt: {new Date(session.lastSeenAt).toLocaleString()}
+                    </p>
+                    <p className={`font-label-sm text-label-sm ${session.e2eeKeyRegistered ? 'text-primary' : 'text-on-surface-variant'}`}>
+                      {session.e2eeKeyRegistered ? 'E2EE-Schlüssel registriert' : 'Kein E2EE-Schlüssel registriert'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="shrink-0 px-3 py-2 rounded-lg bg-surface-container text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-high transition-all"
+                    onClick={() => {
+                      if (!window.confirm(`Sitzung von ${session.deviceName || 'diesem Gerät'} beenden?`)) return;
+                      void run(async () => {
+                        await del(`/parent/children/${child.id}/sessions/${session.id}`);
+                        await loadSessions();
+                      });
+                    }}
+                  >
+                    Beenden
+                  </button>
                 </div>
               ))}
             </div>

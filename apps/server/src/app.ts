@@ -710,6 +710,58 @@ export async function buildApp(): Promise<FastifyInstance> {
     } catch (error) { fail(reply, error); }
   });
 
+  app.get('/api/parent/children/:id/sessions', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const params = request.params as { id: string };
+      const parent = currentAccount(request);
+      const child = (await db.select().from(accounts).where(eq(accounts.id, params.id)))[0];
+      if (!child || child.parentAccountId !== parent.id) throw new Error('NOT_YOUR_CHILD');
+      const sessions = await listAuthSessions(child.id, null);
+      const devices = await db
+        .select({ deviceId: accountDevices.deviceId, revokedAt: accountDevices.revokedAt })
+        .from(accountDevices)
+        .where(eq(accountDevices.accountId, child.id));
+      const registeredKeys = new Set(devices.filter((device) => !device.revokedAt).map((device) => device.deviceId));
+      await reply.send({
+        sessions: sessions.map((session) => ({
+          id: session.id,
+          deviceId: session.deviceId,
+          deviceName: session.deviceName,
+          client: session.client,
+          createdAt: session.createdAt,
+          lastSeenAt: session.lastSeenAt,
+          e2eeKeyRegistered: Boolean(session.deviceId && registeredKeys.has(session.deviceId)),
+        })),
+      });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.delete('/api/parent/children/:id/sessions/:sessionId', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const params = request.params as { id: string; sessionId: string };
+      const parent = currentAccount(request);
+      const child = (await db.select().from(accounts).where(eq(accounts.id, params.id)))[0];
+      if (!child || child.parentAccountId !== parent.id) throw new Error('NOT_YOUR_CHILD');
+      const sessions = await listAuthSessions(child.id, null);
+      if (!sessions.some((session) => session.id === params.sessionId)) throw new Error('SESSION_NOT_FOUND');
+      await revokeSession(params.sessionId, 'parent_revoked');
+      await audit(parent.id, 'child.session_revoked', `child:${child.displayName} session:${params.sessionId}`);
+      await reply.send({ ok: true });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.delete('/api/parent/children/:id/sessions', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const params = request.params as { id: string };
+      const parent = currentAccount(request);
+      const child = (await db.select().from(accounts).where(eq(accounts.id, params.id)))[0];
+      if (!child || child.parentAccountId !== parent.id) throw new Error('NOT_YOUR_CHILD');
+      const revoked = await revokeAllSessionsForAccount(child.id, 'parent_revoked_all');
+      await audit(parent.id, 'child.sessions_revoked', `child:${child.displayName} (${revoked})`);
+      await reply.send({ ok: true, revoked });
+    } catch (error) { fail(reply, error); }
+  });
+
   app.delete('/api/parent/devices/:id', { preHandler: requireAdult }, async (request, reply) => {
     try {
       const params = request.params as { id: string };

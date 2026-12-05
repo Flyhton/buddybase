@@ -25,7 +25,7 @@ async function trustDevice(username: string, as: string) {
 }
 
 async function call(
-  method: 'GET' | 'POST' | 'PUT',
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   url: string,
   body?: unknown,
   as?: string,
@@ -394,5 +394,36 @@ describe('Info-Kanal, Familienname und Login-Schutz', () => {
     const locked = await call('POST', '/api/auth/login', { kind: 'adult', email: 'lock@example.com', password: 'passwort123' });
     expect(locked.statusCode).toBe(429);
     expect(locked.json().code).toBe('LOGIN_LOCKED');
+  });
+
+  it('Eltern sehen und beenden aktive Kind-Sitzungen', async () => {
+    await call('POST', '/api/auth/register-adult', {
+      email: 'sessions@example.com', password: 'passwort123', displayName: 'Session Parent',
+    }, 'sessionParent');
+    const created = await call('POST', '/api/parent/children', {
+      displayName: 'Session Kid', username: 'sessionkid', pin: '2468', timezone: 'Europe/Berlin',
+    }, 'sessionParent');
+    expect(created.statusCode).toBe(201);
+    const childId = created.json().child.id as string;
+
+    await trustDevice('sessionkid', 'sessionChild');
+    const login = await call('POST', '/api/auth/login', {
+      kind: 'child', username: 'sessionkid', pin: '2468', deviceId: deviceIdFor('sessionChild'), client: 'desktop',
+    }, 'sessionChild');
+    expect(login.statusCode).toBe(200);
+
+    const list = await call('GET', `/api/parent/children/${childId}/sessions`, undefined, 'sessionParent');
+    expect(list.statusCode).toBe(200);
+    expect(list.json().sessions.length).toBeGreaterThan(0);
+    const session = list.json().sessions[0];
+    expect(session.client).toBe('desktop');
+    expect(session.e2eeKeyRegistered).toBe(false);
+
+    const ended = await call('DELETE', `/api/parent/children/${childId}/sessions/${session.id}`, undefined, 'sessionParent');
+    expect(ended.statusCode).toBe(200);
+
+    const after = await call('GET', `/api/parent/children/${childId}/sessions`, undefined, 'sessionParent');
+    expect(after.statusCode).toBe(200);
+    expect(after.json().sessions.length).toBe(0);
   });
 });

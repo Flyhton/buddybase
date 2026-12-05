@@ -169,6 +169,9 @@ Alle Routen liegen unter `/api`.
 - `PATCH /api/parent/children/:id/pin`
 - `GET /api/parent/audit`
 - `GET /api/parent/children/:id/devices`, `DELETE /api/parent/devices/:id`
+- `GET /api/parent/children/:id/sessions`
+- `DELETE /api/parent/children/:id/sessions/:sessionId`
+- `DELETE /api/parent/children/:id/sessions`
 - `POST /api/parent/friendships/:id/approve|reject`
 - `DELETE /api/parent/account`
 
