@@ -32,6 +32,9 @@ setzt die Rechte in einem Schritt.
 - [x] **Raum bearbeiten:** `PATCH /api/rooms/:id` + Dashboard-UI.
 - [x] **Raum löschen:** `DELETE /api/rooms/:id` mit Sicherheitsabfrage; Mitglieder, Nachrichten, Envelopes und Verlauf werden per Cascade gelöscht. `sys_info`, `fam_*` und DMs sind geschützt.
 - [x] **Raumtyp umschalten:** Text → Voice und Voice → Text über `PATCH /api/rooms/:id/type`; nur bei leerem Raum (keine Nachrichten/Envelopes).
+- [x] **Raum-Pause:** `PATCH /api/rooms/:id/pause`; Kinder können pausierte Räume nicht betreten oder beschreiben.
+- [x] **Warteraum-Regel pro Raum:** `PATCH /api/rooms/:id/waiting-room`; konfigurierbar von 2 bis 6 Teilnehmern.
+- [ ] **Standard-Warteraum-Regeln pro Familie:** Default für neue Räume fehlt noch.
 - [ ] **„Beides" (Text + Voice im selben Raum):** Designentscheidung offen.
   - Aktuell: `rooms.type` ist `text | voice | dm`, also exklusiv.
   - Optionen: (a) neues Feld `features` (chat/voice unabhängig), (b) zwei verknüpfte Räume, (c) `type = 'mixed'`.
@@ -84,9 +87,10 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 - [x] Elternseitiges Freundschafts-Widerrufen inkl. Audit
 - [x] Kind-Sitzungsübersicht (Gerät, Client-Typ, letzte Aktivität, E2EE-Schlüssel)
 - [x] Session-Kill pro Kindgerät und „alle Sitzungen beenden“
-- [ ] Raum-Pause und Warteraum-Regeln pro Raum
+- [x] Raum-Pause und Warteraum-Regeln pro Raum
+- [ ] Standard-Warteraum-Regeln pro Familie
 - [ ] Live-Mitgliederzahlen pro Raum
-- [ ] Vollständiger DSGVO-Datenexport
+- [x] Vollständiger DSGVO-Datenexport (JSON, ohne E2EE-Klartexte)
 - [ ] Konfigurierbare Vorwarnung / „keine Auto-Anrufe“ / Medienfilter
 - [x] Erweiterte Audit-Filter (Zeitraum/Kind/Typ)
 - [ ] Offline-Retry-Dashboard

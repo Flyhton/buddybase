@@ -1,4 +1,4 @@
-import { bigint, boolean, index, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { bigint, boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex } from 'drizzle-orm/pg-core';
 import type { TimeWindow } from '@kidsplace/shared';
 
 export const accountType = pgEnum('account_type', ['adult', 'child']);
@@ -54,6 +54,10 @@ export const rooms = pgTable('rooms', {
   /** Familie (Elternkonto), der der Raum gehört. NULL nur bei DMs (Zugriff über Freundschaft). */
   familyId: text('family_id').references(() => accounts.id, { onDelete: 'cascade' }),
   friendshipId: text('friendship_id').references(() => friendships.id, { onDelete: 'cascade' }),
+  /** Eltern können einzelne Räume pausieren, ohne das Kind oder die Familie zu pausieren. */
+  paused: boolean('paused').notNull().default(false),
+  /** Mindestzahl Teilnehmer, bevor Voice aus dem Warteraum startet. */
+  waitingRoomMin: integer('waiting_room_min').notNull().default(2),
   createdAt: bigint('created_at', { mode: 'number' }).notNull(),
 });
 

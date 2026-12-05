@@ -170,6 +170,14 @@ export const changeRoomTypeSchema = z.object({
   type: z.enum(['text', 'voice']),
 });
 
+export const setRoomPauseSchema = z.object({
+  paused: z.boolean(),
+});
+
+export const setWaitingRoomSchema = z.object({
+  min: z.number().int().min(2).max(6),
+});
+
 export const sendMessageSchema = z.object({
   body: z.string().trim().min(1).max(4000),
   replyToId: z.string().min(1).max(80).optional(),
@@ -304,6 +312,10 @@ export interface RoomView {
   createdBy: string;
   createdAt: number;
   memberCount: number;
+  /** Eltern haben den Raum pausiert. */
+  paused: boolean;
+  /** Mindestzahl Teilnehmer, bevor Voice startet. */
+  waitingRoomMin: number;
   /** Globaler, schreibgeschuetzter Info-Kanal (z. B. BuddyBase Info). */
   system?: boolean;
 }

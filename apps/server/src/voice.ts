@@ -65,19 +65,19 @@ function waitKey(roomId: string): string {
   return `voicewait:${roomId}`;
 }
 
-/** Registriert ein Kind im Warteraum. Erst ab zwei Personen ist der Raum „aktiv". */
-export async function joinWaiting(roomId: string, accountId: string): Promise<{ count: number; waiting: boolean }> {
+/** Registriert ein Kind im Warteraum. Erst ab der konfigurierten Mindestzahl ist der Raum „aktiv". */
+export async function joinWaiting(roomId: string, accountId: string, minParticipants = 2): Promise<{ count: number; waiting: boolean }> {
   await cache.zadd(waitKey(roomId), now(), `${accountId}:${now()}`);
   const count = await cache.zcard(waitKey(roomId));
-  return { count, waiting: count < 2 };
+  return { count, waiting: count < minParticipants };
 }
 
-export async function leaveWaiting(roomId: string, accountId: string): Promise<{ count: number; waiting: boolean }> {
+export async function leaveWaiting(roomId: string, accountId: string, minParticipants = 2): Promise<{ count: number; waiting: boolean }> {
   const members = await cache.zrange(waitKey(roomId), 0, -1);
   const own = members.filter((member) => member.startsWith(`${accountId}:`));
   if (own.length) await cache.zrem(waitKey(roomId), ...own);
   const count = await cache.zcard(waitKey(roomId));
-  return { count, waiting: count > 0 && count < 2 };
+  return { count, waiting: count > 0 && count < minParticipants };
 }
 
 export async function waitingCount(roomId: string): Promise<number> {

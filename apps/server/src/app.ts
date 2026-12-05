@@ -2,7 +2,7 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';
-import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
+import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, setRoomPauseSchema, setWaitingRoomSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
 import { accountById, accountFromRequest, currentAuth, COOKIE_NAME, createChild, createSession, currentAccount, destroySession, login, publicAccount, registerAdult, requireAccount, requireAdult, updateAvatar, type AccountRow } from './auth.js';
 import { id } from './crypto.js';
 import { config } from './config.js';
@@ -11,9 +11,9 @@ import { blockFriendship, childApprove, getFriendship, listFriendships, parentDe
 import { events } from './events.js';
 import { now } from './crypto.js';
 import { db } from './db/client.js';
-import { accountType, accountDevices, accounts, auditLog } from './db/schema.js';
+import { accountType, accountDevices, accounts, auditLog, authSessions, encryptedEnvelopes, friendships, messages, rooms, screenTimeRules, timeBonuses, trustedDevices } from './db/schema.js';
 import { updateChildPin } from './auth.js';
-import { addMessage, changeRoomType, createRoom, deleteManagedRoom, ensureCanUseRoom, getRoom, joinRoom, listMessages, listRooms, renameRoom, roomMemberIds } from './rooms.js';
+import { addMessage, changeRoomType, createRoom, deleteManagedRoom, ensureCanUseRoom, getRoom, joinRoom, listMessages, listRooms, renameRoom, roomMemberIds, setRoomPaused, setWaitingRoomMin } from './rooms.js';
 import { createVoiceToken, joinWaiting, leaveWaiting, listVoiceOccupancy, livekitConfigured, removeVoiceParticipant, waitingCount, claimVoiceKey, releaseVoiceKey } from './voice.js';
 import { emitVoiceWaiting } from './events.js';
 import { enforceLimits, type EnforcedSession } from './enforcement.js';
@@ -26,7 +26,7 @@ import { confirmEmailVerification, consumePairingCode, createEmailVerification, 
 import { deleteParentAccount } from './account-cleanup.js';
 import { getInfo, toggleInfoTodo } from './info.js';
 import { verifyEmailSchema, pairingChildrenSchema, setFamilyNameSchema } from '@kidsplace/shared';
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, and, desc, inArray, or, sql } from 'drizzle-orm';
 import { consumeRateLimit } from './rate-limit.js';
 import { consumeWsTicket, issueWsTicket } from './ws-ticket.js';
 import { iceServersFor, turnConfigured } from './turn.js';
@@ -39,7 +39,7 @@ import { issueSession, listAuthSessions, revokeSession, revokeSessionsForDevice,
 const errorCodes: Record<string, number> = {
   EMAIL_TAKEN: 409, USERNAME_TAKEN: 409, ALREADY_EXISTS: 409, SELF_REQUEST: 400,
   USER_NOT_FOUND: 404, CHILDREN_ONLY: 403, ADULT_ONLY: 403, NOT_ALLOWED: 403,
-  NOT_YOUR_CHILD: 403, REJECTED: 409, ROOM_NOT_FOUND: 404, ROOM_NOT_EMPTY: 409, ROOM_NOT_MANAGEABLE: 403,
+  NOT_YOUR_CHILD: 403, REJECTED: 409, ROOM_NOT_FOUND: 404, ROOM_NOT_EMPTY: 409, ROOM_NOT_MANAGEABLE: 403, ROOM_PAUSED: 403,
   FRIENDSHIP_NOT_APPROVED: 403, NOT_A_MEMBER: 403, INVALID_TARGET: 403,
   VOICE_NOT_CONFIGURED: 503, VOICE_LIMIT: 403, USAGE_LIMIT: 403, USAGE_PAUSED: 403,
   CHAT_WINDOW: 403, VOICE_WINDOW: 403, CHAT_FILTERED: 403, PTT_REQUIRED: 403,
@@ -675,6 +675,89 @@ export async function buildApp(): Promise<FastifyInstance> {
     } catch (error) { fail(reply, error); }
   });
 
+  app.get('/api/parent/export', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const parent = currentAccount(request);
+      const children = await db.select().from(accounts).where(eq(accounts.parentAccountId, parent.id));
+      const childIds = children.map((child) => child.id);
+      const allIds = [parent.id, ...childIds];
+      const friendshipViews = await listFriendships(parent);
+      const friendshipIds = friendshipViews.map((friendship) => friendship.id);
+      const roomFilter = friendshipIds.length
+        ? or(eq(rooms.familyId, parent.id), inArray(rooms.friendshipId, friendshipIds))
+        : eq(rooms.familyId, parent.id);
+      const roomRows = await db.select().from(rooms).where(roomFilter);
+      const roomIds = roomRows.map((room) => room.id);
+      const [rules, bonuses, devices, sessions, audit, deviceRows, messageCount, envelopeCount] = await Promise.all([
+        db.select().from(screenTimeRules).where(childIds.length ? inArray(screenTimeRules.accountId, childIds) : sql`false`),
+        db.select().from(timeBonuses).where(childIds.length ? inArray(timeBonuses.accountId, childIds) : sql`false`),
+        db.select().from(trustedDevices).where(childIds.length ? inArray(trustedDevices.accountId, childIds) : sql`false`),
+        db.select().from(authSessions).where(inArray(authSessions.accountId, allIds)),
+        db.select().from(auditLog).where(inArray(auditLog.actorId, allIds)).orderBy(desc(auditLog.createdAt)).limit(5000),
+        db.select({ deviceId: accountDevices.deviceId, deviceName: accountDevices.deviceName, createdAt: accountDevices.createdAt, lastSeenAt: accountDevices.lastSeenAt, revokedAt: accountDevices.revokedAt }).from(accountDevices).where(childIds.length ? inArray(accountDevices.accountId, childIds) : sql`false`),
+        db.select({ count: sql<number>`count(*)::int` }).from(messages).where(roomIds.length ? inArray(messages.roomId, roomIds) : sql`false`),
+        db.select({ count: sql<number>`count(*)::int` }).from(encryptedEnvelopes).where(roomIds.length ? inArray(encryptedEnvelopes.roomId, roomIds) : sql`false`),
+      ]);
+
+      await reply
+        .header('Content-Type', 'application/json; charset=utf-8')
+        .header('Content-Disposition', 'attachment; filename="buddybase-export.json"')
+        .send({
+          format: 'buddybase-export-v1',
+          exportedAt: now(),
+          note: 'Chat- und Voice-Inhalte sind Ende-zu-Ende verschlüsselt und serverseitig nicht lesbar. Der Export enthält daher nur Metadaten und Zähler, keine Klartexte oder Schlüssel.',
+          account: publicAccount(parent),
+          children: children.map(publicAccount),
+          friendships: friendshipViews.map((friendship) => ({
+            id: friendship.id,
+            peer: {
+              id: friendship.peer.id,
+              displayName: friendship.peer.displayName,
+              username: friendship.peer.username,
+            },
+            status: friendship.status,
+            family: friendship.family ?? false,
+            roomId: friendship.roomId,
+            createdAt: friendship.createdAt,
+          })),
+          rooms: roomRows.map((room) => ({
+            id: room.id,
+            name: room.name,
+            type: room.type,
+            createdBy: room.createdBy,
+            createdAt: room.createdAt,
+            paused: room.paused,
+            waitingRoomMin: room.waitingRoomMin,
+          })),
+          rules,
+          bonuses,
+          devices: devices.map((device) => ({
+            id: device.id,
+            accountId: device.accountId,
+            label: device.label,
+            createdAt: device.createdAt,
+            lastSeenAt: device.lastSeenAt,
+          })),
+          deviceIdentities: deviceRows,
+          sessions: sessions.map((session) => ({
+            id: session.id,
+            accountId: session.accountId,
+            deviceId: session.deviceId,
+            client: session.client,
+            createdAt: session.createdAt,
+            lastSeenAt: session.lastSeenAt,
+            revokedAt: session.revokedAt,
+            revokedReason: session.revokedReason,
+          })),
+          audit,
+          counts: {
+            messages: messageCount[0]?.count ?? 0,
+            encryptedEnvelopes: envelopeCount[0]?.count ?? 0,
+          },
+        });
+    } catch (error) { fail(reply, error); }
+  });
+
   app.post('/api/me/bonus-task/start', { preHandler: requireAccount }, async (request, reply) => {
     try {
       const account = currentAccount(request);
@@ -887,6 +970,28 @@ export async function buildApp(): Promise<FastifyInstance> {
       const parent = currentAccount(request);
       const room = await changeRoomType(parent, roomId, input.type);
       await audit(parent.id, 'room.type_changed', `room:${room.name} → ${input.type}`);
+      await reply.send({ room });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.patch('/api/rooms/:id/pause', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const { id: roomId } = request.params as { id: string };
+      const input = setRoomPauseSchema.parse(request.body);
+      const parent = currentAccount(request);
+      const room = await setRoomPaused(parent, roomId, input.paused);
+      await audit(parent.id, input.paused ? 'room.paused' : 'room.resumed', `room:${room.name}`);
+      await reply.send({ room });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.patch('/api/rooms/:id/waiting-room', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const { id: roomId } = request.params as { id: string };
+      const input = setWaitingRoomSchema.parse(request.body);
+      const parent = currentAccount(request);
+      const room = await setWaitingRoomMin(parent, roomId, input.min);
+      await audit(parent.id, 'room.waiting_room_changed', `room:${room.name} ab ${input.min}`);
       await reply.send({ room });
     } catch (error) { fail(reply, error); }
   });
@@ -1111,7 +1216,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         vad: Boolean(body.vad),
         noiseSuppression: body.noiseSuppression !== false,
       });
-      const waiting = await joinWaiting(room.id, account.id);
+      const waiting = await joinWaiting(room.id, account.id, room.waitingRoomMin);
       voiceSessions.set(account.id, room.id);
       emitVoiceWaiting(room.id, waiting.count);
       await reply.send({ ...result, waiting: waiting.waiting, count: waiting.count });
@@ -1124,7 +1229,8 @@ export async function buildApp(): Promise<FastifyInstance> {
       if (!roomId) throw new Error('ROOM_NOT_FOUND');
       const account = currentAccount(request);
       voiceSessions.delete(account.id);
-      const waiting = await leaveWaiting(roomId, account.id);
+      const room = await getRoom(roomId);
+      const waiting = await leaveWaiting(roomId, account.id, room?.waitingRoomMin ?? 2);
       emitVoiceWaiting(roomId, waiting.count);
       await reply.send({ waiting: waiting.waiting, count: waiting.count });
     } catch (error) { fail(reply, error); }

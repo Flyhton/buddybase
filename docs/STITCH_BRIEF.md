@@ -371,11 +371,11 @@ Diese Liste ist die verbindliche Referenz für künftige Stitch-Runden: Elemente
 | **„Sitzung beenden“ pro Kindgerät** | **Umgesetzt am 05.12.2026** – einzelne Kind-Session oder alle Sessions eines Kindes können im Dashboard widerrufen werden. | – |
 | **„Schutzlevel: Maximal“ / „Alle Sitzungen verifiziert“** | Es gibt keinen berechneten oder zertifizierten Schutzlevel. | Definierte Metrik + serverseitige Berechnung |
 | **ISO-27001-Rechenzentrum / Frankfurt** | Nicht verifiziert und keine Zertifizierungsangabe im Produkt. | Nachweis + Freigabe der Aussage |
-| **Warteraum erzwingen pro Raum** | Voice-Warteraum existiert, aber kein per-Raum-Konfigurationsfeld/API. | Raum-Schema + Policy + UI |
-| **Raum pausieren pro Raum** | Es gibt Familien-/Kind-Pause, aber keine Raum-Pause. | Raum-Status + Enforcement + Audit |
-| **Standard-Warteraum-Regeln** | Keine raumübergreifende Regelkonfiguration vorhanden. | Settings-Modell + API |
+| **Warteraum erzwingen pro Raum** | **Teilweise umgesetzt am 05.12.2026** – pro Raum ist eine Mindestteilnehmerzahl (2–6) konfigurierbar. Ein manueller Admit-/Lobby-Flow fehlt weiterhin. | optional: Admit-Lobby + Host-Rolle |
+| **Raum pausieren pro Raum** | **Umgesetzt am 05.12.2026** – Raum-Pause mit Enforcement und Audit. | – |
+| **Standard-Warteraum-Regeln** | Pro Raum umgesetzt; ein familienweiter Default für neue Räume fehlt. | Family-Settings-Modell + UI |
 | **„3/6 aktiv“ / Live-Mitgliederzahl pro Raum** | `RoomView` liefert Mitgliederzahl, aber keine Live-Aktivzählung für Text-Räume. | Presence-/Occupancy-API pro Raum |
-| **DSGVO-Export (CSV) als Serverfunktion** | Wir exportieren derzeit nur das echte Audit-Log clientseitig als CSV. Ein vollständiger DSGVO-Datenexport fehlt. | Export-Job, Dateninventar, Auth, Löschkonzept |
+| **DSGVO-Export als Serverfunktion** | **Umgesetzt am 05.12.2026** – `GET /api/parent/export` liefert Konto-, Kinder-, Freundschafts-, Raum-, Geräte-, Session- und Audit-Metadaten als JSON. E2EE-Chatinhalte sind serverseitig nicht lesbar und werden nur als Zähler exportiert. | – |
 | **„Sanfte Vorwarnung“ als konfigurierbarer Toggle** | `usage:warning` existiert automatisch; es gibt keinen per-Kind-Schalter. | Regel-Feld + UI + Enforcement |
 | **„Keine Auto-Anrufe“ als Regel** | Anrufe müssen immer aktiv angenommen/abgelehnt werden; kein Regel-Feld nötig/vorhanden. | Produktentscheidung + Schema |
 | **„Strikter Medien-Filter“** | `chatFilter` filtert Text; ein separater Sticker-/Bild-Filter ist nicht implementiert. | Medien-Pipeline + Moderationsregeln |

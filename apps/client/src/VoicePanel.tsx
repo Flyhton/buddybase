@@ -17,6 +17,7 @@ interface Props {
   roomId: string;
   roomName: string;
   waitingCount: number;
+  waitingRoomMin?: number;
   autoJoin?: boolean;
   /** Beim ersten Beitritt direkt stummschalten. */
   startMuted?: boolean;
@@ -24,7 +25,7 @@ interface Props {
   accountId: string;
 }
 
-export function VoicePanel({ roomId, roomName, waitingCount, autoJoin, startMuted, onStartMutedApplied, accountId }: Props) {
+export function VoicePanel({ roomId, roomName, waitingCount, waitingRoomMin = 2, autoJoin, startMuted, onStartMutedApplied, accountId }: Props) {
   const [mode, setMode] = useState<VoiceMode>('open');
   const [noiseSuppression, setNoiseSuppression] = useState(true);
   const [state, setState] = useState<VoiceState>({
@@ -36,7 +37,7 @@ export function VoicePanel({ roomId, roomName, waitingCount, autoJoin, startMute
     quality: 'unknown',
     e2ee: { active: false, epoch: 0 },
   });
-  const [waiting, setWaiting] = useState(waitingCount < 2);
+  const [waiting, setWaiting] = useState(waitingCount < waitingRoomMin);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [micVolume, setMicVolume] = useState(readMicVolume());

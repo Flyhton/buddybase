@@ -528,7 +528,8 @@ export function App() {
         VOICE_WINDOW: 'Voice ist gerade außerhalb deiner erlaubten Zeit.',
         VOICE_LIMIT: 'Voice ist gerade nicht verfügbar (Zeitlimit).',
         CHAT_FILTERED: 'Diese Nachricht wurde durch den Sicherheitsfilter blockiert.',
-        PTT_REQUIRED: 'Für diesen Raum ist Push-to-Talk Pflicht — stelle unten auf PTT um.',
+        PTT_REQUIRED: 'Für diesen Raum ist Push-to-Talk Pflicht - stelle unten auf PTT um.',
+        ROOM_PAUSED: 'Dieser Raum ist von deinen Eltern pausiert.',
         REQUESTS_BLOCKED: 'Dieses Kind akzeptiert keine Anfragen von Fremden.',
         BONUS_TASK_EXPIRED: 'Aufgabe ist abgelaufen — starte eine neue.',
         BONUS_CAP: 'Heute ist das Aufgaben-Bonuslimit erreicht (30 Min pro Tag).',
@@ -1129,7 +1130,10 @@ export function App() {
           {textRooms.map((room) => (
             <button key={room.id} className={activeRoom === room.id ? 'active' : ''} onClick={() => void openRoom(room.id)}>
               <span className="msr">{room.system ? 'info' : room.type === 'dm' ? 'forum' : 'tag'}</span>
-              <span className="side-room-name">{room.name}</span>
+              <span className="side-room-name">
+                {room.name}
+                {room.paused && <small className="side-room-live">pausiert</small>}
+              </span>
             </button>
           ))}
         </div>
@@ -1142,6 +1146,7 @@ export function App() {
                 <span className="msr">volume_down</span>
                 <span className="side-room-name">
                   {room.name}
+                  {room.paused && <small className="side-room-live">pausiert</small>}
                   {occupants.length > 0 && <small className="side-room-live">{occupants.map((person) => person.name).join(', ')}</small>}
                 </span>
                 {occupants.length > 0 && <span className="side-room-count">{occupants.length}</span>}
@@ -1591,7 +1596,7 @@ export function App() {
               <button type="button" className="ghost hero-action" onClick={() => void startCall(activeRoom)}><span className="msr">call</span> Raum anrufen</button>
             </header>
             <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
-              <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)!.name} waitingCount={voiceWaiting} autoJoin={autoJoinVoiceRoomId === activeRoom} startMuted={autoJoinVoiceRoomId === activeRoom ? muteOnJoin : false} onStartMutedApplied={() => setMuteOnJoin(false)} accountId={account?.id ?? ''} />
+              <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)!.name} waitingCount={voiceWaiting} waitingRoomMin={rooms.find((room) => room.id === activeRoom)?.waitingRoomMin ?? 2} autoJoin={autoJoinVoiceRoomId === activeRoom} startMuted={autoJoinVoiceRoomId === activeRoom ? muteOnJoin : false} onStartMutedApplied={() => setMuteOnJoin(false)} accountId={account?.id ?? ''} />
             </Suspense>
           </>
         ) : activeRoomObj?.system ? (
@@ -1623,7 +1628,7 @@ export function App() {
             </header>
             {activeCallRoomId === activeRoom && (
               <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
-                <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)?.name ?? 'Anruf'} waitingCount={voiceWaiting} autoJoin startMuted={muteOnJoin} onStartMutedApplied={() => setMuteOnJoin(false)} accountId={account?.id ?? ''} />
+                <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)?.name ?? 'Anruf'} waitingCount={voiceWaiting} waitingRoomMin={rooms.find((room) => room.id === activeRoom)?.waitingRoomMin ?? 2} autoJoin startMuted={muteOnJoin} onStartMutedApplied={() => setMuteOnJoin(false)} accountId={account?.id ?? ''} />
               </Suspense>
             )}
             <div className="chat-body">

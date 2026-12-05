@@ -492,6 +492,19 @@ describe('Info-Kanal, Familienname und Login-Schutz', () => {
     expect(renamed.statusCode).toBe(200);
     expect(renamed.json().room.name).toBe('Admin Raum Neu');
 
+    const paused = await call('PATCH', `/api/rooms/${roomId}/pause`, { paused: true }, 'roomParent');
+    expect(paused.statusCode).toBe(200);
+    expect(paused.json().room.paused).toBe(true);
+    const blockedPause = await call('POST', `/api/rooms/${roomId}/messages`, { body: 'Darf nicht' }, 'roomChild');
+    expect(blockedPause.statusCode).toBe(403);
+    expect(blockedPause.json().code).toBe('ROOM_PAUSED');
+    const resumed = await call('PATCH', `/api/rooms/${roomId}/pause`, { paused: false }, 'roomParent');
+    expect(resumed.statusCode).toBe(200);
+
+    const waiting = await call('PATCH', `/api/rooms/${roomId}/waiting-room`, { min: 3 }, 'roomParent');
+    expect(waiting.statusCode).toBe(200);
+    expect(waiting.json().room.waitingRoomMin).toBe(3);
+
     const toVoice = await call('PATCH', `/api/rooms/${roomId}/type`, { type: 'voice' }, 'roomParent');
     expect(toVoice.statusCode).toBe(200);
     expect(toVoice.json().room.type).toBe('voice');
@@ -515,5 +528,12 @@ describe('Info-Kanal, Familienname und Login-Schutz', () => {
     expect(deleted.statusCode).toBe(200);
     const rooms = await call('GET', '/api/rooms', undefined, 'roomParent');
     expect(rooms.json().rooms.some((room: any) => room.id === roomId)).toBe(false);
+
+    const exported = await call('GET', '/api/parent/export', undefined, 'roomParent');
+    expect(exported.statusCode).toBe(200);
+    expect(exported.json().format).toBe('buddybase-export-v1');
+    expect(exported.json().account.email).toBe('rooms@example.com');
+    expect(exported.json().children.length).toBe(1);
+    expect(JSON.stringify(exported.json())).not.toContain('passwordHash');
   });
 });

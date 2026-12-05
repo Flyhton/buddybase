@@ -46,6 +46,9 @@ const AUDIT_LABELS: Record<string, string> = {
   'room.renamed': 'Raum umbenannt',
   'room.deleted': 'Raum gelöscht',
   'room.type_changed': 'Raumtyp geändert',
+  'room.paused': 'Raum pausiert',
+  'room.resumed': 'Raum fortgesetzt',
+  'room.waiting_room_changed': 'Warteraum-Regel geändert',
 };
 
 const AUDIT_ICONS: Record<string, string> = {
@@ -68,6 +71,9 @@ const AUDIT_ICONS: Record<string, string> = {
   'room.renamed': 'edit',
   'room.deleted': 'delete',
   'room.type_changed': 'swap_horiz',
+  'room.paused': 'pause_circle',
+  'room.resumed': 'play_circle',
+  'room.waiting_room_changed': 'hourglass_top',
 };
 
 type DashboardView = 'overview' | 'freigaben' | 'zeit' | 'geraete' | 'raeume' | 'audit' | 'konto';
@@ -186,9 +192,29 @@ export function App() {
         ROOM_NOT_EMPTY: 'Typwechsel ist nur bei einem leeren Raum möglich.',
         ROOM_NOT_MANAGEABLE: 'Dieser Raum kann nicht verwaltet werden.',
         ROOM_NOT_FOUND: 'Raum nicht gefunden.',
+        ROOM_PAUSED: 'Dieser Raum ist von den Eltern pausiert.',
         NOT_ALLOWED: 'Diese Aktion ist für dieses Konto nicht erlaubt.',
       };
       setError(texts[message] ?? message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const downloadExport = async () => {
+    setBusy(true);
+    try {
+      const data = await api<Record<string, unknown>>('/parent/export');
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `buddybase-export-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setError('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Datenexport fehlgeschlagen.');
     } finally {
       setBusy(false);
     }
@@ -833,15 +859,30 @@ export function App() {
                           <>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="font-label-md text-label-md text-on-surface">{room.type === 'voice' ? '🔊' : '#'} {room.name}</span>
-                              <span className="font-mono-sm text-mono-sm text-outline">{room.type} · {room.memberCount} Mitglieder</span>
+                              <span className="flex flex-wrap items-center gap-2 font-mono-sm text-mono-sm text-outline">
+                                {room.paused && <span className="rounded-full bg-error-container/40 px-2 py-0.5 text-on-error-container">pausiert</span>}
+                                <span>{room.type} · {room.memberCount} Mitglieder · Warteraum ab {room.waitingRoomMin}</span>
+                              </span>
                             </div>
                             {manageable && (
                               <div className="flex flex-wrap items-center gap-2">
                                 <button type="button" disabled={busy} className="rounded-lg bg-surface-container px-3 py-1.5 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => { setRoomEditId(room.id); setRoomEditName(room.name); }}>Umbenennen</button>
+                                <button type="button" disabled={busy} className={`rounded-lg px-3 py-1.5 font-label-sm text-label-sm transition-all disabled:opacity-50 ${room.paused ? 'bg-primary-container text-on-primary hover:bg-primary' : 'bg-tertiary-fixed text-on-tertiary-fixed hover:bg-tertiary-fixed-dim'}`} onClick={() => void run(() => patch(`/rooms/${room.id}/pause`, { paused: !room.paused }))}>{room.paused ? 'Fortsetzen' : 'Pausieren'}</button>
                                 <button type="button" disabled={busy} title="Nur bei leerem Raum möglich" className="rounded-lg bg-surface-container px-3 py-1.5 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => {
                                   if (!window.confirm(`Raum „${room.name}" zu ${room.type === 'text' ? 'Voice' : 'Text'} umschalten? Das geht nur bei leerem Raum.`)) return;
                                   void run(() => patch(`/rooms/${room.id}/type`, { type: room.type === 'text' ? 'voice' : 'text' }));
                                 }}>Zu {room.type === 'text' ? 'Voice' : 'Text'}</button>
+                                <label className="inline-flex items-center gap-1.5 rounded-lg bg-surface-container px-2 py-1 font-label-sm text-label-sm text-on-surface-variant">
+                                  Warteraum ab
+                                  <select
+                                    className="rounded-md border border-outline-variant bg-surface-container-lowest px-1.5 py-0.5 font-mono-sm text-mono-sm text-on-surface"
+                                    value={room.waitingRoomMin}
+                                    disabled={busy}
+                                    onChange={(event) => void run(() => patch(`/rooms/${room.id}/waiting-room`, { min: Number(event.target.value) }))}
+                                  >
+                                    {[2, 3, 4, 5, 6].map((min) => <option key={min} value={min}>{min}</option>)}
+                                  </select>
+                                </label>
                                 <button type="button" disabled={busy} className="rounded-lg bg-error-container/40 px-3 py-1.5 font-label-sm text-label-sm text-on-error-container transition-all hover:bg-error-container disabled:opacity-50" onClick={() => {
                                   if (!window.confirm(`Raum „${room.name}" wirklich löschen? Mitglieder, Nachrichten und Verlauf werden entfernt.`)) return;
                                   void run(() => del(`/rooms/${room.id}`));
@@ -877,6 +918,15 @@ export function App() {
                   <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed mb-space-md">
                     BuddyBase nutzt serverseitige Sicherheitsregeln, um unerwünschte Kontakte physikalisch zu unterbinden – ohne dass du als Elternteil private Chats oder Sprachnachrichten abhören musst.
                   </p>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="mb-space-md inline-flex items-center justify-center gap-2 rounded-xl bg-surface-container px-4 py-2.5 font-label-md text-label-md text-on-surface transition-all hover:bg-surface-container-high disabled:opacity-50"
+                    onClick={() => void downloadExport()}
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-primary">download</span>
+                    Datenexport herunterladen (JSON)
+                  </button>
                   <div className="flex flex-col gap-2 mb-space-md">
                     <div className="flex items-start gap-2">
                       <span className="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5">check_circle</span>

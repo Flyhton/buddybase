@@ -18,6 +18,8 @@ export function toRoomView(room: RoomRow, memberCount: number): RoomView {
     createdBy: room.createdBy,
     createdAt: room.createdAt,
     memberCount,
+    paused: room.paused,
+    waitingRoomMin: room.waitingRoomMin,
   };
 }
 
@@ -66,6 +68,8 @@ export async function createRoom(account: AccountRow, input: { name: string; typ
       createdBy: account.id,
       familyId,
       friendshipId: null,
+      paused: false,
+      waitingRoomMin: 2,
       createdAt: now(),
     });
     await tx.insert(roomMembers).values({ roomId, accountId: account.id, joinedAt: now() });
@@ -113,6 +117,22 @@ export async function deleteManagedRoom(account: AccountRow, roomId: string): Pr
   await db.delete(rooms).where(eq(rooms.id, roomId));
 }
 
+export async function setRoomPaused(account: AccountRow, roomId: string, paused: boolean): Promise<RoomView> {
+  const room = await getRoom(roomId);
+  if (!room) throw new Error('ROOM_NOT_FOUND');
+  assertManageableRoom(account, room);
+  const [updated] = await db.update(rooms).set({ paused }).where(eq(rooms.id, roomId)).returning();
+  return toRoomView(updated!, await memberCount(roomId));
+}
+
+export async function setWaitingRoomMin(account: AccountRow, roomId: string, min: number): Promise<RoomView> {
+  const room = await getRoom(roomId);
+  if (!room) throw new Error('ROOM_NOT_FOUND');
+  assertManageableRoom(account, room);
+  const [updated] = await db.update(rooms).set({ waitingRoomMin: min }).where(eq(rooms.id, roomId)).returning();
+  return toRoomView(updated!, await memberCount(roomId));
+}
+
 export async function listRooms(account: AccountRow): Promise<RoomView[]> {
   const familyId = familyIdOf(account);
   const rows = await db.select().from(rooms);
@@ -127,6 +147,8 @@ export async function listRooms(account: AccountRow): Promise<RoomView[]> {
     createdBy: 'system',
     createdAt: 0,
     memberCount: 0,
+    paused: false,
+    waitingRoomMin: 2,
     system: true,
   };
   return [infoRoom, ...rows
@@ -150,6 +172,7 @@ export async function getRoom(roomId: string): Promise<RoomRow | undefined> {
 export async function ensureCanUseRoom(account: AccountRow, roomId: string): Promise<RoomRow> {
   const room = await getRoom(roomId);
   if (!room) throw new Error('ROOM_NOT_FOUND');
+  if (room.paused && account.accountType === 'child') throw new Error('ROOM_PAUSED');
 
   if (room.type === 'dm') {
     if (!room.friendshipId) throw new Error('NOT_ALLOWED');

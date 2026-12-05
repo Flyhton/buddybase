@@ -92,6 +92,13 @@
       "when": 1796407446010,
       "tag": "0012_gray_madrox",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796506462813,
+      "tag": "0013_plain_sentinels",
+      "breakpoints": true
     }
   ]
 }
