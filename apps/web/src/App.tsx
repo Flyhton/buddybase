@@ -42,6 +42,10 @@ const AUDIT_LABELS: Record<string, string> = {
   'child.created': 'Kinderprofil angelegt',
   'child.session_revoked': 'Kind-Sitzung beendet',
   'child.sessions_revoked': 'Alle Kind-Sitzungen beendet',
+  'room.created': 'Raum angelegt',
+  'room.renamed': 'Raum umbenannt',
+  'room.deleted': 'Raum gelöscht',
+  'room.type_changed': 'Raumtyp geändert',
 };
 
 const AUDIT_ICONS: Record<string, string> = {
@@ -60,6 +64,10 @@ const AUDIT_ICONS: Record<string, string> = {
   'child.created': 'person_add',
   'child.session_revoked': 'logout',
   'child.sessions_revoked': 'logout',
+  'room.created': 'add_box',
+  'room.renamed': 'edit',
+  'room.deleted': 'delete',
+  'room.type_changed': 'swap_horiz',
 };
 
 type DashboardView = 'overview' | 'freigaben' | 'zeit' | 'geraete' | 'raeume' | 'audit' | 'konto';
@@ -86,6 +94,8 @@ export function App() {
   const [newChild, setNewChild] = useState({ displayName: '', username: '', pin: '', avatar: '🦊', grade: 4 });
   const [newRoom, setNewRoom] = useState('');
   const [newRoomType, setNewRoomType] = useState<'text' | 'voice'>('text');
+  const [roomEditId, setRoomEditId] = useState<string | null>(null);
+  const [roomEditName, setRoomEditName] = useState('');
   const [busy, setBusy] = useState(false);
   const [deviceCounts, setDeviceCounts] = useState<Record<string, number>>({});
   const [auditEntries, setAuditEntries] = useState<AuditEntryView[]>([]);
@@ -173,6 +183,10 @@ export function App() {
         CHAT_FILTERED: 'Nachricht wurde durch den strengen Chat-Filter blockiert.',
         PTT_REQUIRED: 'Push-to-Talk ist für dieses Kind vorgeschrieben.',
         NOT_YOUR_CHILD: 'Aktion nur für eigene Kinder.',
+        ROOM_NOT_EMPTY: 'Typwechsel ist nur bei einem leeren Raum möglich.',
+        ROOM_NOT_MANAGEABLE: 'Dieser Raum kann nicht verwaltet werden.',
+        ROOM_NOT_FOUND: 'Raum nicht gefunden.',
+        NOT_ALLOWED: 'Diese Aktion ist für dieses Konto nicht erlaubt.',
       };
       setError(texts[message] ?? message);
     } finally {
@@ -796,12 +810,49 @@ export function App() {
                     <span className="material-symbols-outlined text-[24px]">forum</span>
                     <h3 className="font-headline-sm text-headline-sm text-on-surface">Räume &amp; Warteräume</h3>
                   </div>
-                  {(overview?.rooms ?? []).filter((room) => !room.system).map((room) => (
-                    <div key={room.id} className="p-space-sm rounded-xl bg-surface-container-low flex items-center justify-between mb-2">
-                      <span className="font-label-md text-label-md text-on-surface">{room.type === 'voice' ? '🔊' : '#'} {room.name}</span>
-                      <span className="font-mono-sm text-mono-sm text-outline">{room.type} · {room.memberCount} Mitglieder</span>
-                    </div>
-                  ))}
+                  {(overview?.rooms ?? []).filter((room) => !room.system).map((room) => {
+                    const manageable = room.type !== 'dm' && !room.id.startsWith('fam_');
+                    return (
+                      <div key={room.id} className="mb-2 flex flex-col gap-2 rounded-xl bg-surface-container-low p-space-sm">
+                        {roomEditId === room.id ? (
+                          <form
+                            className="flex flex-wrap items-center gap-2"
+                            onSubmit={(event: FormEvent) => {
+                              event.preventDefault();
+                              void run(async () => {
+                                await patch(`/rooms/${room.id}`, { name: roomEditName });
+                                setRoomEditId(null);
+                              });
+                            }}
+                          >
+                            <input className="bb-input min-w-0 flex-1" value={roomEditName} onChange={(e) => setRoomEditName(e.target.value)} required minLength={2} maxLength={60} />
+                            <button type="submit" disabled={busy} className="rounded-xl bg-primary-container px-3 py-2 font-label-sm text-label-sm text-on-primary shadow-[0_3px_0_#005048] transition-all hover:bg-primary active:translate-y-[2px] disabled:opacity-50">Speichern</button>
+                            <button type="button" className="rounded-xl bg-surface-container px-3 py-2 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high" onClick={() => setRoomEditId(null)}>Abbrechen</button>
+                          </form>
+                        ) : (
+                          <>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-label-md text-label-md text-on-surface">{room.type === 'voice' ? '🔊' : '#'} {room.name}</span>
+                              <span className="font-mono-sm text-mono-sm text-outline">{room.type} · {room.memberCount} Mitglieder</span>
+                            </div>
+                            {manageable && (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button type="button" disabled={busy} className="rounded-lg bg-surface-container px-3 py-1.5 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => { setRoomEditId(room.id); setRoomEditName(room.name); }}>Umbenennen</button>
+                                <button type="button" disabled={busy} title="Nur bei leerem Raum möglich" className="rounded-lg bg-surface-container px-3 py-1.5 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => {
+                                  if (!window.confirm(`Raum „${room.name}" zu ${room.type === 'text' ? 'Voice' : 'Text'} umschalten? Das geht nur bei leerem Raum.`)) return;
+                                  void run(() => patch(`/rooms/${room.id}/type`, { type: room.type === 'text' ? 'voice' : 'text' }));
+                                }}>Zu {room.type === 'text' ? 'Voice' : 'Text'}</button>
+                                <button type="button" disabled={busy} className="rounded-lg bg-error-container/40 px-3 py-1.5 font-label-sm text-label-sm text-on-error-container transition-all hover:bg-error-container disabled:opacity-50" onClick={() => {
+                                  if (!window.confirm(`Raum „${room.name}" wirklich löschen? Mitglieder, Nachrichten und Verlauf werden entfernt.`)) return;
+                                  void run(() => del(`/rooms/${room.id}`));
+                                }}>Löschen</button>
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
                   <form className="flex flex-col gap-2 mt-2" onSubmit={(event: FormEvent) => {
                     event.preventDefault();
                     void run(() => post('/rooms', { name: newRoom, type: newRoomType }));

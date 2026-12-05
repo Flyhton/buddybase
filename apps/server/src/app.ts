@@ -2,7 +2,7 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';
-import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
+import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
 import { accountById, accountFromRequest, currentAuth, COOKIE_NAME, createChild, createSession, currentAccount, destroySession, login, publicAccount, registerAdult, requireAccount, requireAdult, updateAvatar, type AccountRow } from './auth.js';
 import { id } from './crypto.js';
 import { config } from './config.js';
@@ -13,7 +13,7 @@ import { now } from './crypto.js';
 import { db } from './db/client.js';
 import { accountType, accountDevices, accounts, auditLog } from './db/schema.js';
 import { updateChildPin } from './auth.js';
-import { addMessage, createRoom, ensureCanUseRoom, getRoom, joinRoom, listMessages, listRooms, roomMemberIds } from './rooms.js';
+import { addMessage, changeRoomType, createRoom, deleteManagedRoom, ensureCanUseRoom, getRoom, joinRoom, listMessages, listRooms, renameRoom, roomMemberIds } from './rooms.js';
 import { createVoiceToken, joinWaiting, leaveWaiting, listVoiceOccupancy, livekitConfigured, removeVoiceParticipant, waitingCount, claimVoiceKey, releaseVoiceKey } from './voice.js';
 import { emitVoiceWaiting } from './events.js';
 import { enforceLimits, type EnforcedSession } from './enforcement.js';
@@ -39,7 +39,7 @@ import { issueSession, listAuthSessions, revokeSession, revokeSessionsForDevice,
 const errorCodes: Record<string, number> = {
   EMAIL_TAKEN: 409, USERNAME_TAKEN: 409, ALREADY_EXISTS: 409, SELF_REQUEST: 400,
   USER_NOT_FOUND: 404, CHILDREN_ONLY: 403, ADULT_ONLY: 403, NOT_ALLOWED: 403,
-  NOT_YOUR_CHILD: 403, REJECTED: 409, ROOM_NOT_FOUND: 404,
+  NOT_YOUR_CHILD: 403, REJECTED: 409, ROOM_NOT_FOUND: 404, ROOM_NOT_EMPTY: 409, ROOM_NOT_MANAGEABLE: 403,
   FRIENDSHIP_NOT_APPROVED: 403, NOT_A_MEMBER: 403, INVALID_TARGET: 403,
   VOICE_NOT_CONFIGURED: 503, VOICE_LIMIT: 403, USAGE_LIMIT: 403, USAGE_PAUSED: 403,
   CHAT_WINDOW: 403, VOICE_WINDOW: 403, CHAT_FILTERED: 403, PTT_REQUIRED: 403,
@@ -862,7 +862,44 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.post('/api/rooms', { preHandler: requireAdult }, async (request, reply) => {
     try {
       const input = createRoomSchema.parse(request.body);
-      await reply.code(201).send({ room: await createRoom(currentAccount(request), input) });
+      const parent = currentAccount(request);
+      const room = await createRoom(parent, input);
+      await audit(parent.id, 'room.created', `room:${room.name}`);
+      await reply.code(201).send({ room });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.patch('/api/rooms/:id', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const { id: roomId } = request.params as { id: string };
+      const input = renameRoomSchema.parse(request.body);
+      const parent = currentAccount(request);
+      const room = await renameRoom(parent, roomId, input.name);
+      await audit(parent.id, 'room.renamed', `room:${room.name}`);
+      await reply.send({ room });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.patch('/api/rooms/:id/type', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const { id: roomId } = request.params as { id: string };
+      const input = changeRoomTypeSchema.parse(request.body);
+      const parent = currentAccount(request);
+      const room = await changeRoomType(parent, roomId, input.type);
+      await audit(parent.id, 'room.type_changed', `room:${room.name} → ${input.type}`);
+      await reply.send({ room });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.delete('/api/rooms/:id', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const { id: roomId } = request.params as { id: string };
+      const parent = currentAccount(request);
+      const room = await getRoom(roomId);
+      if (!room) throw new Error('ROOM_NOT_FOUND');
+      await deleteManagedRoom(parent, roomId);
+      await audit(parent.id, 'room.deleted', `room:${room.name}`);
+      await reply.send({ ok: true });
     } catch (error) { fail(reply, error); }
   });
 

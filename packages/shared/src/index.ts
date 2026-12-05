@@ -162,6 +162,14 @@ export const createRoomSchema = z.object({
   type: z.enum(['text', 'voice']).default('text'),
 });
 
+export const renameRoomSchema = z.object({
+  name: z.string().trim().min(2).max(60),
+});
+
+export const changeRoomTypeSchema = z.object({
+  type: z.enum(['text', 'voice']),
+});
+
 export const sendMessageSchema = z.object({
   body: z.string().trim().min(1).max(4000),
   replyToId: z.string().min(1).max(80).optional(),

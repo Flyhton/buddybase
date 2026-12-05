@@ -182,6 +182,7 @@ Alle Routen liegen unter `/api`.
 - `POST /api/friends/:id/child-approve`
 - `DELETE /api/friends/:id`, `POST /api/friends/:id/block`
 - `GET /api/rooms`, `POST /api/rooms`, `POST /api/rooms/:id/join`
+- `PATCH /api/rooms/:id`, `PATCH /api/rooms/:id/type`, `DELETE /api/rooms/:id`
 - `GET/POST /api/rooms/:id/messages` — nach `E2EE_ENABLED=true` mit `410 E2EE_ENABLED`
 
 ### Geräte, Keys & Envelopes

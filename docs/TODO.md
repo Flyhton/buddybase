@@ -25,21 +25,21 @@ setzt die Rechte in einem Schritt.
 - [x] **Mobile Website-Pass:** 390-px-Typografie, gestapelte CTAs, kompakter Header, Bottom-Nav inkl. Anleitung und Safe-Area-Abstand sind im privaten Website-Repo umgesetzt.
 - [x] **Windows-Client P1 (Teil 1):** eigene Freunde-Hauptansicht mit echten Daten, Sprachraum-Beitritt, ausgebautes Anruf-Modal inkl. Mute-on-Join und Avatar-Auswahl-Modal sind umgesetzt.
 
-## Nächster Sprint: Räume administrieren
+## Räume administrieren
 
-**Ausgangslage:** Räume sind strikt pro Familie (`rooms.family_id`). Nur Eltern können Räume anlegen (`POST /api/rooms`, adult-only). Kinder sehen ausschließlich Räume ihrer Familie, den Familienraum (`fam_*`), ihre DMs und den globalen Info-Kanal (`sys_info`). Es gibt aktuell **keine** API/UI zum Umbenennen, Löschen oder Typwechsel.
+**Ausgangslage:** Räume sind strikt pro Familie (`rooms.family_id`). Nur Eltern können Räume anlegen (`POST /api/rooms`, adult-only). Kinder sehen ausschließlich Räume ihrer Familie, den Familienraum (`fam_*`), ihre DMs und den globalen Info-Kanal (`sys_info`).
 
-- [ ] **Raum bearbeiten:** Namen ändern (Dashboard + API).
-- [ ] **Raum löschen:** mit Sicherheitsabfrage; Mitglieder, Nachrichten und Verlauf mitlöschen (Cascade prüfen).
-- [ ] **Raumtyp umschalten:** Text → Voice und Voice → Text.
+- [x] **Raum bearbeiten:** `PATCH /api/rooms/:id` + Dashboard-UI.
+- [x] **Raum löschen:** `DELETE /api/rooms/:id` mit Sicherheitsabfrage; Mitglieder, Nachrichten, Envelopes und Verlauf werden per Cascade gelöscht. `sys_info`, `fam_*` und DMs sind geschützt.
+- [x] **Raumtyp umschalten:** Text → Voice und Voice → Text über `PATCH /api/rooms/:id/type`; nur bei leerem Raum (keine Nachrichten/Envelopes).
 - [ ] **„Beides" (Text + Voice im selben Raum):** Designentscheidung offen.
   - Aktuell: `rooms.type` ist `text | voice | dm`, also exklusiv.
   - Optionen: (a) neues Feld `features` (chat/voice unabhängig), (b) zwei verknüpfte Räume, (c) `type = 'mixed'`.
   - Muss im Client (Sidebar, Raumansicht, Composer), Server (Policy/Token) und Dashboard berücksichtigt werden.
-- [ ] **Keine Einsicht in Chat-Inhalte:** Eltern dürfen Räume verwalten, aber **nicht** Nachrichten lesen. Dashboard zeigt weiterhin keine Chatverläufe; Admin-Endpunkte dürfen keine Message-Inhalte zurückgeben.
-- [ ] **Rechte & Scope:** nur eigene Familie; Kinder keine Admin-Aktionen; Fremdzugriff → 403.
-- [ ] **Tests:** Raum löschen/umbenennen/Typwechsel, Familien-Isolation, keine Message-Leaks.
-- [ ] **Audit-Log:** `room.created`, `room.renamed`, `room.deleted`, `room.type_changed`.
+- [x] **Keine Einsicht in Chat-Inhalte:** Admin-Endpunkte liefern keine Nachrichteninhalte.
+- [x] **Rechte & Scope:** nur eigene Familie; Kinder keine Admin-Aktionen; Fremdzugriff → 403.
+- [x] **Tests:** Raum löschen/umbenennen/Typwechsel, Familien-Isolation, keine Message-Leaks.
+- [x] **Audit-Log:** `room.created`, `room.renamed`, `room.deleted`, `room.type_changed`.
 
 ### Offene Designfragen
 - Sollen Kinder eigene Räume anlegen dürfen (nur innerhalb der Familie) oder ausschließlich Eltern?

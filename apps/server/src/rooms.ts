@@ -3,7 +3,7 @@ import type { MessageAuthorView, MessageReplyView, MessageView, RoomView } from 
 import type { AccountRow } from './auth.js';
 import { getFriendship } from './friendships.js';
 import { db } from './db/client.js';
-import { accounts, friendships, messages, roomMembers, rooms, screenTimeRules } from './db/schema.js';
+import { accounts, encryptedEnvelopes, friendships, messages, roomMembers, rooms, screenTimeRules } from './db/schema.js';
 import { emitMessage } from './events.js';
 import { id, now } from './crypto.js';
 
@@ -71,6 +71,46 @@ export async function createRoom(account: AccountRow, input: { name: string; typ
     await tx.insert(roomMembers).values({ roomId, accountId: account.id, joinedAt: now() });
   });
   return toRoomView((await db.select().from(rooms).where(eq(rooms.id, roomId)))[0]!, 1);
+}
+
+function assertManageableRoom(account: AccountRow, room: RoomRow): void {
+  if (account.accountType !== 'adult') throw new Error('ADULT_ONLY');
+  if (room.type === 'dm' || room.id.startsWith('fam_')) throw new Error('ROOM_NOT_MANAGEABLE');
+  if (!room.familyId || room.familyId !== account.id) throw new Error('NOT_ALLOWED');
+}
+
+async function roomHasHistory(roomId: string): Promise<boolean> {
+  const [message] = await db.select({ id: messages.id }).from(messages)
+    .where(eq(messages.roomId, roomId)).limit(1);
+  if (message) return true;
+  const [envelope] = await db.select({ id: encryptedEnvelopes.id }).from(encryptedEnvelopes)
+    .where(eq(encryptedEnvelopes.roomId, roomId)).limit(1);
+  return Boolean(envelope);
+}
+
+export async function renameRoom(account: AccountRow, roomId: string, name: string): Promise<RoomView> {
+  const room = await getRoom(roomId);
+  if (!room) throw new Error('ROOM_NOT_FOUND');
+  assertManageableRoom(account, room);
+  const [updated] = await db.update(rooms).set({ name }).where(eq(rooms.id, roomId)).returning();
+  return toRoomView(updated!, await memberCount(roomId));
+}
+
+export async function changeRoomType(account: AccountRow, roomId: string, type: 'text' | 'voice'): Promise<RoomView> {
+  const room = await getRoom(roomId);
+  if (!room) throw new Error('ROOM_NOT_FOUND');
+  assertManageableRoom(account, room);
+  if (room.type === type) return toRoomView(room, await memberCount(roomId));
+  if (await roomHasHistory(roomId)) throw new Error('ROOM_NOT_EMPTY');
+  const [updated] = await db.update(rooms).set({ type }).where(eq(rooms.id, roomId)).returning();
+  return toRoomView(updated!, await memberCount(roomId));
+}
+
+export async function deleteManagedRoom(account: AccountRow, roomId: string): Promise<void> {
+  const room = await getRoom(roomId);
+  if (!room) throw new Error('ROOM_NOT_FOUND');
+  assertManageableRoom(account, room);
+  await db.delete(rooms).where(eq(rooms.id, roomId));
 }
 
 export async function listRooms(account: AccountRow): Promise<RoomView[]> {

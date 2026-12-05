@@ -25,7 +25,7 @@ async function trustDevice(username: string, as: string) {
 }
 
 async function call(
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   url: string,
   body?: unknown,
   as?: string,
@@ -468,5 +468,52 @@ describe('Info-Kanal, Familienname und Login-Schutz', () => {
 
     const audit = (await call('GET', '/api/parent/audit?limit=50', undefined, 'revokeParentA')).json();
     expect(audit.entries.some((entry: any) => entry.action === 'friendship.revoked')).toBe(true);
+  });
+
+  it('Eltern können Räume umbenennen, Typ wechseln und löschen', async () => {
+    await call('POST', '/api/auth/register-adult', {
+      email: 'rooms@example.com', password: 'passwort123', displayName: 'Room Parent',
+    }, 'roomParent');
+    const child = await call('POST', '/api/parent/children', {
+      displayName: 'Room Kid', username: 'roomkid', pin: '1357', timezone: 'Europe/Berlin',
+    }, 'roomParent');
+    expect(child.statusCode).toBe(201);
+
+    await trustDevice('roomkid', 'roomChild');
+    expect((await call('POST', '/api/auth/login', {
+      kind: 'child', username: 'roomkid', pin: '1357', deviceId: deviceIdFor('roomChild'),
+    }, 'roomChild')).statusCode).toBe(200);
+
+    const created = await call('POST', '/api/rooms', { name: 'Admin Raum', type: 'text' }, 'roomParent');
+    expect(created.statusCode).toBe(201);
+    const roomId = created.json().room.id as string;
+
+    const renamed = await call('PATCH', `/api/rooms/${roomId}`, { name: 'Admin Raum Neu' }, 'roomParent');
+    expect(renamed.statusCode).toBe(200);
+    expect(renamed.json().room.name).toBe('Admin Raum Neu');
+
+    const toVoice = await call('PATCH', `/api/rooms/${roomId}/type`, { type: 'voice' }, 'roomParent');
+    expect(toVoice.statusCode).toBe(200);
+    expect(toVoice.json().room.type).toBe('voice');
+    const toText = await call('PATCH', `/api/rooms/${roomId}/type`, { type: 'text' }, 'roomParent');
+    expect(toText.statusCode).toBe(200);
+
+    const sent = await call('POST', `/api/rooms/${roomId}/messages`, { body: 'Hallo Raum' }, 'roomChild');
+    expect(sent.statusCode).toBe(201);
+
+    const blocked = await call('PATCH', `/api/rooms/${roomId}/type`, { type: 'voice' }, 'roomParent');
+    expect(blocked.statusCode).toBe(409);
+    expect(blocked.json().code).toBe('ROOM_NOT_EMPTY');
+
+    await call('POST', '/api/auth/register-adult', {
+      email: 'rooms-other@example.com', password: 'passwort123', displayName: 'Room Other Parent',
+    }, 'roomOtherParent');
+    const denied = await call('PATCH', `/api/rooms/${roomId}`, { name: 'Fremd' }, 'roomOtherParent');
+    expect(denied.statusCode).toBe(403);
+
+    const deleted = await call('DELETE', `/api/rooms/${roomId}`, undefined, 'roomParent');
+    expect(deleted.statusCode).toBe(200);
+    const rooms = await call('GET', '/api/rooms', undefined, 'roomParent');
+    expect(rooms.json().rooms.some((room: any) => room.id === roomId)).toBe(false);
   });
 });
