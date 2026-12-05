@@ -95,7 +95,7 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 
 - [ ] **Impressum-Anschrift + Rechtsprüfung:** Website ist am 05.12.2026 deployt. Anbieter ist korrekt „Florian Damm, Privatperson/Hobbyprojekt“ (kein Register, keine USt-ID); die Anschrift fehlt noch und muss ergänzt werden. Impressumspflicht/Datenschutzerklärung rechtlich prüfen.
 - [ ] **coturn/TURN produktiv:** Zertifikat für `turn.buddy-base.de`, Ports 3478/tcp+udp und 5349/tcp+udp, `TURN_HOST`/`TURN_SHARED_SECRET`, `/api/voice/ice` prüfen.
-- [ ] **Manuelle Windows-Abnahme v0.2.1:** 2er-DM, Trust-Blockade, 3er-Familienraum-Rotation, Voice-E2EE mit Late-Joiner/Leave-Epoch/15-min-Rotation, TURN-Fallback bei blockiertem UDP, Refresh-Rotation/Reuse-Kill, Geräte-Widerruf.
+- [ ] **Manuelle Windows-Abnahme v0.3.0:** 2er-DM, Trust-Blockade, 3er-Familienraum-Rotation, Voice-E2EE mit Late-Joiner/Leave-Epoch/15-min-Rotation, TURN-Fallback bei blockiertem UDP, Refresh-Rotation/Reuse-Kill, Geräte-Widerruf, neue Freunde-/Anruf-/Avatar-Ansicht.
 - [ ] **LiveKit-Identität pro Gerät:** aktuell `identity = accountId`; zwei Geräte desselben Kontos können nicht gleichzeitig im selben Voice-Room sein.
 - [ ] **Legacy-Cookie abschließen:** nach vollständigem Client-Rollout `COOKIE_SAMESITE_LEGACY=lax` setzen.
 
