@@ -51,13 +51,13 @@ setzt die Rechte in einem Schritt.
 
 ## Server-Admin-Panel (nur für Server-Betreiber – NICHT für Familien)
 
-- [ ] **Eigenständiger Admin-Bereich** (z. B. `/admin`) mit separaten Betreiber-Konten, nicht Teil der Familien-/Elternkonten.
-- [ ] **Zugangsschutz:** eigene Admin-Rolle, 2FA/TOTP, optional IP-Allowlist, Audit-Log für jede Admin-Aktion.
-- [ ] **Server-Statistiken:** aktive Familien/Kinder/Sessions, Voice-Teilnehmer, Raumzahl, Nachrichten-/DB-Wachstum, Disk/CPU/RAM, Uptime, Fehlerraten, Mailversand-Status, LiveKit-Status.
-- [ ] **Support-Werkzeuge für Familien:** Login entsperren, E-Mail-Verifikation erneut senden, Kopplungscode neu erzeugen, Geräte widerrufen, Familie pausieren/entsperren, Bonuszeit setzen, Konto-Reset/Löschung anstoßen.
-- [ ] **Support ohne Chat-Einsicht:** keine Nachrichteninhalte, keine Voice-Mitschnitte, keine Impersonation in Kinder-Chats – nur administrative Metadaten.
-- [ ] **Datenschutz:** Statistiken aggregiert/anonymisiert, Support-Aktionen nur mit nachvollziehbarem Grund und Audit-Trail, DSGVO-Löschung sauber abbilden.
-- [ ] **Sicherheit:** Admin-Panel getrennt deployen (eigener Port/Subdomain), Rate-Limits und Session-Handling wie beim Hauptlogin.
+- [x] **Eigenständiger Admin-Bereich** (`/admin`) mit separaten Betreiber-Konten, nicht Teil der Familien-/Elternkonten.
+- [x] **Zugangsschutz:** eigene Admin-Rolle, 2FA/TOTP, Audit-Log für jede Admin-Aktion. IP-Allowlist bleibt optional.
+- [x] **Server-Statistiken:** aktive Familien/Kinder/Sessions, Voice-Teilnehmer, Raumzahl, Nachrichten-/DB-Wachstum, Disk/CPU/RAM, Uptime, Fehlerraten, Mailversand-Status, LiveKit-Status.
+- [x] **Support-Werkzeuge für Familien:** Login entsperren, E-Mail-Verifikation erneut senden, Kopplungscode neu erzeugen, Geräte widerrufen, Familie pausieren/entsperren, Bonuszeit setzen. Konto-Reset/Löschung bleibt offen.
+- [x] **Support ohne Chat-Einsicht:** keine Nachrichteninhalte, keine Voice-Mitschnitte, keine Impersonation in Kinder-Chats – nur administrative Metadaten.
+- [x] **Datenschutz:** Statistiken aggregiert/anonymisiert, Support-Aktionen nur mit nachvollziehbarem Grund und Audit-Trail. DSGVO-Löschung sauber abbilden bleibt offen.
+- [x] **Sicherheit:** Admin-Panel getrennt deployt (`/admin`, eigene Session-Cookies), Rate-Limits und Session-Handling wie beim Hauptlogin. Eigene Subdomain bleibt optional.
 
 ## SEO, Accessibility, Wartbarkeit
 

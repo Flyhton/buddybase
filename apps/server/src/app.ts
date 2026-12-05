@@ -36,6 +36,7 @@ import { ackEnvelopes, enqueueEnvelopes, listEnvelopes } from './envelopes.js';
 import { isVersionAtLeast } from './version.js';
 import { generateRecoveryCodes, generateTotpSecret, normalizeRecoveryCode, totpUri, verifyTotp } from './totp.js';
 import { decryptSecret, encryptSecret } from './secret-box.js';
+import { registerAdminRoutes } from './admin.js';
 import { createDeviceChallenge, verifyDeviceChallenge } from './device-auth.js';
 import { issueSession, listAuthSessions, revokeSession, revokeSessionsForDevice, revokeAllSessionsForAccount, rotateRefreshToken } from './tokens.js';
 
@@ -1687,5 +1688,6 @@ export async function buildApp(): Promise<FastifyInstance> {
   enforcementTimer.unref();
   app.addHook('onClose', async () => clearInterval(enforcementTimer));
 
+  registerAdminRoutes(app);
   return app;
 }

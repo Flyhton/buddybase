@@ -284,3 +284,12 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 - **GerÃ¤te-/PIN-Ã„nderung:** GerÃ¤te-Widerruf und PIN-Wechsel revozieren zugehÃ¶rige Sessions; Clients rotieren E2EE-Keys beim nÃ¤chsten Senden.
 - **Doku:** `docs/DEPLOY_AUTH.md` (Keygen, Rollout, Rollback).
 - **Bewusst offen:** Dashboard bleibt Cookie-basiert (same-origin), Session-Liste zeigt Bearer-Sessions; Access-Token-Revocation Ã¼ber Redis mit max. 12 min Restlaufzeit bei Redis-Verlust.
+
+## 2026-12-05 – P1-Funktionen, 2FA und Server-Admin-Panel
+
+- **P1 live:** Raum-Pause, Warteraum pro Raum + Familienstandard, DSGVO-Export, Eltern-PIN und TOTP-2FA mit Einmal-Recovery-Codes; Migrationen  013– 015.
+- **2FA-Härtung:** TOTP-Secret AES-256-GCM verschlüsselt (TOTP_ENCRYPTION_KEY, Fallback SESSION_PEPPER), 5 Fehlversuche/15 Min. Lockout für 2FA und Eltern-PIN, PIN-Änderung nur mit aktueller PIN.
+- **Admin-Panel:** eigenes pps/admin unter /admin, getrennte dmin_accounts + dmin_audit_log (Migration  016), eigene Redis-Session-Cookies mit Pfad /api/admin, Admin-TOTP, Login- und 2FA-Lockout.
+- **Support:** Familienübersicht/-suche, Login entsperren, E-Mail-Verifikation erneut senden, Familie/Kind pausieren, Bonuszeit, Kopplungscode, Geräte-/Session-Widerruf, Audit-Log. Keine Chat-/Voice-Inhalte.
+- **Betrieb:** Admin-Account per pnpm --filter @kidsplace/server admin:create <email> <passwort> [rolle]; statische Auslieferung über Apache-Alias; /admin live.
+- **Tests:** 62 Server- + 2 Client-Tests grün; corepack pnpm -r build inkl. pps/admin grün.

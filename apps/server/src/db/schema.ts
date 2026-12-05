@@ -40,6 +40,32 @@ export const familySettings = pgTable('family_settings', {
   updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
 });
 
+/** Separate Betreiber-/Support-Konten – niemals Familienkonten. */
+export const adminAccounts = pgTable('admin_accounts', {
+  id: text('id').primaryKey(),
+  email: text('email').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  role: text('role').notNull().default('admin'),
+  totpSecret: text('totp_secret'),
+  totpEnabled: boolean('totp_enabled').notNull().default(false),
+  totpRecoveryCodes: jsonb('totp_recovery_codes').$type<string[]>().notNull().default([]),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+  disabledAt: bigint('disabled_at', { mode: 'number' }),
+});
+
+export const adminAuditLog = pgTable('admin_audit_log', {
+  id: text('id').primaryKey(),
+  adminId: text('admin_id').references(() => adminAccounts.id, { onDelete: 'set null' }),
+  action: text('action').notNull(),
+  target: text('target').notNull(),
+  reason: text('reason'),
+  ip: text('ip'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+}, (table) => [
+  index('idx_admin_audit_admin').on(table.adminId),
+  index('idx_admin_audit_created').on(table.createdAt),
+]);
+
 export const friendships = pgTable('friendships', {
   id: text('id').primaryKey(),
   requesterId: text('requester_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),

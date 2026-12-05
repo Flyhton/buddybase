@@ -1,0 +1,500 @@
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+
+interface Admin {
+  id: string;
+  email: string;
+  role: string;
+  totpEnabled: boolean;
+}
+
+interface Stats {
+  families: number;
+  children: number;
+  activeSessions: number;
+  rooms: number;
+  messages: number;
+  envelopes: number;
+  pendingDeviceApprovals: number;
+  voiceParticipants: number;
+  dbSizeBytes: number;
+  uptimeSeconds: number;
+  rssBytes: number;
+  livekitConfigured: boolean;
+  mailConfigured: boolean;
+}
+
+interface FamilySummary {
+  id: string;
+  displayName: string;
+  familyName: string | null;
+  email: string | null;
+  emailVerified: boolean;
+  childrenCount: number;
+  createdAt: number;
+}
+
+interface FamilyDetail {
+  parent: { id: string; displayName: string; email: string | null; familyName: string | null; emailVerified: boolean; createdAt: number };
+  children: Array<{
+    account: { id: string; displayName: string; username: string; createdAt: number };
+    rules: { dailyMinutes: number; pausedUntil: number | null } | null;
+    trustedDevices: Array<{ id: string; label: string | null; createdAt: number; lastSeenAt: number }>;
+    identities: Array<{ deviceId: string; deviceName: string | null; createdAt: number; lastSeenAt: number; revokedAt: number | null }>;
+    sessions: Array<{ id: string; deviceId: string | null; deviceName: string | null; client: string; createdAt: number; lastSeenAt: number }>;
+  }>;
+  rooms: Array<{ id: string; name: string; type: string; paused: boolean; waitingRoomMin: number; createdAt: number }>;
+  adminAudit: AuditEntry[];
+}
+
+interface AuditEntry {
+  id: string;
+  admin: string;
+  action: string;
+  target: string;
+  reason: string | null;
+  ip: string | null;
+  createdAt: number;
+}
+
+type View = 'overview' | 'families' | 'audit' | 'security';
+
+async function adminApi<T = any>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`/api/admin${path}`, {
+    credentials: 'include',
+    ...options,
+    headers: options.body ? { 'Content-Type': 'application/json', ...(options.headers ?? {}) } : options.headers,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const code = (data as { code?: string }).code;
+    throw new Error(code || (data as { error?: string }).error || `Fehler ${response.status}`);
+  }
+  return data as T;
+}
+
+function formatBytes(value: number): string {
+  if (!value) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const index = Math.min(units.length - 1, Math.floor(Math.log(value) / Math.log(1024)));
+  return `${(value / 1024 ** index).toFixed(1)} ${units[index]}`;
+}
+
+function formatDate(value: number): string {
+  return new Date(value).toLocaleString('de-DE');
+}
+
+function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`rounded-xl border border-slate-800 bg-slate-900/70 p-4 ${className}`}>{children}</div>;
+}
+
+export function App() {
+  const [admin, setAdmin] = useState<Admin | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [totp, setTotp] = useState('');
+  const [view, setView] = useState<View>('overview');
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [families, setFamilies] = useState<FamilySummary[]>([]);
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<FamilyDetail | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [twoFactorSetup, setTwoFactorSetup] = useState<{ secret: string; uri: string } | null>(null);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+
+  const loadOverview = useCallback(async () => {
+    const [nextStats, nextAudit] = await Promise.all([
+      adminApi<Stats>('/stats'),
+      adminApi<{ entries: AuditEntry[] }>('/audit?limit=30'),
+    ]);
+    setStats(nextStats);
+    setAudit(nextAudit.entries);
+  }, []);
+
+  const loadFamilies = useCallback(async (term = '') => {
+    const data = await adminApi<{ families: FamilySummary[] }>(`/families?q=${encodeURIComponent(term)}`);
+    setFamilies(data.families);
+  }, []);
+
+  const loadFamily = useCallback(async (familyId: string) => {
+    const data = await adminApi<FamilyDetail>(`/families/${encodeURIComponent(familyId)}`);
+    setSelected(data);
+    setSelectedId(familyId);
+  }, []);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const me = await adminApi<{ admin: Admin }>('/me');
+        setAdmin(me.admin);
+        await loadOverview();
+        await loadFamilies('');
+      } catch {
+        setAdmin(null);
+      } finally {
+        setChecking(false);
+      }
+    })();
+  }, [loadFamilies, loadOverview]);
+
+  const run = async (action: () => Promise<unknown>, success = 'Aktion ausgeführt.') => {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await action();
+      await loadOverview();
+      if (view === 'families') await loadFamilies(query);
+      if (selectedId) await loadFamily(selectedId);
+      setNotice(success);
+    } catch (err) {
+      if (err instanceof Error && err.message === 'ADMIN_UNAUTHENTICATED') {
+        setAdmin(null);
+        setSelected(null);
+      }
+      setError(err instanceof Error ? err.message : 'Aktion fehlgeschlagen.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const login = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const result = await adminApi<{ admin: Admin }>('/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password, totp: totp || undefined }),
+      });
+      setAdmin(result.admin);
+      setPassword('');
+      setTotp('');
+      await loadOverview();
+      await loadFamilies('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Anmeldung fehlgeschlagen.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const logout = async () => {
+    await adminApi('/logout', { method: 'POST' }).catch(() => undefined);
+    setAdmin(null);
+    setSelected(null);
+  };
+
+  const askReason = (label = 'Grund (optional)'): string | undefined | null => {
+    const value = window.prompt(label);
+    return value === null ? null : value.trim() || undefined;
+  };
+
+  if (checking) {
+    return <div className="min-h-screen grid place-items-center text-slate-400">Lade Admin-Panel …</div>;
+  }
+
+  if (!admin) {
+    return (
+      <div className="min-h-screen grid place-items-center px-4">
+        <form onSubmit={login} className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-teal-400">BuddyBase</p>
+            <h1 className="mt-1 text-2xl font-bold text-white">Server-Admin</h1>
+            <p className="mt-1 text-sm text-slate-400">Nur Betreiber-/Support-Konten. Keine Familienkonten.</p>
+          </div>
+          {error && <div className="rounded-lg border border-rose-900 bg-rose-950/60 p-3 text-sm text-rose-200">{error}</div>}
+          <label className="block text-sm text-slate-300">E-Mail<input className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-teal-500" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
+          <label className="block text-sm text-slate-300">Passwort<input className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-teal-500" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+          <label className="block text-sm text-slate-300">2FA-/Recovery-Code (falls aktiv)<input className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-teal-500" value={totp} onChange={(event) => setTotp(event.target.value.trim())} /></label>
+          <button type="submit" disabled={busy} className="w-full rounded-lg bg-teal-500 px-4 py-2.5 font-semibold text-slate-950 transition hover:bg-teal-400 disabled:opacity-50">{busy ? 'Prüfe …' : 'Anmelden'}</button>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-200">
+      <header className="border-b border-slate-800 bg-slate-900/80 px-4 py-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-teal-400">BuddyBase Admin</p>
+            <p className="text-sm text-slate-400">{admin.email} · {admin.role}</p>
+          </div>
+          <nav className="flex flex-wrap items-center gap-1">
+            {(['overview', 'families', 'audit', 'security'] as const).map((item) => (
+              <button key={item} type="button" onClick={() => setView(item)} className={`rounded-lg px-3 py-2 text-sm ${view === item ? 'bg-teal-500 text-slate-950' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}>
+                {item === 'overview' ? 'Übersicht' : item === 'families' ? 'Familien' : item === 'audit' ? 'Audit' : 'Sicherheit'}
+              </button>
+            ))}
+            <button type="button" onClick={() => void logout()} className="rounded-lg px-3 py-2 text-sm text-slate-400 hover:bg-slate-800 hover:text-white">Abmelden</button>
+          </nav>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl space-y-4 px-4 py-6">
+        {error && <div className="rounded-lg border border-rose-900 bg-rose-950/60 p-3 text-sm text-rose-200">{error}</div>}
+        {notice && <div className="rounded-lg border border-teal-900 bg-teal-950/50 p-3 text-sm text-teal-200">{notice}</div>}
+
+        {view === 'overview' && stats && (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                ['Familien', stats.families],
+                ['Kinder', stats.children],
+                ['Aktive Sessions', stats.activeSessions],
+                ['Räume', stats.rooms],
+                ['Nachrichten-Metadaten', stats.messages],
+                ['E2EE-Envelopes', stats.envelopes],
+                ['Voice-Teilnehmer', stats.voiceParticipants],
+                ['Offene Gerätefreigaben', stats.pendingDeviceApprovals],
+              ].map(([label, value]) => (
+                <Card key={String(label)}>
+                  <p className="text-xs uppercase tracking-wide text-slate-500">{label}</p>
+                  <p className="mt-1 text-2xl font-bold text-white">{value}</p>
+                </Card>
+              ))}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Card><p className="text-xs text-slate-500">DB-Größe</p><p className="mt-1 text-lg text-white">{formatBytes(stats.dbSizeBytes)}</p></Card>
+              <Card><p className="text-xs text-slate-500">Prozess-RAM</p><p className="mt-1 text-lg text-white">{formatBytes(stats.rssBytes)}</p></Card>
+              <Card><p className="text-xs text-slate-500">Uptime</p><p className="mt-1 text-lg text-white">{Math.floor(stats.uptimeSeconds / 60)} Min</p></Card>
+              <Card><p className="text-xs text-slate-500">Dienste</p><p className="mt-1 text-sm text-white">LiveKit: {stats.livekitConfigured ? 'konfiguriert' : 'aus'} · Mail: {stats.mailConfigured ? 'konfiguriert' : 'aus'}</p></Card>
+            </div>
+          </>
+        )}
+
+        {view === 'families' && (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <input className="w-full max-w-md rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white outline-none focus:border-teal-500" placeholder="Familie, E-Mail oder Name suchen …" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void loadFamilies(query); }} />
+              <button type="button" onClick={() => void loadFamilies(query)} className="rounded-lg bg-slate-800 px-4 py-2 text-sm text-white hover:bg-slate-700">Suchen</button>
+            </div>
+            <div className="grid gap-4 lg:grid-cols-12">
+              <div className="space-y-2 lg:col-span-4">
+                {families.map((family) => (
+                  <button key={family.id} type="button" onClick={() => void loadFamily(family.id)} className={`w-full rounded-xl border p-3 text-left transition ${selectedId === family.id ? 'border-teal-500 bg-teal-950/30' : 'border-slate-800 bg-slate-900/60 hover:border-slate-600'}`}>
+                    <p className="font-semibold text-white">{family.familyName || family.displayName}</p>
+                    <p className="text-xs text-slate-400">{family.email} · {family.childrenCount} Kinder</p>
+                    <p className="mt-1 text-xs text-slate-500">{family.emailVerified ? 'E-Mail verifiziert' : 'E-Mail unbestätigt'}</p>
+                  </button>
+                ))}
+                {families.length === 0 && <p className="text-sm text-slate-500">Keine Familien gefunden.</p>}
+              </div>
+              <div className="space-y-3 lg:col-span-8">
+                {!selected && <Card><p className="text-sm text-slate-400">Familie auswählen.</p></Card>}
+                {selected && (
+                  <>
+                    <Card>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <h2 className="text-xl font-bold text-white">{selected.parent.familyName || selected.parent.displayName}</h2>
+                          <p className="text-sm text-slate-400">{selected.parent.email} · {selected.parent.emailVerified ? 'verifiziert' : 'unbestätigt'}</p>
+                          <p className="text-xs text-slate-500">Angelegt: {formatDate(selected.parent.createdAt)}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" disabled={busy} className="rounded-lg bg-slate-800 px-3 py-2 text-xs text-white hover:bg-slate-700" onClick={() => {
+                            const reason = askReason();
+                            if (reason === null) return;
+                            void run(() => adminApi(`/families/${selected.parent.id}/unlock-login`, { method: 'POST', body: JSON.stringify({ reason }) }), 'Login-Sperren entfernt.');
+                          }}>Login entsperren</button>
+                          <button type="button" disabled={busy} className="rounded-lg bg-slate-800 px-3 py-2 text-xs text-white hover:bg-slate-700" onClick={() => {
+                            const reason = askReason();
+                            if (reason === null) return;
+                            void run(() => adminApi(`/families/${selected.parent.id}/resend-verification`, { method: 'POST', body: JSON.stringify({ reason }) }), 'Verifizierung erneut angestoßen.');
+                          }}>Verifizierung senden</button>
+                          <button type="button" disabled={busy} className="rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-500" onClick={() => {
+                            const reason = askReason();
+                            if (reason === null) return;
+                            void run(() => adminApi(`/families/${selected.parent.id}/pause`, { method: 'POST', body: JSON.stringify({ paused: true, reason }) }), 'Familie pausiert.');
+                          }}>Familie pausieren</button>
+                          <button type="button" disabled={busy} className="rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-teal-500" onClick={() => {
+                            const reason = askReason();
+                            if (reason === null) return;
+                            void run(() => adminApi(`/families/${selected.parent.id}/pause`, { method: 'POST', body: JSON.stringify({ paused: false, reason }) }), 'Familie fortgesetzt.');
+                          }}>Fortsetzen</button>
+                        </div>
+                      </div>
+                    </Card>
+
+                    {selected.children.map(({ account, rules, trustedDevices, identities, sessions }) => (
+                      <Card key={account.id}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="font-semibold text-white">{account.displayName} <span className="text-xs text-slate-500">@{account.username}</span></h3>
+                            <p className="text-xs text-slate-400">Limit: {rules?.dailyMinutes ?? '—'} Min · {rules?.pausedUntil !== null && rules?.pausedUntil !== undefined ? 'pausiert' : 'aktiv'}</p>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <button type="button" disabled={busy} className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-white hover:bg-slate-700" onClick={() => void run(async () => {
+                              const result = await adminApi<{ code: string; expiresAt: number }>(`/children/${account.id}/pairing-code`, { method: 'POST', body: JSON.stringify({}) });
+                              window.alert(`Kopplungscode: ${result.code}\nGültig bis: ${formatDate(result.expiresAt)}`);
+                            }, 'Kopplungscode erzeugt.')}>Kopplungscode</button>
+                            <button type="button" disabled={busy} className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-500" onClick={() => {
+                              const reason = askReason();
+                              if (reason === null) return;
+                              void run(() => adminApi(`/children/${account.id}/pause`, { method: 'POST', body: JSON.stringify({ paused: true, reason }) }), 'Kind pausiert.');
+                            }}>Pausieren</button>
+                            <button type="button" disabled={busy} className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-teal-500" onClick={() => {
+                              const reason = askReason();
+                              if (reason === null) return;
+                              void run(() => adminApi(`/children/${account.id}/pause`, { method: 'POST', body: JSON.stringify({ paused: false, reason }) }), 'Kind fortgesetzt.');
+                            }}>Fortsetzen</button>
+                            <button type="button" disabled={busy} className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-white hover:bg-slate-700" onClick={() => {
+                              const minutes = Number(window.prompt('Bonus-Minuten (1–120)', '15'));
+                              if (!minutes) return;
+                              const reason = askReason();
+                              if (reason === null) return;
+                              void run(() => adminApi(`/children/${account.id}/bonus`, { method: 'POST', body: JSON.stringify({ minutes, reason }) }), 'Bonuszeit gesetzt.');
+                            }}>+ Bonus</button>
+                          </div>
+                        </div>
+                        <div className="mt-3 grid gap-3 md:grid-cols-2">
+                          <div>
+                            <p className="mb-1 text-xs uppercase tracking-wide text-slate-500">Geräte</p>
+                            {trustedDevices.length === 0 && <p className="text-xs text-slate-500">Keine bestätigten Geräte.</p>}
+                            {trustedDevices.map((device) => {
+                              const identity = identities.find((item) => item.deviceName === device.label || item.deviceId === device.id);
+                              return (
+                                <div key={device.id} className="mb-1 rounded-lg bg-slate-950/60 px-2 py-1.5 text-xs">
+                                  <p className="text-slate-200">{device.label || 'Gerät'}</p>
+                                  <p className="text-slate-500">Zuletzt: {formatDate(device.lastSeenAt)}</p>
+                                  {identity && <button type="button" className="mt-1 text-rose-300 hover:underline" onClick={() => {
+                                    if (!window.confirm('Gerät wirklich widerrufen?')) return;
+                                    const reason = askReason();
+                                    if (reason === null) return;
+                                    void run(() => adminApi(`/children/${account.id}/devices/${encodeURIComponent(identity.deviceId)}`, { method: 'DELETE', body: JSON.stringify({ reason }) }), 'Gerät widerrufen.');
+                                  }}>Widerrufen</button>}
+                                </div>
+                              );
+                            })}
+                          </div>
+                          <div>
+                            <p className="mb-1 text-xs uppercase tracking-wide text-slate-500">Sessions</p>
+                            {sessions.length === 0 && <p className="text-xs text-slate-500">Keine aktiven Sessions.</p>}
+                            {sessions.map((session) => (
+                              <div key={session.id} className="mb-1 flex items-center justify-between gap-2 rounded-lg bg-slate-950/60 px-2 py-1.5 text-xs">
+                                <div>
+                                  <p className="text-slate-200">{session.deviceName || session.deviceId || session.client}</p>
+                                  <p className="text-slate-500">{formatDate(session.lastSeenAt)}</p>
+                                </div>
+                                <button type="button" className="text-rose-300 hover:underline" onClick={() => {
+                                  if (!window.confirm('Session wirklich beenden?')) return;
+                                  const reason = askReason();
+                                  if (reason === null) return;
+                                  void run(() => adminApi(`/sessions/${session.id}`, { method: 'DELETE', body: JSON.stringify({ reason }) }), 'Session beendet.');
+                                }}>Beenden</button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+
+                    <Card>
+                      <h3 className="mb-2 font-semibold text-white">Räume</h3>
+                      {selected.rooms.length === 0 && <p className="text-sm text-slate-500">Keine Räume.</p>}
+                      {selected.rooms.map((room) => (
+                        <div key={room.id} className="mb-1 flex items-center justify-between rounded-lg bg-slate-950/60 px-3 py-2 text-sm">
+                          <span className="text-slate-200">{room.type === 'voice' ? '🔊' : '#'} {room.name}</span>
+                          <span className="text-xs text-slate-500">{room.paused ? 'pausiert' : 'aktiv'} · Warteraum ab {room.waitingRoomMin}</span>
+                        </div>
+                      ))}
+                    </Card>
+                  </>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+
+        {view === 'audit' && (
+          <Card className="overflow-x-auto">
+            <h2 className="mb-3 text-lg font-semibold text-white">Admin-Audit-Log</h2>
+            <table className="w-full min-w-[720px] text-left text-sm">
+              <thead className="text-xs uppercase tracking-wide text-slate-500">
+                <tr><th className="py-2">Zeit</th><th>Admin</th><th>Aktion</th><th>Ziel</th><th>Grund</th><th>IP</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800">
+                {audit.map((entry) => (
+                  <tr key={entry.id} className="text-slate-300">
+                    <td className="py-2 whitespace-nowrap">{formatDate(entry.createdAt)}</td>
+                    <td>{entry.admin}</td>
+                    <td className="font-mono text-xs">{entry.action}</td>
+                    <td className="font-mono text-xs text-slate-500">{entry.target}</td>
+                    <td>{entry.reason || '—'}</td>
+                    <td className="font-mono text-xs text-slate-500">{entry.ip || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {audit.length === 0 && <p className="py-4 text-sm text-slate-500">Noch keine Admin-Aktionen.</p>}
+          </Card>
+        )}
+
+        {view === 'security' && (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card>
+              <h2 className="text-lg font-semibold text-white">Admin-Konto</h2>
+              <p className="mt-1 text-sm text-slate-400">{admin.email} · Rolle {admin.role}</p>
+              <p className="mt-1 text-sm text-slate-400">2FA: {admin.totpEnabled ? 'aktiv' : 'inaktiv'}</p>
+              {!admin.totpEnabled && !twoFactorSetup && (
+                <button type="button" disabled={busy} className="mt-4 rounded-lg bg-teal-500 px-4 py-2 font-semibold text-slate-950 hover:bg-teal-400" onClick={() => void run(async () => {
+                  const setup = await adminApi<{ secret: string; uri: string }>('/2fa/setup', { method: 'POST' });
+                  setTwoFactorSetup(setup);
+                }, '2FA-Setup gestartet.')}>2FA einrichten</button>
+              )}
+              {twoFactorSetup && (
+                <div className="mt-4 space-y-2">
+                  <p className="text-sm text-slate-300">Secret:</p>
+                  <code className="block break-all rounded-lg bg-slate-950 px-3 py-2 text-xs text-teal-200">{twoFactorSetup.secret}</code>
+                  <p className="break-all text-xs text-slate-500">{twoFactorSetup.uri}</p>
+                  <div className="flex gap-2">
+                    <input className="w-32 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" value={twoFactorCode} onChange={(event) => setTwoFactorCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-stelliger Code" />
+                    <button type="button" disabled={busy || twoFactorCode.length !== 6} className="rounded-lg bg-teal-500 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50" onClick={() => void run(async () => {
+                      const result = await adminApi<{ recoveryCodes: string[] }>('/2fa/enable', { method: 'POST', body: JSON.stringify({ code: twoFactorCode }) });
+                      setRecoveryCodes(result.recoveryCodes);
+                      setTwoFactorSetup(null);
+                      setTwoFactorCode('');
+                      setAdmin({ ...admin, totpEnabled: true });
+                    }, '2FA aktiviert.')}>Aktivieren</button>
+                  </div>
+                </div>
+              )}
+              {admin.totpEnabled && (
+                <button type="button" disabled={busy} className="mt-4 rounded-lg bg-slate-800 px-4 py-2 text-sm text-white hover:bg-slate-700" onClick={() => {
+                  const code = window.prompt('6-stelligen 2FA-Code eingeben');
+                  if (!code) return;
+                  void run(async () => {
+                    await adminApi('/2fa/disable', { method: 'POST', body: JSON.stringify({ code }) });
+                    setAdmin({ ...admin, totpEnabled: false });
+                  }, '2FA deaktiviert.');
+                }}>2FA deaktivieren</button>
+              )}
+              {recoveryCodes.length > 0 && (
+                <div className="mt-4 rounded-lg border border-amber-800 bg-amber-950/40 p-3">
+                  <p className="text-sm font-semibold text-amber-200">Recovery-Codes – jetzt notieren</p>
+                  <code className="mt-2 block break-all rounded bg-slate-950 px-2 py-1.5 text-xs text-amber-100">{recoveryCodes.join('  ')}</code>
+                  <button type="button" className="mt-2 text-xs text-amber-200 underline" onClick={() => setRecoveryCodes([])}>Ich habe sie gespeichert</button>
+                </div>
+              )}
+            </Card>
+            <Card>
+              <h2 className="text-lg font-semibold text-white">Sicherheitsregeln</h2>
+              <ul className="mt-2 space-y-2 text-sm text-slate-400">
+                <li>· Keine Chat- oder Voice-Inhalte im Admin-Panel.</li>
+                <li>· Jede Aktion wird mit Admin, Ziel, Grund und IP auditiert.</li>
+                <li>· Admin-Session ist getrennt von Familien-Sessions.</li>
+                <li>· 2FA ist optional, aber für Produktion empfohlen.</li>
+              </ul>
+            </Card>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

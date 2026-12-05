@@ -14,7 +14,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/apply.ts",
     "cutover:e2ee": "tsx scripts/cutover-e2ee.ts",
-    "auth:keygen": "tsx scripts/generate-auth-key.ts"
+    "auth:keygen": "tsx scripts/generate-auth-key.ts",
+    "admin:create": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",

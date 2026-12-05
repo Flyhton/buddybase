@@ -89,7 +89,7 @@
 | CSP | ❌ Fehlt | Nur Basis-Header |
 | Build/Dependencies | ⚠️ Teilweise | Lockfile + Updater-Signatur; CI-Install nicht frozen, keine SCA |
 | Account-Enumeration | ⚠️ | Öffentlicher `username-available`-Check |
-| Admin/Support-Panel | ❌ Fehlt | Nur manuelle DB-/SSH-Eingriffe |
+| Admin/Support-Panel | ✅ | Separates `/admin` mit eigenen Konten, 2FA und Audit-Trail |
 
 ---
 
@@ -115,7 +115,7 @@
 13. Keine CSP; keine Verschlüsselung „at rest“ (DB/Backups).
 14. CI installiert ohne `--frozen-lockfile`; keine Dependency-/SCA-Prüfung.
 15. Account-Enumeration über öffentlichen Username-Check.
-16. Kein Admin-/Support-Panel mit Audit-Trail.
+16. ~~Kein Admin-/Support-Panel mit Audit-Trail.~~ Behoben: separates `/admin` mit eigenen Konten, 2FA und Audit-Trail.
 
 ### Niedrig
 17. LiveKit läuft im `--dev`-Modus (mit starken Keys, aber nicht Produktionsprofil).

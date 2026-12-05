@@ -6,6 +6,7 @@
   "scripts": {
     "dev:server": "corepack pnpm --filter @kidsplace/server dev",
     "dev:web": "corepack pnpm --filter @kidsplace/web dev",
+    "dev:admin": "corepack pnpm --filter @kidsplace/admin dev",
     "dev:client": "corepack pnpm --filter @kidsplace/client dev",
     "build": "corepack pnpm -r build",
     "test": "corepack pnpm --filter @kidsplace/server test && corepack pnpm --filter @kidsplace/client test",
