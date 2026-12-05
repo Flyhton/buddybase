@@ -4,3 +4,5 @@ RewriteEngine On
 RewriteRule ^kids/?$ kids.html [L]
 RewriteRule ^eltern/?$ eltern.html [L]
 RewriteRule ^download/?$ download.html [L]
+RewriteRule ^anleitung/?$ anleitung.html [L]
+RewriteRule ^impressum/?$ impressum.html [L]
