@@ -17,7 +17,7 @@
 | Website | <https://buddy-base.de> |
 | Eltern-Portal | <https://buddy-base.de/dashboard/> |
 | Download | <https://buddy-base.de/download> |
-| Release `v0.2.1` | <https://github.com/Flyhton/buddybase/releases/tag/v0.2.1> |
+| Release `v0.3.0` | <https://github.com/Flyhton/buddybase/releases/tag/v0.3.0> |
 
 ---
 
@@ -37,7 +37,7 @@
 | **Sicherheits-Härtung** | E2EE-Schlüssel und Voice-Envelopes entstehen in Rust; die WebView erhält nur Ciphertext; `sendEncrypted` blockiert bei geändertem Identity-Key fail-closed |
 | **Server** | Fastify 5, PostgreSQL 17, Redis 7, Drizzle, LiveKit; systemd-Betrieb; Auth-Cleanup für Sessions/Refresh-Tokens; Envelope-Cleanup |
 | **Website** | Sechs öffentliche Seiten (Start, Für Kids, Für Eltern, Download, Anleitung, Impressum), mobil optimiert, lokale Fonts/Bilder; wird in einem separaten privaten Repository gepflegt |
-| **Windows-Client** | Tauri v2 + React; signierter NSIS-Installer `v0.2.1`; Auto-Update über `latest.json`; Tray, Single-Instance, Close-to-Tray, optionaler Autostart, globales Push-to-Talk |
+| **Windows-Client** | Tauri v2 + React; signierter NSIS-Installer `v0.3.0`; Auto-Update über `latest.json`; Tray, Single-Instance, Close-to-Tray, optionaler Autostart, globales Push-to-Talk |
 | **Open Source** | Server, Eltern-Dashboard, Client und `packages/shared` unter MIT (`LICENSE`); die Marketing-Website wird separat und privat gepflegt; keine Secrets im Repository |
 
 ### Bewusst nicht enthalten / noch offen
@@ -46,7 +46,7 @@
 - Kein Video, Screensharing, In-Game-Overlay, Emoji-Reaktionen, Threads, Rollen/Bots oder Discord-DAVE-Kompatibilität.
 - Keine Eltern-2FA und keine Eltern-PIN als Gate vor sicherheitsrelevanten Einstellungen.
 - Kein vollständiger DSGVO-Datenexport; die Kontolöschung für Elternkonten inklusive Kinderprofile ist vorhanden, ein Datenexport fehlt.
-- coturn/TURN ist nicht produktiv deployed; die manuelle Windows-Abnahme von `v0.2.1` steht noch aus.
+- coturn/TURN ist nicht produktiv deployed; die manuelle Windows-Abnahme von `v0.3.0` steht noch aus.
 - Impressum-Anschrift und vollständige rechtliche Prüfung (DSGVO, Kinder-/Jugendschutz, Auftragsverarbeitung) sind offen.
 - Kein Cloudflare-Tunnel und kein vollständiges Monitoring-Setup.
 
@@ -117,7 +117,7 @@ Voraussetzungen: Rust stable, Visual Studio C++ Build Tools und WebView2.
 
 Der Release-Workflow [`.github/workflows/release-windows.yml`](.github/workflows/release-windows.yml) baut bei Tags `v*.*.*` einen signierten NSIS-Installer, erzeugt `.exe.sig` und `latest.json` und veröffentlicht das Release.
 
-Aktuell: **`v0.2.1`** mit signiertem Installer, Auto-Update-Manifest und Größe ca. 4,6 MB.
+Aktuell: **`v0.3.0`** mit signiertem Installer, Auto-Update-Manifest und Größe ca. 4,8 MB.
 
 ---
 
