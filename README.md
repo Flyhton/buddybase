@@ -141,6 +141,7 @@ Für Selbsthosting ist sie **nicht erforderlich**. Benötigt werden:
 - [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) – visuelles Design-System
 - [`docs/STITCH_BRIEF.md`](docs/STITCH_BRIEF.md) – Design-Briefing und bewusst nicht übernommene Elemente
 - [`docs/TODO.md`](docs/TODO.md) – Backlog und Betriebspunkte
+- [`docs/WINDOWS_ACCEPTANCE_v0.3.0.md`](docs/WINDOWS_ACCEPTANCE_v0.3.0.md) – manuelle Windows-Abnahme für `v0.3.0`
 - [`docs/email-1blu.md`](docs/email-1blu.md) – SMTP-Konfiguration
 - [`apps/server/README.md`](apps/server/README.md) – Server-API, Konfiguration, Worker und Deployment
 - [`apps/client/README.md`](apps/client/README.md) – Client-Entwicklung und Releases
