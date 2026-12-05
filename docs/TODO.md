@@ -2,7 +2,9 @@
 
 Stand: 05.12.2026
 
-## ⚠️ Deploy-Regel (Website)
+## ⚠️ Deploy-Regel (Website, privates Repo)
+
+Die Website liegt nicht mehr in diesem öffentlichen Monorepo. Quellcode und Deploy-Skripte werden im separaten privaten Website-Repo gepflegt. Dort gilt weiterhin:
 
 Nach **jedem** Upload nach `/var/www/html` muss `deploy/fix-www-permissions.sh` laufen.
 `scp` legt Ordner mit restriktivem umask an (`700`) → Apache liefert **403** auf `/assets`
@@ -19,8 +21,8 @@ setzt die Rechte in einem Schritt.
 - [x] **Client v0.2.1:** signierter Windows-Installer, `.exe.sig`, `latest.json` und Auto-Update von `0.2.0` veröffentlicht.
 - [x] **Dashboard-Grundlayout:** Sidebar, Topbar, Suche, Benachrichtigungsglocke und Profilbereich sind umgesetzt.
 - [x] **CSP für Website/Dashboard:** Apache-Security-Header inkl. Content-Security-Policy sind deployt.
-- [x] **Deploy-Skripte:** `deploy/deploy-www.sh` und `deploy/fix-www-permissions.sh` verhindern fehlerhafte Asset-Rechte.
-- [x] **Mobile Website-Pass:** 390-px-Typografie, gestapelte CTAs, kompakter Header, Bottom-Nav inkl. Anleitung und Safe-Area-Abstand sind für alle P0-Seiten umgesetzt.
+- [x] **Deploy-Skripte:** `deploy/deploy-www.sh` und `deploy/fix-www-permissions.sh` liegen jetzt im privaten Website-Repo und verhindern fehlerhafte Asset-Rechte.
+- [x] **Mobile Website-Pass:** 390-px-Typografie, gestapelte CTAs, kompakter Header, Bottom-Nav inkl. Anleitung und Safe-Area-Abstand sind im privaten Website-Repo umgesetzt.
 
 ## Nächster Sprint: Räume administrieren
 

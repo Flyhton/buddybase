@@ -233,7 +233,7 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 ## 2026-11-30 – Windows-Release + Open Source + Server-Auswahl
 
 - **Release:** `apps/client` ist als echter Tauri-v2-Windows-**NSIS-Installer** ausgelegt; `.github/workflows/release-windows.yml`, `v*.*.*`, GitHub Release `latest.json`, signiertes Auto-Update; **keine Secrets im Repo**.
-- **Open Source:** alles **MIT**; Client `apps/client`, Server `apps/server`, Eltern-Dashboard `apps/web`, Webpage `apps/www`, `packages/shared`; Server kann separat in **öffentliches** `https://github.com/Flyhton/buddybase-server` gepackt werden.
+- **Open Source:** Client `apps/client`, Server `apps/server`, Eltern-Dashboard `apps/web`, `packages/shared` unter **MIT**; die Webpage liegt in einem separaten privaten Repo; Server kann separat in **öffentliches** `https://github.com/Flyhton/buddybase-server` gepackt werden.
 - **Server-Adresse:** Standard **`https://buddy-base.de`**; NSIS-Seite **BuddyBase-Server** vor Finish lässt Eltern einen anderen Server hinzufügen (`http://`/`https://`); `server-url.txt`; später Einstellungen → Server-Adresse; `VITE_API_URL`; Tauri `get_server_url`/`set_server_url`.
 
 ## 2026-12-04 — Phase 0: Sicherheits-Härtung (ohne E2EE)

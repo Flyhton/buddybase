@@ -4,7 +4,7 @@
 **Client-Version:** v0.2.1  
 **Zweck:** Dieses Dokument beschreibt den aktuellen Stand von BuddyBase so präzise, dass Stitch daraus ein konsistentes Redesign für **Website, Eltern-Dashboard und Windows-Client** ableiten kann.
 
-**Quellen im Repo:** `DESIGN_SYSTEM.md`, `docs/TODO.md`, `apps/www`, `apps/web`, `apps/client`, `apps/client/CHANGELOG.md`, `docs/PRE_RELEASE_AUDIT.md`.
+**Quellen im Repo:** `DESIGN_SYSTEM.md`, `docs/TODO.md`, `apps/web`, `apps/client`, `apps/client/CHANGELOG.md`, `docs/PRE_RELEASE_AUDIT.md`; die Marketing-Website liegt in einem separaten privaten Repo.
 
 ---
 
@@ -77,7 +77,7 @@ Entwirf ein zusammenhängendes Design-System und konkrete Screens für BuddyBase
 
 ## 4. Oberflächen & URLs
 
-### 4.1 Website (`apps/www`)
+### 4.1 Website (separates privates Repo)
 
 | Seite | Route | Zweck | Wichtigste Inhalte |
 |---|---|---|---|
@@ -221,7 +221,7 @@ Entwirf ein zusammenhängendes Design-System und konkrete Screens für BuddyBase
 
 - `apps/client/public/assets/branding/buddybase-app-icon.svg`
 - `buddybase-logo-horizontal.svg`
-- `apps/www/public/assets/branding/*`
+- Branding-Assets der Website (im privaten Website-Repo unter `public/assets/branding/*`)
 - Screenshots: `docs/screenshots/desktop-squad-chat.jpg`, `desktop-voice-lounge.jpg`, `desktop-eltern-uebersicht.jpg`, `desktop-zeitlimit-pause.jpg`, `web-dashboard.jpg`
 
 ---

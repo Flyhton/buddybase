@@ -36,9 +36,9 @@
 | **Geräte & Auth** | Ed25519-Geräteidentität, DPAPI-Keystore, signierte Access-Tokens, rotierende Refresh-Tokens, Device-Challenge, Reuse-Detection, Sitzungsliste mit Widerruf |
 | **Sicherheits-Härtung** | E2EE-Schlüssel und Voice-Envelopes entstehen in Rust; die WebView erhält nur Ciphertext; `sendEncrypted` blockiert bei geändertem Identity-Key fail-closed |
 | **Server** | Fastify 5, PostgreSQL 17, Redis 7, Drizzle, LiveKit; systemd-Betrieb; Auth-Cleanup für Sessions/Refresh-Tokens; Envelope-Cleanup |
-| **Website** | Sechs öffentliche Seiten (Start, Für Kids, Für Eltern, Download, Anleitung, Impressum), mobil optimiert, lokale Fonts/Bilder, kein Tailwind-CDN und keine externen Google-Ressourcen |
+| **Website** | Sechs öffentliche Seiten (Start, Für Kids, Für Eltern, Download, Anleitung, Impressum), mobil optimiert, lokale Fonts/Bilder; wird in einem separaten privaten Repository gepflegt |
 | **Windows-Client** | Tauri v2 + React; signierter NSIS-Installer `v0.2.1`; Auto-Update über `latest.json`; Tray, Single-Instance, Close-to-Tray, optionaler Autostart, globales Push-to-Talk |
-| **Open Source** | Alles unter MIT (`LICENSE`); keine Secrets im Repository |
+| **Open Source** | Server, Eltern-Dashboard, Client und `packages/shared` unter MIT (`LICENSE`); die Marketing-Website wird separat und privat gepflegt; keine Secrets im Repository |
 
 ### Bewusst nicht enthalten / noch offen
 
@@ -71,12 +71,13 @@ Details: [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md), [`docs/PRE_RELEASE_
 kidsplace-v2/
   apps/server      Fastify 5 + TypeScript + WebSocket, Drizzle, PostgreSQL 17, Redis 7, LiveKit
   apps/web         React + Vite: Eltern-Dashboard (Parent Light Mode, mobil)
-  apps/www         Öffentliche Website, Download, Anleitung, Impressum
   apps/client      React + Vite + Tauri v2 Windows-Client
   packages/shared  Zod-4-Schemas und gemeinsame Typen
-  deploy/          Deploy-Skripte, systemd-Units, Windows-Starter
+  deploy/          systemd-Units, Windows-Starter, Server-Konfiguration
   docs/            Betrieb, Sicherheit, E2EE, Releases, Design-Briefing
 ```
+
+Die öffentliche Marketing-Website (`buddy-base.de`) wird in einem **separaten privaten Repository** gepflegt und ist nicht Teil dieses öffentlichen Monorepos. Sie ist nicht für das Selbsthosting nötig.
 
 ---
 
@@ -120,20 +121,16 @@ Aktuell: **`v0.2.1`** mit signiertem Installer, Auto-Update-Manifest und Größe
 
 ---
 
-## Website deployen
+## Website (separat)
 
-```bash
-corepack pnpm --filter @kidsplace/www build
-bash deploy/deploy-www.sh
-```
+Die Marketing-Website ist live unter <https://buddy-base.de>, wird aber in einem **privaten Repository** gepflegt und ist nicht Teil dieses öffentlichen Monorepos. Sie enthält nur die öffentlichen Seiten (Start, Für Kids, Für Eltern, Download, Anleitung, Impressum) und wird als statischer Build nach `/var/www/html` deployed.
 
-Das Skript lädt den Build nach `/var/www/html`, kopiert die `.htaccess` mit den Clean-URL-Rewrites mit und setzt anschließend die Apache-Rechte. Ohne den Rechte-Schritt liefert Apache 403 auf `/assets`.
+Für Selbsthosting ist sie **nicht erforderlich**. Benötigt werden:
 
-Unter Windows kann das Skript über Git Bash ausgeführt werden:
-
-```powershell
-& 'C:\Program Files\Git\bin\bash.exe' deploy/deploy-www.sh
-```
+- `apps/server` – API und Echtzeit-Backend
+- `apps/web` – Eltern-Dashboard
+- `apps/client` – Windows-Client
+- `packages/shared` – gemeinsame API-Schemas
 
 ---
 
