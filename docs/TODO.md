@@ -94,7 +94,7 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 ## Offene Betriebspunkte
 
 - [ ] **Impressum-Anschrift + Rechtsprüfung:** Website ist am 05.12.2026 deployt. Anbieter ist korrekt „Florian Damm, Privatperson/Hobbyprojekt“ (kein Register, keine USt-ID); die Anschrift fehlt noch und muss ergänzt werden. Impressumspflicht/Datenschutzerklärung rechtlich prüfen.
-- [x] **coturn/TURN produktiv:** `turn.buddy-base.de` mit Let's-Encrypt-Zertifikat, Ports 3478/tcp+udp und 5349/tcp+udp, `TURN_HOST`/`TURN_SHARED_SECRET` gesetzt; UDP-, TCP- und TLS-TURN-Allocation getestet. Setup: `deploy/coturn/setup-turn-prod.sh`.
+- [x] **coturn/TURN produktiv:** `turn.buddy-base.de` mit Let's-Encrypt-Zertifikat, Ports 3478/tcp+udp und 5349/tcp+udp, `TURN_HOST`/`TURN_SHARED_SECRET` gesetzt; UDP-, TCP- und TLS-TURN-Allocation sowie `certbot renew --dry-run` erfolgreich getestet. Setup: `deploy/coturn/setup-turn-prod.sh`.
 - [ ] **Manuelle Windows-Abnahme v0.3.0:** 2er-DM, Trust-Blockade, 3er-Familienraum-Rotation, Voice-E2EE mit Late-Joiner/Leave-Epoch/15-min-Rotation, TURN-Fallback bei blockiertem UDP, Refresh-Rotation/Reuse-Kill, Geräte-Widerruf, neue Freunde-/Anruf-/Avatar-Ansicht.
 - [ ] **Windows-Authenticode-Signatur:** Der Installer ist Tauri-Updater-signiert, aber nicht Authenticode-signiert; SmartScreen kann warnen. Für vertrauenswürdige Verteilung ist ein Windows-Code-Signing-Zertifikat nötig.
 - [ ] **LiveKit-Identität pro Gerät:** aktuell `identity = accountId`; zwei Geräte desselben Kontos können nicht gleichzeitig im selben Voice-Room sein.

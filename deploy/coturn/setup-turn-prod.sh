@@ -10,6 +10,7 @@ install -d -m 0750 -o root -g turnserver /etc/coturn/certs
 install -m 0640 -o root -g turnserver /etc/letsencrypt/live/turn.buddy-base.de/fullchain.pem /etc/coturn/certs/fullchain.pem
 install -m 0640 -o root -g turnserver /etc/letsencrypt/live/turn.buddy-base.de/privkey.pem /etc/coturn/certs/privkey.pem
 install -m 0755 /opt/buddybase/deploy/coturn/certbot-deploy-hook.sh /etc/letsencrypt/renewal-hooks/deploy/coturn.sh
+sed -i 's/\r$//' /etc/letsencrypt/renewal-hooks/deploy/coturn.sh
 
 python3 - "$secret" <<'PY'
 import pathlib
