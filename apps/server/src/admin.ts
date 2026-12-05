@@ -29,6 +29,7 @@ import { decryptSecret, encryptSecret } from './secret-box.js';
 import { listAuthSessions, revokeAllSessionsForAccount, revokeSession, revokeSessionsForDevice } from './tokens.js';
 import { generateRecoveryCodes, generateTotpSecret, normalizeRecoveryCode, totpUri, verifyTotp } from './totp.js';
 import { setPaused } from './usage.js';
+import { trafficSnapshot } from './traffic.js';
 import { listVoiceOccupancy, livekitConfigured } from './voice.js';
 
 const adminLoginSchema = z.object({
@@ -278,6 +279,13 @@ export function registerAdminRoutes(app: FastifyInstance): void {
         livekitConfigured: livekitConfigured(),
         mailConfigured: mailConfigured(),
       });
+    } catch (error) { adminFail(reply, error); }
+  });
+
+  app.get('/api/admin/traffic', async (request, reply) => {
+    try {
+      await requireAdmin(request);
+      await reply.header('Cache-Control', 'no-store').send(await trafficSnapshot());
     } catch (error) { adminFail(reply, error); }
   });
 

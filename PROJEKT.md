@@ -313,3 +313,11 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 
 - **Eltern-Dashboard und Admin-Panel:** Die 2FA-Einrichtung zeigt jetzt einen lokal gerenderten QR-Code (qrcode.react) aus der otpauth://-URI; das Secret bleibt als manueller Fallback sichtbar.
 - **Keine externen Dienste:** QR-Erzeugung läuft vollständig im Browser-Bundle, kein CDN oder QR-Webdienst.
+## 2026-12-06 – Traffic-Monitoring im Admin-Panel
+
+- **Neuer Endpunkt:** GET /api/admin/traffic (nur mit Admin-Session + Pflicht-2FA; keine Inhalte, keine Per-Konto-Profile).
+- **Host:** Live-RX/TX-Raten aus /proc/net/dev (ohne Loopback, virtuelle Interfaces getrennt), optionale Tages-/Monatssummen aus nstat --json mit sauberem Fallback.
+- **App:** HTTP-Requests/Minute und Content-Length-Volumen, WS-Frames/Bytes, Status-/429-/4xx-/5xx-Zähler, App-Fehlercodes (QUEUE_FULL …), E2EE-Envelope-Queue (Chat vs. Voice), LiveKit-Räume/-Teilnehmer und TURN-Status.
+- **Frontend:** overview zeigt Traffic-Karten, Auto-Refresh alle 5 Sekunden, manueller Refresh und Hinweis, falls nstat fehlt.
+- **Betrieb:** nstat auf dem VPS installiert, uddybase zur Gruppe nstat hinzugefügt; Live-Raten funktionieren auch ohne vnstat.
+- **Tests:** 71 Server- + 2 Client-Tests grün.

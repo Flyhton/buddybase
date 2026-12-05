@@ -6,6 +6,7 @@ import { adminAccounts, accounts } from '../src/db/schema.js';
 import { hashSecret, id, now } from '../src/crypto.js';
 import { eq } from 'drizzle-orm';
 import { totpCode } from '../src/totp.js';
+import { parseProcNetDev, parseVnstatJson } from '../src/traffic.js';
 
 let app: FastifyInstance;
 const cookies: Record<string, string> = {};
@@ -82,6 +83,9 @@ describe('Server-Admin-Panel', () => {
     const blocked = await admin('GET', '/api/admin/stats');
     expect(blocked.statusCode).toBe(403);
     expect(blocked.json().code).toBe('ADMIN_2FA_SETUP_REQUIRED');
+    const blockedTraffic = await admin('GET', '/api/admin/traffic');
+    expect(blockedTraffic.statusCode).toBe(403);
+    expect(blockedTraffic.json().code).toBe('ADMIN_2FA_SETUP_REQUIRED');
 
     // 2FA einrichten und aktivieren.
     const setup = await admin('POST', '/api/admin/2fa/setup');
@@ -144,6 +148,74 @@ describe('Server-Admin-Panel', () => {
     expect(audit.statusCode).toBe(200);
     expect(audit.json().entries.some((entry: any) => entry.action === 'child.bonus_granted')).toBe(true);
     expect(audit.json().entries.some((entry: any) => entry.action === 'family.2fa_reset')).toBe(true);
+  });
+
+  it('Traffic-Endpunkt liefert Struktur und Fallbacks', async () => {
+    const traffic = await admin('GET', '/api/admin/traffic');
+    expect(traffic.statusCode).toBe(200);
+    const body = traffic.json();
+    expect(typeof body.generatedAt).toBe('number');
+    expect(typeof body.host.available).toBe('boolean');
+    expect(Array.isArray(body.host.interfaces)).toBe(true);
+    expect(typeof body.host.total.rxBytesPerSec).toBe('number');
+    expect(typeof body.host.vnstat.available).toBe('boolean');
+    expect(typeof body.app.http.requestsTotal).toBe('number');
+    expect(body.app.http.requestsTotal).toBeGreaterThan(0);
+    expect(typeof body.app.ws.messagesIn).toBe('number');
+    expect(typeof body.app.envelopes.total).toBe('number');
+    expect(typeof body.app.voice.rooms).toBe('number');
+    expect(typeof body.app.turn.configured).toBe('boolean');
+    expect(typeof body.app.process.rssBytes).toBe('number');
+    // vnstat ist in der Test-/Windows-Umgebung nicht installiert.
+    if (!body.host.vnstat.available) {
+      expect(['not-installed', 'unavailable', 'no-data']).toContain(body.host.vnstat.reason);
+    }
+  });
+
+  it('parst /proc/net/dev ohne Loopback-Sonderfall zu verlieren', () => {
+    const entries = parseProcNetDev([
+      'Inter-|   Receive                                                |  Transmit',
+      ' face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed',
+      '    lo: 111 1 0 0 0 0 0 0 222 2 0 0 0 0 0 0',
+      '  ens3: 1000 10 0 0 0 0 0 0 2000 20 0 0 0 0 0 0',
+    ].join('\n'));
+    expect(entries).toEqual([
+      { name: 'lo', rxBytes: 111, txBytes: 222 },
+      { name: 'ens3', rxBytes: 1000, txBytes: 2000 },
+    ]);
+  });
+
+  it('parst vnstat-JSON und meldet fehlende Daten', () => {
+    const parsed = parseVnstatJson({
+      interfaces: [{
+        name: 'ens3',
+        traffic: {
+          day: [{ rx: 1000, tx: 2000 }],
+          month: [{ rx: 30000, tx: 40000 }],
+        },
+      }],
+    });
+    expect(parsed.available).toBe(true);
+    expect(parsed.interfaces).toEqual(['ens3']);
+    expect(parsed.day).toEqual({ rxBytes: 1000, txBytes: 2000 });
+    expect(parsed.month).toEqual({ rxBytes: 30000, txBytes: 40000 });
+
+    const empty = parseVnstatJson({ interfaces: [] });
+    expect(empty.available).toBe(false);
+    expect(empty.reason).toBe('no-data');
+  });
+
+  it('ignoriert virtuelle vnstat-Interfaces bei den Summen', () => {
+    const parsed = parseVnstatJson({
+      interfaces: [
+        { name: 'veth0', traffic: { day: [{ rx: 100, tx: 100 }], month: [{ rx: 100, tx: 100 }] } },
+        { name: 'venet0', traffic: { day: [{ rx: 1000, tx: 2000 }], month: [{ rx: 3000, tx: 4000 }] } },
+      ],
+    });
+    expect(parsed.available).toBe(true);
+    expect(parsed.interfaces).toEqual(['venet0']);
+    expect(parsed.day).toEqual({ rxBytes: 1000, txBytes: 2000 });
+    expect(parsed.month).toEqual({ rxBytes: 3000, txBytes: 4000 });
   });
 
   it('Ohne Admin-Session sind Admin-Endpunkte gesperrt', async () => {

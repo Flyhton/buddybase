@@ -24,6 +24,40 @@ interface Stats {
   mailConfigured: boolean;
 }
 
+interface Traffic {
+  generatedAt: number;
+  host: {
+    available: boolean;
+    reason?: string;
+    sampledAt: number;
+    sampleIntervalMs: number;
+    interfaces: Array<{ name: string; rxBytes: number; txBytes: number; rxBytesPerSec: number; txBytesPerSec: number; virtual: boolean }>;
+    total: { rxBytes: number; txBytes: number; rxBytesPerSec: number; txBytesPerSec: number };
+    vnstat: {
+      available: boolean;
+      reason?: string;
+      interfaces: string[];
+      day: { rxBytes: number; txBytes: number } | null;
+      month: { rxBytes: number; txBytes: number } | null;
+    };
+  };
+  app: {
+    http: {
+      requestsTotal: number;
+      requestsPerMinute: number;
+      bytesIn: number;
+      bytesOut: number;
+      status: { ok: number; client4xx: number; rateLimited: number; server5xx: number };
+    };
+    ws: { messagesIn: number; messagesOut: number; bytesIn: number; bytesOut: number };
+    errors: { total: number; byCode: Record<string, number> };
+    envelopes: { total: number; chat: number; voice: number; oldestCreatedAt: number | null; oldestAgeSeconds: number | null };
+    voice: { rooms: number; participants: number; livekitConfigured: boolean };
+    turn: { configured: boolean; host: string | null };
+    process: { uptimeSeconds: number; rssBytes: number; heapUsedBytes: number };
+  };
+}
+
 interface FamilySummary {
   id: string;
   displayName: string;
@@ -77,9 +111,17 @@ async function adminApi<T = any>(path: string, options: RequestInit = {}): Promi
 
 function formatBytes(value: number): string {
   if (!value) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB'];
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   const index = Math.min(units.length - 1, Math.floor(Math.log(value) / Math.log(1024)));
   return `${(value / 1024 ** index).toFixed(1)} ${units[index]}`;
+}
+
+function formatRate(bytesPerSecond: number): string {
+  return `${formatBytes(bytesPerSecond)}/s`;
+}
+
+function formatCount(value: number): string {
+  return value.toLocaleString('de-DE');
 }
 
 function formatDate(value: number): string {
@@ -98,6 +140,8 @@ export function App() {
   const [totp, setTotp] = useState('');
   const [view, setView] = useState<View>('overview');
   const [stats, setStats] = useState<Stats | null>(null);
+  const [traffic, setTraffic] = useState<Traffic | null>(null);
+  const [trafficError, setTrafficError] = useState('');
   const [families, setFamilies] = useState<FamilySummary[]>([]);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<FamilyDetail | null>(null);
@@ -121,6 +165,23 @@ export function App() {
     setStats(nextStats);
     setAudit(nextAudit.entries);
   }, []);
+
+  const loadTraffic = useCallback(async () => {
+    try {
+      const next = await adminApi<Traffic>('/traffic');
+      setTraffic(next);
+      setTrafficError('');
+    } catch (err) {
+      setTrafficError(err instanceof Error ? err.message : 'Traffic konnte nicht geladen werden.');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!admin?.totpEnabled || view !== 'overview') return;
+    void loadTraffic();
+    const timer = window.setInterval(() => { void loadTraffic(); }, 5000);
+    return () => window.clearInterval(timer);
+  }, [admin?.totpEnabled, view, loadTraffic]);
 
   const loadFamilies = useCallback(async (term = '') => {
     const data = await adminApi<{ families: FamilySummary[] }>(`/families?q=${encodeURIComponent(term)}`);
@@ -287,6 +348,117 @@ export function App() {
               <Card><p className="text-xs text-slate-500">Uptime</p><p className="mt-1 text-lg text-white">{Math.floor(stats.uptimeSeconds / 60)} Min</p></Card>
               <Card><p className="text-xs text-slate-500">Dienste</p><p className="mt-1 text-sm text-white">LiveKit: {stats.livekitConfigured ? 'konfiguriert' : 'aus'} · Mail: {stats.mailConfigured ? 'konfiguriert' : 'aus'}</p></Card>
             </div>
+
+            <div className="mt-6 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-semibold text-white">Netzwerk &amp; Traffic</h2>
+                <p className="text-xs text-slate-500">Aggregierte Zähler – keine Inhalte, keine Per-Konto-Profile. Aktualisierung alle 5 Sekunden.</p>
+              </div>
+              <div className="flex items-center gap-3">
+                {traffic && <span className="text-xs text-slate-500">Stand: {formatDate(traffic.generatedAt)}</span>}
+                <button type="button" onClick={() => void loadTraffic()} className="rounded-lg bg-slate-800 px-3 py-2 text-xs text-white hover:bg-slate-700">Aktualisieren</button>
+              </div>
+            </div>
+            {trafficError && (
+              <div className="rounded-lg border border-rose-900 bg-rose-950/60 p-3 text-sm text-rose-200">Traffic nicht verfügbar: {trafficError}</div>
+            )}
+            {traffic && (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <Card>
+                    <p className="text-xs uppercase tracking-wide text-slate-500">Host Download</p>
+                    <p className="mt-1 text-2xl font-bold text-teal-300">{formatRate(traffic.host.total.rxBytesPerSec)}</p>
+                    <p className="text-xs text-slate-500">seit Boot: {formatBytes(traffic.host.total.rxBytes)}</p>
+                  </Card>
+                  <Card>
+                    <p className="text-xs uppercase tracking-wide text-slate-500">Host Upload</p>
+                    <p className="mt-1 text-2xl font-bold text-teal-300">{formatRate(traffic.host.total.txBytesPerSec)}</p>
+                    <p className="text-xs text-slate-500">seit Boot: {formatBytes(traffic.host.total.txBytes)}</p>
+                  </Card>
+                  <Card>
+                    <p className="text-xs uppercase tracking-wide text-slate-500">API Requests</p>
+                    <p className="mt-1 text-2xl font-bold text-white">{formatCount(traffic.app.http.requestsPerMinute)}<span className="text-sm text-slate-400"> / Min</span></p>
+                    <p className="text-xs text-slate-500">gesamt: {formatCount(traffic.app.http.requestsTotal)}</p>
+                  </Card>
+                  <Card>
+                    <p className="text-xs uppercase tracking-wide text-slate-500">HTTP-Volumen</p>
+                    <p className="mt-1 text-lg font-bold text-white">↓ {formatBytes(traffic.app.http.bytesIn)}</p>
+                    <p className="text-lg font-bold text-white">↑ {formatBytes(traffic.app.http.bytesOut)}</p>
+                    <p className="text-xs text-slate-500">aus Content-Length, ohne WebSocket</p>
+                  </Card>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <Card>
+                    <p className="text-xs uppercase tracking-wide text-slate-500">WebSocket</p>
+                    <p className="mt-1 text-lg font-bold text-white">{formatCount(traffic.app.ws.messagesIn + traffic.app.ws.messagesOut)} Frames</p>
+                    <p className="text-xs text-slate-500">in {formatCount(traffic.app.ws.messagesIn)} · out {formatCount(traffic.app.ws.messagesOut)}</p>
+                    <p className="text-xs text-slate-500">↓ {formatBytes(traffic.app.ws.bytesIn)} · ↑ {formatBytes(traffic.app.ws.bytesOut)}</p>
+                  </Card>
+                  <Card>
+                    <p className="text-xs uppercase tracking-wide text-slate-500">Fehler &amp; Limits</p>
+                    <p className="mt-1 text-lg font-bold text-white">{formatCount(traffic.app.http.status.rateLimited)} × 429</p>
+                    <p className="text-xs text-slate-500">4xx: {formatCount(traffic.app.http.status.client4xx)} · 5xx: {formatCount(traffic.app.http.status.server5xx)} · QUEUE_FULL: {formatCount(traffic.app.errors.byCode.QUEUE_FULL ?? 0)}</p>
+                  </Card>
+                  <Card>
+                    <p className="text-xs uppercase tracking-wide text-slate-500">E2EE-Envelopes</p>
+                    <p className="mt-1 text-lg font-bold text-white">{formatCount(traffic.app.envelopes.total)}</p>
+                    <p className="text-xs text-slate-500">Chat: {formatCount(traffic.app.envelopes.chat)} · Voice: {formatCount(traffic.app.envelopes.voice)}</p>
+                    <p className="text-xs text-slate-500">ältestes: {traffic.app.envelopes.oldestAgeSeconds === null ? '–' : `${Math.round(traffic.app.envelopes.oldestAgeSeconds / 60)} Min`}</p>
+                  </Card>
+                  <Card>
+                    <p className="text-xs uppercase tracking-wide text-slate-500">Voice &amp; TURN</p>
+                    <p className="mt-1 text-lg font-bold text-white">{formatCount(traffic.app.voice.participants)} Teilnehmer</p>
+                    <p className="text-xs text-slate-500">{formatCount(traffic.app.voice.rooms)} aktive Räume</p>
+                    <p className="text-xs text-slate-500">LiveKit: {traffic.app.voice.livekitConfigured ? 'konfiguriert' : 'aus'} · TURN: {traffic.app.turn.configured ? 'konfiguriert' : 'aus'}</p>
+                  </Card>
+                </div>
+
+                <div className="grid gap-3 lg:grid-cols-2">
+                  <Card>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-semibold text-white">Host-Schnittstellen</h3>
+                      <span className={`rounded-full px-2 py-0.5 text-xs ${traffic.host.available ? 'bg-teal-950 text-teal-300' : 'bg-rose-950 text-rose-300'}`}>{traffic.host.available ? 'live' : 'n/a'}</span>
+                    </div>
+                    {traffic.host.interfaces.length === 0 && <p className="mt-2 text-xs text-slate-500">Keine Schnittstellen lesbar (/proc/net/dev nicht verfügbar).</p>}
+                    <div className="mt-2 space-y-1">
+                      {traffic.host.interfaces.map((entry) => (
+                        <div key={entry.name} className="flex items-center justify-between rounded-lg bg-slate-950/60 px-2 py-1.5 text-xs">
+                          <span className="font-mono text-slate-300">{entry.name}{entry.virtual ? ' · virtuell' : ''}</span>
+                          <span className="text-slate-400">↓ {formatRate(entry.rxBytesPerSec)} · ↑ {formatRate(entry.txBytesPerSec)}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="mt-2 text-xs text-slate-500">Messintervall: {traffic.host.sampleIntervalMs > 0 ? `${Math.round(traffic.host.sampleIntervalMs / 100) / 10} s` : 'erste Messung'}</p>
+                  </Card>
+                  <Card>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-semibold text-white">vnstat (Tag / Monat)</h3>
+                      <span className={`rounded-full px-2 py-0.5 text-xs ${traffic.host.vnstat.available ? 'bg-teal-950 text-teal-300' : 'bg-slate-800 text-slate-400'}`}>{traffic.host.vnstat.available ? 'verfügbar' : 'nicht verfügbar'}</span>
+                    </div>
+                    {traffic.host.vnstat.available ? (
+                      <div className="mt-2 space-y-2 text-sm">
+                        <div className="flex items-center justify-between rounded-lg bg-slate-950/60 px-3 py-2">
+                          <span className="text-slate-400">Heute</span>
+                          <span className="text-white">↓ {formatBytes(traffic.host.vnstat.day?.rxBytes ?? 0)} · ↑ {formatBytes(traffic.host.vnstat.day?.txBytes ?? 0)}</span>
+                        </div>
+                        <div className="flex items-center justify-between rounded-lg bg-slate-950/60 px-3 py-2">
+                          <span className="text-slate-400">Monat</span>
+                          <span className="text-white">↓ {formatBytes(traffic.host.vnstat.month?.rxBytes ?? 0)} · ↑ {formatBytes(traffic.host.vnstat.month?.txBytes ?? 0)}</span>
+                        </div>
+                        <p className="text-xs text-slate-500">Schnittstellen: {traffic.host.vnstat.interfaces.join(', ') || '–'}</p>
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-xs text-slate-500">
+                        {traffic.host.vnstat.reason === 'not-installed'
+                          ? 'vnstat ist auf diesem Host nicht installiert. Live-Raten kommen weiterhin aus /proc/net/dev.'
+                          : 'vnstat liefert derzeit keine Daten. Live-Raten kommen weiterhin aus /proc/net/dev.'}
+                      </p>
+                    )}
+                  </Card>
+                </div>
+              </>
+            )}
           </>
         )}
 

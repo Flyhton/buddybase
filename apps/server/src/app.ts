@@ -36,6 +36,7 @@ import { ackEnvelopes, enqueueEnvelopes, listEnvelopes } from './envelopes.js';
 import { isVersionAtLeast } from './version.js';
 import { generateRecoveryCodes, generateTotpSecret, normalizeRecoveryCode, totpUri, verifyTotp } from './totp.js';
 import { decryptSecret, encryptSecret } from './secret-box.js';
+import { recordErrorCode, recordHttpRequest, recordHttpResponse, recordWsFrame } from './traffic.js';
 import { registerAdminRoutes } from './admin.js';
 import { completePasswordReset, requestPasswordReset } from './password-reset.js';
 import { createDeviceChallenge, verifyDeviceChallenge } from './device-auth.js';
@@ -100,6 +101,7 @@ async function audit(actorId: string, action: string, target: string): Promise<v
 function fail(reply: FastifyReply, error: unknown): void {
   const message = error instanceof Error ? error.message : 'Interner Fehler';
   const code = errorCodes[message] ? message : 'BAD_REQUEST';
+  recordErrorCode(code);
   void reply.code(errorCodes[message] ?? 400).send({ error: message, code });
 }
 
@@ -107,6 +109,7 @@ function fail(reply: FastifyReply, error: unknown): void {
 async function allowRate(reply: FastifyReply, scope: string, accountId: string, limit: number): Promise<boolean> {
   const result = await consumeRateLimit(scope, accountId, limit, 60);
   if (result.allowed) return true;
+  recordErrorCode('RATE_LIMITED');
   void reply
     .header('Retry-After', String(Math.max(1, result.resetIn)))
     .code(429)
@@ -156,6 +159,12 @@ async function requireCurrentClient(request: FastifyRequest, reply: FastifyReply
 
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({ logger: false, trustProxy: config.trustProxy });
+  app.addHook('onResponse', async (request, reply) => {
+    const bytesIn = Number(request.headers['content-length'] ?? 0) || 0;
+    const bytesOut = Number(reply.getHeader('content-length') ?? 0) || 0;
+    recordHttpRequest(bytesIn, bytesOut);
+    recordHttpResponse(reply.statusCode);
+  });
   await app.register(cookie);
   await app.register(cors, {
     origin: config.corsOrigins,
@@ -1530,6 +1539,17 @@ export async function buildApp(): Promise<FastifyInstance> {
   }
 
   app.get('/ws', { websocket: true, preValidation: wsOriginGuard }, (socket, request) => {
+    // Zählt alle ausgehenden WS-Frames, unabhängig vom Sendepfad.
+    const originalSend = socket.send.bind(socket);
+    (socket as any).send = (data: any, ...args: any[]) => {
+      const size = typeof data === 'string'
+        ? Buffer.byteLength(data)
+        : Buffer.isBuffer(data)
+          ? data.length
+          : data?.byteLength ?? data?.length ?? 0;
+      recordWsFrame('out', size);
+      return (originalSend as any)(data, ...args);
+    };
     void (async () => {
       const origin = request.headers.origin;
 
@@ -1593,6 +1613,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
       socket.on('message', (raw) => {
         const text = raw.toString();
+        recordWsFrame('in', Buffer.isBuffer(raw) ? raw.length : Buffer.byteLength(text));
         if (text.length > config.ws.maxPayloadBytes) {
           socket.close(1009, 'Nachricht zu groß.');
           return;

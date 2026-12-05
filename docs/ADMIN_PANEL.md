@@ -292,6 +292,7 @@ Alle Pfade unter `/api/admin`. „2FA“ bedeutet: ohne aktives Admin-2FA gesper
 | Methode | Pfad | Zweck |
 |---|---|---|
 | `GET` | `/stats` | Familien, Kinder, Sessions, Räume, Nachrichten-Metadaten, E2EE-Envelopes, Voice-Teilnehmer, offene Gerätefreigaben, DB-Größe, RAM, Uptime, LiveKit-/Mail-Status |
+| `GET` | `/traffic` | Aggregierter Host-/API-/WS-Traffic, Fehler-/Limit-Zähler, Envelope-Queue, Voice/TURN-Status. Keine Inhalte, keine Per-Konto-Profile |
 
 ### Familien & Support
 
@@ -322,7 +323,102 @@ Alle Pfade unter `/api/admin`. „2FA“ bedeutet: ohne aktives Admin-2FA gesper
 
 ---
 
-## 9. Beispiel: Familie pausieren
+## 9. Traffic-Monitoring
+
+`GET /api/admin/traffic` liefert **aggregierte** Betriebsdaten. Es werden keine Nachrichteninhalte, keine Schlüssel, keine Tokens und keine „wer sendet wie viel an wen“-Profile gespeichert oder ausgegeben.
+
+### Datenquellen
+
+| Quelle | Daten | Fallback |
+|---|---|---|
+| `/proc/net/dev` | RX/TX-Bytes pro Interface, Live-Rate aus zwei Messpunkten | `host.available=false` |
+| `vnstat --json` | Tages-/Monatssummen pro Interface | `vnstat.available=false` + Grund |
+| In-Memory (Fastify-Hooks) | HTTP-Requests/Minute, HTTP-Bytes (Content-Length), Status-Codes | – |
+| In-Memory (WS-Wrapper) | eingehende/ausgehende WS-Frames und Bytes | – |
+| `encrypted_envelopes` | Anzahl Chat- vs. `voice_*`-Envelopes, ältestes Alter | 0/null |
+| LiveKit (`listVoiceOccupancy`) | aktive Voice-Räume und Teilnehmer, 10-s-Cache | 0 |
+| `TURN_HOST`/Secret | TURN konfiguriert (nur Ja/Nein, kein Secret) | `false` |
+
+### Zero-Trust-Regeln
+
+- Nur Summen pro Prozess/Host, **keine Account-Zuordnung**.
+- Keine Payloads, keine Nachrichtentexte, keine Room-Inhalte.
+- Keine dauerhafte Speicherung: alle App-Zähler leben nur im Prozess und setzen sich beim Neustart zurück.
+- Envelope-Queue wird nur als Anzahl/Alter ausgegeben, nicht pro Empfänger.
+
+### Antwortstruktur (gekürzt)
+
+```json
+{
+  "generatedAt": 1796512198000,
+  "host": {
+    "available": true,
+    "sampledAt": 1796512198000,
+    "sampleIntervalMs": 5000,
+    "interfaces": [
+      { "name": "venet0", "rxBytes": 867918976, "txBytes": 226399638,
+        "rxBytesPerSec": 600, "txBytesPerSec": 0, "virtual": false }
+    ],
+    "total": { "rxBytes": 867918976, "txBytes": 226399638,
+               "rxBytesPerSec": 600, "txBytesPerSec": 0 },
+    "vnstat": {
+      "available": false, "reason": "not-installed",
+      "interfaces": [], "day": null, "month": null
+    }
+  },
+  "app": {
+    "http": { "requestsTotal": 120, "requestsPerMinute": 8,
+              "bytesIn": 4096, "bytesOut": 81920,
+              "status": { "ok": 110, "client4xx": 8, "rateLimited": 2, "server5xx": 0 } },
+    "ws": { "messagesIn": 40, "messagesOut": 55, "bytesIn": 1200, "bytesOut": 2400 },
+    "errors": { "total": 10, "byCode": { "RATE_LIMITED": 2, "QUEUE_FULL": 1 } },
+    "envelopes": { "total": 0, "chat": 0, "voice": 0,
+                   "oldestCreatedAt": null, "oldestAgeSeconds": null },
+    "voice": { "rooms": 0, "participants": 0, "livekitConfigured": true },
+    "turn": { "configured": true, "host": "turn.buddy-base.de" },
+    "process": { "uptimeSeconds": 3600, "rssBytes": 303599616, "heapUsedBytes": 29213416 }
+  }
+}
+```
+
+### vnstat optional aktivieren
+
+Ohne vnstat funktioniert alles außer den Tages-/Monatssummen; die Live-Raten kommen weiterhin aus `/proc/net/dev`.
+
+```bash
+apt-get install -y vnstat
+systemctl enable --now vnstat
+usermod -aG vnstat buddybase
+systemctl restart buddybase-server
+```
+
+Prüfen:
+
+```bash
+sudo -u buddybase vnstat --json | head -c 200
+```
+
+Hinweise:
+
+- `vnstat` legt auch für `veth*`, `br-*` und `docker0` eigene Datenbanken an. Der Parser summiert deshalb nur physische Interfaces (bzw. fällt auf alle nicht-virtuellen zurück).
+- Beim ersten Aufruf ist die Live-Rate `0`, weil noch kein zweiter Messpunkt existiert. Danach liefert das Panel alle 5 Sekunden aktualisierte Werte.
+
+### Frontend
+
+Die `overview`-Ansicht zeigt:
+
+- Host Download/Upload pro Sekunde + Bytes seit Boot
+- API-Requests/Minute und HTTP-Volumen
+- WebSocket-Frames/Bytes
+- 429-, 4xx-, 5xx- und `QUEUE_FULL`-Zähler
+- E2EE-Envelopes (Chat vs. Voice) inkl. ältestem Alter
+- Voice-Räume/-Teilnehmer sowie LiveKit-/TURN-Status
+- vnstat Tag/Monat oder einen klaren Hinweis, falls nicht installiert
+- Auto-Refresh alle 5 Sekunden + manueller Button
+
+---
+
+## 10. Beispiel: Familie pausieren
 
 ```bash
 curl -sS -b admin-cookies.txt \
@@ -355,7 +451,7 @@ app.post('/api/admin/families/:id/pause', async (request, reply) => {
 
 ---
 
-## 10. Beispiel: Eltern-2FA zurücksetzen
+## 11. Beispiel: Eltern-2FA zurücksetzen
 
 ```ts
 app.post('/api/admin/families/:id/reset-2fa', async (request, reply) => {
@@ -380,7 +476,7 @@ Der Elternteil meldet sich danach nur mit Passwort an und richtet 2FA neu ein.
 
 ---
 
-## 11. Audit-Log
+## 12. Audit-Log
 
 Jede schreibende Admin-Aktion erzeugt einen Eintrag:
 
@@ -420,7 +516,7 @@ Lesende Endpunkte (`/stats`, `/families`, `/audit`) werden bewusst nicht geloggt
 
 ---
 
-## 12. Netzwerk & Zugriffsschutz
+## 13. Netzwerk & Zugriffsschutz
 
 ### Echte Client-IP hinter Apache
 
@@ -470,7 +566,7 @@ Achtung: Bei dynamischer IP kann man sich aussperren. Dann per SSH die `.env` an
 
 ---
 
-## 13. Frontend-Aufruf
+## 14. Frontend-Aufruf
 
 ```ts
 // apps/admin/src/App.tsx
@@ -493,7 +589,7 @@ Ansichten:
 
 | View | Inhalt |
 |---|---|
-| `overview` | Kennzahlen, DB/RAM/Uptime, LiveKit-/Mail-Status |
+| `overview` | Kennzahlen, DB/RAM/Uptime, LiveKit-/Mail-Status, Host-/API-/WS-Traffic, Envelope-Queue, Fehler-/Limit-Zähler |
 | `families` | Suche, Familiendetail, Kinder, Geräte, Sessions, Räume |
 | `audit` | Audit-Tabelle mit Admin, Aktion, Ziel, Grund, IP |
 | `security` | Admin-2FA (QR), Passwortwechsel, Sicherheitsregeln |
@@ -502,7 +598,7 @@ Ohne aktives 2FA zeigt das Panel ausschließlich `security` und sperrt die Navig
 
 ---
 
-## 14. Fehlerbehandlung (Server)
+## 15. Fehlerbehandlung (Server)
 
 ```ts
 const adminErrorStatus: Record<string, number> = {
@@ -530,7 +626,7 @@ Antwortformat:
 
 ---
 
-## 15. Deploy & Betrieb
+## 16. Deploy & Betrieb
 
 ### Migration
 
@@ -574,7 +670,7 @@ journalctl -u apache2 -n 100 --no-pager
 
 ---
 
-## 16. Tests
+## 17. Tests
 
 ```bash
 corepack pnpm --filter @kidsplace/server exec vitest run tests/admin.test.ts
@@ -589,11 +685,13 @@ Abgedeckt:
 - Eltern-2FA-Reset
 - Session-Widerruf
 - Passwortwechsel nur mit aktuellem Passwort
+- Traffic-Endpunkt: Auth-/2FA-Schutz, Struktur, vnstat-Fallback
+- Parser für `/proc/net/dev` und `vnstat --json` inkl. virtueller Interfaces
 - Ohne Session → 401
 
 ---
 
-## 17. Grenzen / bewusst offen
+## 18. Grenzen / bewusst offen
 
 - Keine Impersonation in Familien- oder Kinderkonten.
 - Keine Chat-/Voice-Inhalte im Panel.
@@ -601,3 +699,6 @@ Abgedeckt:
 - Passwortwechsel setzt aktives 2FA voraus.
 - Keine feingranularen Rollen: aktuell `owner`/`admin` ohne Rechteunterschied.
 - Keine automatische Sperre nach mehreren `ADMIN_IP_DENIED`-Versuchen (nur Log/Apache-Log).
+- Traffic ist aggregiert und flüchtig; keine historischen Verläufe, keine Per-Konto-Auswertung.
+- Tages-/Monatssummen nur mit installiertem `vnstat`; Live-Raten funktionieren immer über `/proc/net/dev`.
+- HTTP-Bytes basieren auf `Content-Length`; Streaming-/Chunked-Antworten werden ggf. untererfasst.
