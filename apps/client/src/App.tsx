@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { AVATARS, BONUS_SUBJECTS, type BonusTaskView, type ChildProfile, type FriendshipView, type MessageView, type PublicAccount, type RoomView, type ScreenTimeRules, type TimeWindow, type UsageStatus } from '@kidsplace/shared';
+import { AVATARS, AVATAR_OPTIONS, BONUS_SUBJECTS, type BonusTaskView, type ChildProfile, type FriendshipView, type MessageView, type PublicAccount, type RoomView, type ScreenTimeRules, type TimeWindow, type UsageStatus } from '@kidsplace/shared';
 import { api, apiBase, del, patch, post, requestWsTicket, setClientVersion, wsUrl } from './api';
 import { completeDeviceApproval, ensureSession, loginDesktop, logoutAuth, registerDesktop } from './auth';
 import { deviceLabel, getOrCreateDeviceId } from './device';
@@ -25,6 +25,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getPttShortcut, setPttShortcut } from './hotkey';
 import { AvatarSelect } from './AvatarSelect';
 import { AvatarFace } from './AvatarFace';
+import { FriendsScreen } from './FriendsScreen';
 import { InfoPanel } from './InfoPanel';
 import { BuddyBaseLogo, BuddyBaseIcon } from './branding/BuddyBaseLogo';
 import { SetupShell, StepModeSelect, StepCodePairing, StepProfilePin, StepHardwarePtt, StepParentAccount, StepEmailVerify, StepChildProfile, StepRulesFinish, playSuccessChime, playTestGong, prettyShortcut, type SetupStep, type ParentAccountDraft, type ChildProfileDraft, type OnboardingRulesDraft } from './SetupFlow';
@@ -69,6 +70,8 @@ export function App() {
   const [error, setError] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'general' | 'audio'>('general');
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+  const [avatarDraft, setAvatarDraft] = useState<string>('🦊');
   const [lang, setLang] = useState<'de' | 'en'>(() => (window.localStorage.getItem('buddybase.lang') === 'en' ? 'en' : 'de'));
   const [updateState, setUpdateState] = useState<UpdateState>({ status: 'idle' });
   const [autostart, setAutostartState] = useState(false);
@@ -116,8 +119,10 @@ export function App() {
   const [setupAutoStart, setSetupAutoStart] = useState(false);
   const [setupPairingCode, setSetupPairingCode] = useState('');
   const [incomingCall, setIncomingCall] = useState<{ callId: string; roomId: string; roomName: string; from: { displayName: string; avatar: string }; kind: 'dm' | 'room' } | null>(null);
+  const [muteOnJoin, setMuteOnJoin] = useState(false);
   const [outgoingCall, setOutgoingCall] = useState<{ callId: string; roomId: string } | null>(null);
   const [activeCallRoomId, setActiveCallRoomId] = useState<string | null>(null);
+  const [autoJoinVoiceRoomId, setAutoJoinVoiceRoomId] = useState<string | null>(null);
   const [latency, setLatency] = useState<number | null>(null);
   const [pttShortcut, setPttShortcutState] = useState(getPttShortcut());
   const isTauriWindow = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -414,8 +419,9 @@ export function App() {
     })();
   }, [settingsOpen, settingsTab]);
 
-  const openRoom = async (roomId: string) => {
+  const openRoom = async (roomId: string, autoJoinVoice = false) => {
     const targetRoom = rooms.find((room) => room.id === roomId);
+    setAutoJoinVoiceRoomId(autoJoinVoice ? roomId : null);
     if (targetRoom?.system) {
       setSettingsOpen(false);
       setReplyTo(null);
@@ -460,7 +466,8 @@ export function App() {
       await post(`/calls/${call.callId}/accept`);
       setIncomingCall(null);
       setActiveCallRoomId(call.roomId);
-      await openRoom(call.roomId);
+      const room = rooms.find((entry) => entry.id === call.roomId);
+      await openRoom(call.roomId, room?.type === 'voice');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Anruf konnte nicht angenommen werden.');
     }
@@ -1058,6 +1065,7 @@ export function App() {
     else { setActiveRoom(null); setMessages([]); }
   };
   const remainingMinutes = usageInfo ? Math.max(0, Math.ceil((usageInfo.limitSeconds - usageInfo.usedSeconds) / 60)) : null;
+  const incomingOccupants = incomingCall ? (voiceOccupancy[incomingCall.roomId] ?? []) : [];
   return (
     <div className={`app kid-shell ${sidebarOpen ? 'nav-open' : ''}`}>
       <div className="app-topbar kid" data-tauri-drag-region>
@@ -1066,7 +1074,7 @@ export function App() {
           {appVersion && <span className="app-topbar-meta">v{appVersion}</span>}
         </div>
         <div className="app-topbar-right">
-          <span className="pill pill-teal"><span className="msr">verified_user</span> Kids Safe Mode</span>
+          <span className="pill pill-teal"><span className="msr">verified_user</span> Kindersicherer Modus</span>
           {remainingMinutes !== null && (
             <span className="pill pill-timer"><span className="msr">timer</span> ⏳ {remainingMinutes}m übrig</span>
           )}
@@ -1086,7 +1094,7 @@ export function App() {
           <button title="Squads" className={railActive === 'squads' ? 'active' : ''} onClick={() => openFirstRoom('text')}>
             <span className="msr">hub</span>
           </button>
-          <button title="Voice Räume" className={railActive === 'voice' ? 'active' : ''} onClick={() => openFirstRoom('voice')}>
+          <button title="Sprachräume" className={railActive === 'voice' ? 'active' : ''} onClick={() => openFirstRoom('voice')}>
             <span className="msr">headset_mic</span>
           </button>
           <button title="Freunde" className={railActive === 'friends' ? 'active' : ''} onClick={() => { setSettingsOpen(false); setActiveRoom(null); setMessages([]); }}>
@@ -1103,7 +1111,7 @@ export function App() {
           <div className="side-avatar"><AvatarFace value={account.avatar} /><i className="status-dot online" /></div>
           <div className="user-meta">
             <strong>{account.displayName}</strong>
-            <span className="muted side-status">online</span>
+            <span className="muted side-status">Online · Sprachchat bereit</span>
           </div>
         </div>
         {usageInfo && (
@@ -1116,7 +1124,7 @@ export function App() {
         <button className="bonus-rail-btn" onClick={() => { setBonusOpen(true); setBonusTask(null); setBonusResult(null); }}>🎓 Lern-Bonus</button>
         <div className="side-scroll">
         <div className="side-section">
-          <span className="side-label">Squad Channels</span>
+          <span className="side-label">Squad-Kanäle</span>
           {textRooms.length === 0 && <p className="muted" style={{ padding: '0 6px' }}>Noch keine Channels.</p>}
           {textRooms.map((room) => (
             <button key={room.id} className={activeRoom === room.id ? 'active' : ''} onClick={() => void openRoom(room.id)}>
@@ -1126,7 +1134,7 @@ export function App() {
           ))}
         </div>
         <div className="side-section">
-          <span className="side-label">Voice Räume</span>
+          <span className="side-label">Sprachräume</span>
           {voiceRooms.map((room) => {
             const occupants = voiceOccupancy[room.id] ?? [];
             return (
@@ -1314,11 +1322,19 @@ export function App() {
             {settingsTab === 'general' ? (
               <>
                 <div className="setting-row">
-                  <div>
-                    <strong>Mein Avatar</strong>
-                    <p className="muted">Wähle dein Profilbild für BuddyBase.</p>
-                    <AvatarSelect value={account.avatar} onSelect={(avatar) => void run(async () => { await patch('/me/avatar', { avatar }); })} />
+                  <div className="avatar-setting">
+                    <span className="avatar-setting-preview"><AvatarFace value={account.avatar} /></span>
+                    <div>
+                      <strong>Mein Avatar</strong>
+                      <p className="muted">Wähle dein Profilbild für BuddyBase.</p>
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => { setAvatarDraft(account.avatar); setAvatarPickerOpen(true); }}
+                  >
+                    Avatar ändern
+                  </button>
                 </div>
                 <div className="setting-row">
                   <div>
@@ -1510,6 +1526,48 @@ export function App() {
             )}
           </section>
             </div>
+            {avatarPickerOpen && (
+              <div
+                className="overlay-root avatar-modal-overlay"
+                onClick={(event) => { if (event.target === event.currentTarget) setAvatarPickerOpen(false); }}
+              >
+                <div className="audio-modal avatar-picker-modal">
+                  <div className="modal-head">
+                    <div>
+                      <h2>Wähle deinen Avatar</h2>
+                      <p className="muted">So sehen dich deine Freunde in Chat und Sprachräumen.</p>
+                    </div>
+                    <button type="button" className="ghost" onClick={() => setAvatarPickerOpen(false)}>
+                      <span className="msr">close</span> Schließen
+                    </button>
+                  </div>
+                  <div className="modal-body">
+                    <div className="avatar-preview-row">
+                      <span className="avatar-preview-big"><AvatarFace value={avatarDraft} /></span>
+                      <div className="avatar-preview-meta">
+                        <strong>Aktuelle Auswahl</strong>
+                        <span className="muted">{AVATAR_OPTIONS.length} Avatare verfügbar</span>
+                      </div>
+                    </div>
+                    <AvatarSelect value={avatarDraft} onSelect={setAvatarDraft} large ariaLabel="Avatar auswählen" />
+                  </div>
+                  <div className="modal-foot">
+                    <button type="button" className="ghost" onClick={() => setAvatarPickerOpen(false)}>Abbrechen</button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void run(async () => {
+                          await patch('/me/avatar', { avatar: avatarDraft });
+                          setAvatarPickerOpen(false);
+                        });
+                      }}
+                    >
+                      <span className="msr">check</span> Avatar übernehmen
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         ) : activeRoom && rooms.find((room) => room.id === activeRoom)?.type === 'voice' ? (
           <>
@@ -1533,7 +1591,7 @@ export function App() {
               <button type="button" className="ghost hero-action" onClick={() => void startCall(activeRoom)}><span className="msr">call</span> Raum anrufen</button>
             </header>
             <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
-              <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)!.name} waitingCount={voiceWaiting} accountId={account?.id ?? ''} />
+              <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)!.name} waitingCount={voiceWaiting} autoJoin={autoJoinVoiceRoomId === activeRoom} startMuted={autoJoinVoiceRoomId === activeRoom ? muteOnJoin : false} onStartMutedApplied={() => setMuteOnJoin(false)} accountId={account?.id ?? ''} />
             </Suspense>
           </>
         ) : activeRoomObj?.system ? (
@@ -1565,7 +1623,7 @@ export function App() {
             </header>
             {activeCallRoomId === activeRoom && (
               <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
-                <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)?.name ?? 'Anruf'} waitingCount={voiceWaiting} autoJoin accountId={account?.id ?? ''} />
+                <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)?.name ?? 'Anruf'} waitingCount={voiceWaiting} autoJoin startMuted={muteOnJoin} onStartMutedApplied={() => setMuteOnJoin(false)} accountId={account?.id ?? ''} />
               </Suspense>
             )}
             <div className="chat-body">
@@ -1676,28 +1734,56 @@ export function App() {
             )}
           </>
         ) : (
-          <div className="empty-state">
-            <div className="empty-emoji">🧭</div>
-            <h3>Deine Base wartet auf dich</h3>
-            <p className="muted">Wähle links einen Freund oder Raum, um Chat oder Voice zu starten.</p>
-          </div>
+          <FriendsScreen
+            accountId={account.id}
+            friendships={friendships}
+            rooms={rooms}
+            voiceOccupancy={voiceOccupancy}
+            onOpenRoom={(roomId) => void openRoom(roomId)}
+            onJoinVoice={(roomId) => void openRoom(roomId, true)}
+            onStartCall={(roomId) => void startCall(roomId)}
+            onApprove={(id) => run(() => post(`/friends/${id}/child-approve`))}
+            onRequest={async (username) => {
+              await post('/friends/request', { username });
+              await load();
+            }}
+          />
         )}
         {incomingCall && (
           <div className="overlay-root call-overlay">
-            <div className="audio-modal call-modal">
-              <div className="call-pulse"><span className="msr">call</span></div>
-              <h2>Eingehender {incomingCall.kind === 'dm' ? 'Anruf' : 'Raum-Anruf'}</h2>
-              <p className="muted" style={{ margin: '6px 0 2px' }}>
-                <strong><AvatarFace value={incomingCall.from.avatar} inline /> {incomingCall.from.displayName}</strong> ruft in „{incomingCall.roomName}“ an.
+            <div className="audio-modal call-modal call-modal-rich">
+              <div className="call-status">
+                <span className="call-dot" />
+                Eingehender {incomingCall.kind === 'dm' ? 'Sprachanruf' : 'Raum-Anruf'} · {e2eeOn ? 'E2EE verschlüsselt' : 'Transportverschlüsselt'}
+              </div>
+              <div className="call-avatar-big">
+                <AvatarFace value={incomingCall.from.avatar} />
+                <span className="call-avatar-badge"><span className="msr">headset_mic</span></span>
+              </div>
+              <h2>{incomingCall.from.displayName} lädt dich ein</h2>
+              <p className="muted call-room-line">
+                {incomingCall.roomName}
+                {incomingOccupants.length > 0
+                  ? ` · ${incomingOccupants.length} ${incomingOccupants.length === 1 ? 'Freund' : 'Freunde'} im Raum`
+                  : ' · noch niemand sonst im Raum'}
               </p>
+              <span className="call-verified"><span className="msr">verified_user</span> Von Eltern freigegebener Kontakt</span>
               <div className="call-actions">
-                <button type="button" className="call-accept" onClick={() => void acceptCall(incomingCall)}>
-                  <span className="msr">call</span> Annehmen
-                </button>
                 <button type="button" className="call-decline" onClick={() => void declineCall(incomingCall.callId)}>
                   <span className="msr">call_end</span> Ablehnen
                 </button>
+                <button type="button" className="call-accept" onClick={() => void acceptCall(incomingCall)}>
+                  <span className="msr">headset_mic</span> Annehmen &amp; beitreten
+                </button>
               </div>
+              <label className="call-mute-toggle">
+                <input
+                  type="checkbox"
+                  checked={muteOnJoin}
+                  onChange={(event) => setMuteOnJoin(event.target.checked)}
+                />
+                <span>Beim Beitreten stummschalten</span>
+              </label>
             </div>
           </div>
         )}
@@ -1712,9 +1798,9 @@ export function App() {
       </main>
       </div>
       <footer className="statusbar" data-tauri-drag-region>
-        <span className="sb-left"><i className="sb-dot" /> Server: <strong>{new URL(serverUrl).host}</strong> (E2E SSL){latency !== null ? ` • ${latency}ms` : ' • verbinde…'}</span>
-        <span className="sb-mid">Family Guard: Safe Gaming Shell aktiv</span>
-        <span className="sb-right">PTT aktiv: [ {pttShortcut} ]</span>
+        <span className="sb-left"><i className="sb-dot" /> <strong>{new URL(serverUrl).host}</strong> SSL{latency !== null ? ` • ${latency}ms` : ' • verbinde…'} • {e2eeOn ? 'E2EE Aktiv' : 'Transportverschlüsselt'}</span>
+        <span className="sb-mid">Kindersicherer Modus · Kein Adult-Modus</span>
+        <span className="sb-right">Push-to-Talk: [ {pttShortcut} ]</span>
       </footer>
     </div>
   );

@@ -412,3 +412,25 @@ Diese Dinge sind **keine** Produktfunktionen und werden grundsätzlich nicht üb
 | „iOS & Android Companion-App – Coming Soon“ | Es gibt keine mobile App und keinen belegten Release-Termin. |
 | „SQUAD-4829“, „3D-Avatare & Sound-Chimes“, „Baumhaus-Lounge · 3 online“, „04:18“ | Dummy-Daten bzw. nicht implementierte Funktionen. |
 | „Max Mustermann / Musterstraße 42“ | Erfundene Anbieterdaten; es gilt „Florian Damm, Privatperson/Hobbyprojekt“. |
+
+### 11.4 Windows-Client-Prompts v0.2.1 (05.12.2026)
+
+**Übernommen:**
+
+- Deutsche Shell-Begriffe („Kindersicherer Modus“, „Squad-Kanäle“, „Sprachräume“), Timer-Pill und Statusleiste.
+- Eigene Hauptansicht **„Meine Buddies“** mit echten `friendships`, Online-/Offline-Gruppen, Suche, Username-Anfrage, offenen Kind-Freigaben und Raum-/Voice-Aktionen.
+- **Beitreten** zu einem Sprachraum öffnet den Raum und tritt automatisch bei.
+- Eingehender Anruf als Modal mit echtem Avatar, Raumname, aktueller Voice-Occupancy, Freigabe-Badge und **„Beim Beitreten stummschalten“**.
+- Avatar-Auswahl als Modal mit echter `AVATAR_OPTIONS`-Liste, Vorschau und Übernehmen/Abbrechen.
+- Der Client bleibt **Kids-only**; Adult-Konten werden bereits ins Eltern-Portal verwiesen.
+
+**Nicht übernommen, weil Daten/Funktionen fehlen oder falsch sind:**
+
+| Vorschlag | Grund |
+|---|---|
+| Geschwister-Profilkarten mit „Finn“/„Mia“ und Restzeit pro Kind | Es gibt keinen Endpoint, der einem Gerät die Kinderprofile der Familie liefert; ohne diesen wäre die Auswahl Dummy-Daten. |
+| „AlexGamer10“, „Leo_MC“, „4 Online • 6 Gesamt“, „42m übrig“, „12 Avatare“ | Beispiel-/Dummy-Daten. Die UI nutzt ausschließlich `account`, `friendships`, `voiceOccupancy`, `usage` und `AVATAR_OPTIONS`. |
+| „Next.js + Tailwind“ für Dashboard/Website | Der Stack ist React 19 + Vite 7; ein Framework-Wechsel wäre kein Redesign, sondern eine Neuentwicklung. |
+| Feste Avatar-Kategorien „Gaming & Voxel / 3D-Emojis / Tiere & Roboter“ | Das reale Avatar-Modell kennt nur Emojis und drei lokale Bild-Avatare, keine Kategorien. |
+| „Benachrichtigungen & Ruhe“-Toggles (Ton bei Anruf, ruhiger Modus im Spiel) | Keine entsprechenden Einstellungen/API vorhanden. |
+| 2×2-Bento-Einstellungsseite | Die bestehende Einstellungsansicht deckt Profil, Audio, PTT, Autostart, Sessions, Sicherheitsnummer und Abmelden bereits funktional ab; ein reines Layout-Redesign hätte keinen Produktnutzen. |

@@ -258,6 +258,11 @@ export class VoiceSession {
     await this.setMicrophone(!this.microphone);
   }
 
+  /** Mikrofon explizit stummschalten (z. B. „beim Beitreten stummschalten“). */
+  async muteMicrophone(): Promise<void> {
+    await this.setMicrophone(false);
+  }
+
   /** Mikrofon-Lautstärke (0 = stumm … 2 = doppelt so laut). */
   setMicVolume(volume: number): void {
     this.micVolume = Math.min(2, Math.max(0, volume));

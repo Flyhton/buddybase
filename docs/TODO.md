@@ -23,6 +23,7 @@ setzt die Rechte in einem Schritt.
 - [x] **CSP für Website/Dashboard:** Apache-Security-Header inkl. Content-Security-Policy sind deployt.
 - [x] **Deploy-Skripte:** `deploy/deploy-www.sh` und `deploy/fix-www-permissions.sh` liegen jetzt im privaten Website-Repo und verhindern fehlerhafte Asset-Rechte.
 - [x] **Mobile Website-Pass:** 390-px-Typografie, gestapelte CTAs, kompakter Header, Bottom-Nav inkl. Anleitung und Safe-Area-Abstand sind im privaten Website-Repo umgesetzt.
+- [x] **Windows-Client P1 (Teil 1):** eigene Freunde-Hauptansicht mit echten Daten, Sprachraum-Beitritt, ausgebautes Anruf-Modal inkl. Mute-on-Join und Avatar-Auswahl-Modal sind umgesetzt.
 
 ## Nächster Sprint: Räume administrieren
 

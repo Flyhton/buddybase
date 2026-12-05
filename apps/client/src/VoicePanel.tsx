@@ -18,10 +18,13 @@ interface Props {
   roomName: string;
   waitingCount: number;
   autoJoin?: boolean;
+  /** Beim ersten Beitritt direkt stummschalten. */
+  startMuted?: boolean;
+  onStartMutedApplied?: () => void;
   accountId: string;
 }
 
-export function VoicePanel({ roomId, roomName, waitingCount, autoJoin, accountId }: Props) {
+export function VoicePanel({ roomId, roomName, waitingCount, autoJoin, startMuted, onStartMutedApplied, accountId }: Props) {
   const [mode, setMode] = useState<VoiceMode>('open');
   const [noiseSuppression, setNoiseSuppression] = useState(true);
   const [state, setState] = useState<VoiceState>({
@@ -120,6 +123,10 @@ export function VoicePanel({ roomId, roomName, waitingCount, autoJoin, accountId
       });
       session.setMicVolume(micVolume);
       session.setOutputVolume(speakerVolume);
+      if (startMuted) {
+        await session.muteMicrophone();
+        onStartMutedApplied?.();
+      }
       // Während des Joins kann bereits eine neue Epoch eingetroffen sein.
       const latest = await currentVoiceKey(roomId);
       if (latest && latest.epoch !== key.epoch) {
