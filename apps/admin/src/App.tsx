@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 
 interface Admin {
   id: string;
@@ -481,10 +482,18 @@ export function App() {
                 }, '2FA-Setup gestartet.', false)}>2FA einrichten</button>
               )}
               {twoFactorSetup && (
-                <div className="mt-4 space-y-2">
-                  <p className="text-sm text-slate-300">Secret:</p>
-                  <code className="block break-all rounded-lg bg-slate-950 px-3 py-2 text-xs text-teal-200">{twoFactorSetup.secret}</code>
-                  <p className="break-all text-xs text-slate-500">{twoFactorSetup.uri}</p>
+                <div className="mt-4 space-y-3">
+                  <p className="text-sm text-slate-300">QR-Code mit der Authenticator-App scannen:</p>
+                  <div className="flex flex-wrap items-start gap-4">
+                    <div className="rounded-xl bg-white p-3">
+                      <QRCodeSVG value={twoFactorSetup.uri} size={168} bgColor="#ffffff" fgColor="#0f172a" level="M" />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <p className="text-xs text-slate-400">Kein Scanner? Secret manuell eintragen:</p>
+                      <code className="block break-all rounded-lg bg-slate-950 px-3 py-2 text-xs text-teal-200">{twoFactorSetup.secret}</code>
+                      <p className="break-all text-xs text-slate-500">{twoFactorSetup.uri}</p>
+                    </div>
+                  </div>
                   <div className="flex gap-2">
                     <input className="w-32 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" value={twoFactorCode} onChange={(event) => setTwoFactorCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-stelliger Code" />
                     <button type="button" disabled={busy || twoFactorCode.length !== 6} className="rounded-lg bg-teal-500 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50" onClick={() => void run(async () => {

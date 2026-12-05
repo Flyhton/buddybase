@@ -309,3 +309,7 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 - **Netzwerk-Härtung:** TRUST_PROXY=true für echte Client-IPs hinter Apache, optionale ADMIN_ALLOWED_IPS-Allowlist (leer = alle), IP wird im Audit-Log gespeichert.
 - **Notfallzugang:** pnpm --filter @kidsplace/server admin:reset-2fa <email> löscht TOTP/Recovery-Codes per CLI auf dem VPS.
 - **Tests:** 67 Server- + 2 Client-Tests grün.
+## 2026-12-05 – 2FA-Einrichtung mit QR-Code
+
+- **Eltern-Dashboard und Admin-Panel:** Die 2FA-Einrichtung zeigt jetzt einen lokal gerenderten QR-Code (qrcode.react) aus der otpauth://-URI; das Secret bleibt als manueller Fallback sichtbar.
+- **Keine externen Dienste:** QR-Erzeugung läuft vollständig im Browser-Bundle, kein CDN oder QR-Webdienst.

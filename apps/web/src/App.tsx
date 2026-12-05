@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import type { PairingCodeView, AuditEntryView, ChildProfile, FriendshipView, PublicAccount, RoomView, TimeWindow, TrustedDeviceView, ParentSessionView } from '@kidsplace/shared';
 import { api, post, put, patch } from './api';
 import { AuthScreen } from './AuthScreen';
@@ -1112,10 +1113,18 @@ export function App() {
                           void run(async () => { await post('/parent/2fa/disable', { code }); await loadSecurity(); });
                         }}>2FA deaktivieren</button>
                       ) : twoFactorSetup ? (
-                        <div className="mt-3 space-y-2">
-                          <p className="font-body-sm text-body-sm text-on-surface-variant">Secret in der Authenticator-App eintragen:</p>
-                          <code className="block break-all rounded-lg bg-surface-container-low px-3 py-2 font-mono-sm text-mono-sm text-on-surface">{twoFactorSetup.secret}</code>
-                          <p className="break-all font-body-sm text-body-sm text-outline">{twoFactorSetup.uri}</p>
+                        <div className="mt-3 space-y-3">
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">QR-Code mit der Authenticator-App scannen:</p>
+                          <div className="flex flex-wrap items-start gap-4">
+                            <div className="rounded-xl bg-white p-3 shadow-sm">
+                              <QRCodeSVG value={twoFactorSetup.uri} size={168} bgColor="#ffffff" fgColor="#0f172a" level="M" />
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-2">
+                              <p className="font-body-sm text-body-sm text-on-surface-variant">Kein Scanner? Secret manuell eintragen:</p>
+                              <code className="block break-all rounded-lg bg-surface-container-low px-3 py-2 font-mono-sm text-mono-sm text-on-surface">{twoFactorSetup.secret}</code>
+                              <p className="break-all font-body-sm text-body-sm text-outline">{twoFactorSetup.uri}</p>
+                            </div>
+                          </div>
                           <div className="flex flex-wrap gap-2">
                             <input className="bb-input w-32" inputMode="numeric" pattern="\d{6}" maxLength={6} value={twoFactorCode} onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-stelliger Code" />
                             <button type="button" disabled={busy || twoFactorCode.length !== 6} className="rounded-xl bg-primary-container px-3 py-2 font-label-sm text-label-sm text-on-primary transition-all hover:bg-primary disabled:opacity-50" onClick={() => void run(async () => {

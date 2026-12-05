@@ -80,7 +80,7 @@ setzt die Rechte in einem Schritt.
 Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt sie unterstützen. Vollständige Liste mit Begründung: **`docs/STITCH_BRIEF.md`, Abschnitt 11**.
 
 - [ ] YubiKey/WebAuthn
-- [x] 2FA für Eltern (TOTP inkl. Einmal-Recovery-Codes)
+- [x] 2FA für Eltern (TOTP inkl. Einmal-Recovery-Codes und QR-Code in der Einrichtung)
 - [x] Eltern-PIN-Gate für destruktive Aktionen
 - [x] Self-Service-Passwort-Reset per E-Mail-Link (30 Min, Einmal-Token, beendet alle Sessions)
 - [x] Support-Aktion „2FA für Eltern zurücksetzen“ im Admin-Panel (inkl. Session-Widerruf und Audit)
