@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { cache } from './cache.js';
-import { publicAccount } from './auth.js';
+import { publicAccount, revokeCookieSessionsForAccount } from './auth.js';
 import { createAdminSession, destroyAdminSession, findAdminByEmail, requireAdmin, type AdminRow } from './admin-auth.js';
 import { grantBonus } from './bonus.js';
 import { hashSecret, id, now, verifySecret } from './crypto.js';
@@ -26,7 +26,7 @@ import { revokeDevice } from './keys.js';
 import { mailConfigured } from './mail.js';
 import { createEmailVerification, createPairingCode } from './onboarding.js';
 import { decryptSecret, encryptSecret } from './secret-box.js';
-import { listAuthSessions, revokeSession, revokeSessionsForDevice } from './tokens.js';
+import { listAuthSessions, revokeAllSessionsForAccount, revokeSession, revokeSessionsForDevice } from './tokens.js';
 import { generateRecoveryCodes, generateTotpSecret, normalizeRecoveryCode, totpUri, verifyTotp } from './totp.js';
 import { setPaused } from './usage.js';
 import { listVoiceOccupancy, livekitConfigured } from './voice.js';
@@ -312,6 +312,8 @@ export function registerAdminRoutes(app: FastifyInstance): void {
         .orderBy(desc(adminAuditLog.createdAt)).limit(50);
       await reply.send({
         parent: publicAccount(parent),
+        parentTotpEnabled: parent.totpEnabled,
+        parentPinEnabled: Boolean(parent.pinHash),
         children: children.map((child) => ({
           account: publicAccount(child),
           rules: rules.find((rule) => rule.accountId === child.id) ?? null,
@@ -360,6 +362,23 @@ export function registerAdminRoutes(app: FastifyInstance): void {
       const result = await createEmailVerification(parent);
       await adminAudit(admin, 'family.verification_resent', `family:${familyId}`, reason, request);
       await reply.send({ ok: true, maskedEmail: result.maskedEmail, expiresAt: result.expiresAt });
+    } catch (error) { adminFail(reply, error); }
+  });
+
+  app.post('/api/admin/families/:id/reset-2fa', async (request, reply) => {
+    try {
+      const admin = await requireAdmin(request);
+      const familyId = (request.params as { id: string }).id;
+      const parent = await parentById(familyId);
+      const reason = reasonSchema.parse(request.body ?? {}).reason;
+      await db.update(accounts)
+        .set({ totpSecret: null, totpEnabled: false, totpRecoveryCodes: [] })
+        .where(eq(accounts.id, parent.id));
+      await cache.del(`login:2fa:${parent.id}`);
+      await revokeCookieSessionsForAccount(parent.id);
+      await revokeAllSessionsForAccount(parent.id, 'admin_2fa_reset');
+      await adminAudit(admin, 'family.2fa_reset', `family:${familyId}`, reason, request);
+      await reply.send({ ok: true });
     } catch (error) { adminFail(reply, error); }
   });
 

@@ -35,6 +35,8 @@ interface FamilySummary {
 
 interface FamilyDetail {
   parent: { id: string; displayName: string; email: string | null; familyName: string | null; emailVerified: boolean; createdAt: number };
+  parentTotpEnabled: boolean;
+  parentPinEnabled: boolean;
   children: Array<{
     account: { id: string; displayName: string; username: string; createdAt: number };
     rules: { dailyMinutes: number; pausedUntil: number | null } | null;
@@ -295,6 +297,10 @@ export function App() {
                         <div>
                           <h2 className="text-xl font-bold text-white">{selected.parent.familyName || selected.parent.displayName}</h2>
                           <p className="text-sm text-slate-400">{selected.parent.email} · {selected.parent.emailVerified ? 'verifiziert' : 'unbestätigt'}</p>
+                          <p className="mt-1 flex flex-wrap gap-1.5 text-xs">
+                            <span className={`rounded-full px-2 py-0.5 ${selected.parentTotpEnabled ? 'bg-teal-950 text-teal-300' : 'bg-slate-800 text-slate-400'}`}>2FA {selected.parentTotpEnabled ? 'aktiv' : 'aus'}</span>
+                            <span className={`rounded-full px-2 py-0.5 ${selected.parentPinEnabled ? 'bg-teal-950 text-teal-300' : 'bg-slate-800 text-slate-400'}`}>Eltern-PIN {selected.parentPinEnabled ? 'aktiv' : 'aus'}</span>
+                          </p>
                           <p className="text-xs text-slate-500">Angelegt: {formatDate(selected.parent.createdAt)}</p>
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -308,6 +314,14 @@ export function App() {
                             if (reason === null) return;
                             void run(() => adminApi(`/families/${selected.parent.id}/resend-verification`, { method: 'POST', body: JSON.stringify({ reason }) }), 'Verifizierung erneut angestoßen.');
                           }}>Verifizierung senden</button>
+                          {selected.parentTotpEnabled && (
+                            <button type="button" disabled={busy} className="rounded-lg bg-rose-700 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-600" onClick={() => {
+                              if (!window.confirm('2FA für diese Eltern wirklich zurücksetzen? Der Elternteil kann sich danach nur mit Passwort anmelden und muss 2FA neu einrichten.')) return;
+                              const reason = askReason();
+                              if (reason === null) return;
+                              void run(() => adminApi(`/families/${selected.parent.id}/reset-2fa`, { method: 'POST', body: JSON.stringify({ reason }) }), '2FA zurückgesetzt. Alle Sitzungen wurden beendet.');
+                            }}>2FA zurücksetzen</button>
+                          )}
                           <button type="button" disabled={busy} className="rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-500" onClick={() => {
                             const reason = askReason();
                             if (reason === null) return;

@@ -2,8 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
 import { closeDatabase, db } from '../src/db/client.js';
-import { adminAccounts } from '../src/db/schema.js';
+import { adminAccounts, accounts } from '../src/db/schema.js';
 import { hashSecret, id, now } from '../src/crypto.js';
+import { eq } from 'drizzle-orm';
 
 let app: FastifyInstance;
 const cookies: Record<string, string> = {};
@@ -112,6 +113,14 @@ describe('Server-Admin-Panel', () => {
     const pause = await admin('POST', `/api/admin/families/${parentId}/pause`, { paused: true, reason: 'Support-Test' });
     expect(pause.statusCode).toBe(200);
 
+    await db.update(accounts).set({ totpEnabled: true, totpSecret: 'v1:test', totpRecoveryCodes: ['a:b'] }).where(eq(accounts.id, parentId));
+    const resetTwoFactor = await admin('POST', `/api/admin/families/${parentId}/reset-2fa`, { reason: 'Support-Test' });
+    expect(resetTwoFactor.statusCode).toBe(200);
+    const [parentAfterReset] = await db.select().from(accounts).where(eq(accounts.id, parentId));
+    expect(parentAfterReset?.totpEnabled).toBe(false);
+    expect(parentAfterReset?.totpSecret).toBeNull();
+    expect(parentAfterReset?.totpRecoveryCodes).toEqual([]);
+
     const stats = await admin('GET', '/api/admin/stats');
     expect(stats.statusCode).toBe(200);
     expect(stats.json().families).toBeGreaterThan(0);
@@ -119,6 +128,7 @@ describe('Server-Admin-Panel', () => {
     const audit = await admin('GET', '/api/admin/audit?limit=50');
     expect(audit.statusCode).toBe(200);
     expect(audit.json().entries.some((entry: any) => entry.action === 'child.bonus_granted')).toBe(true);
+    expect(audit.json().entries.some((entry: any) => entry.action === 'family.2fa_reset')).toBe(true);
   });
 
   it('Ohne Admin-Session sind Admin-Endpunkte gesperrt', async () => {

@@ -85,6 +85,7 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 - [x] 2FA für Eltern (TOTP inkl. Einmal-Recovery-Codes)
 - [x] Eltern-PIN-Gate für destruktive Aktionen
 - [x] Self-Service-Passwort-Reset per E-Mail-Link (30 Min, Einmal-Token, beendet alle Sessions)
+- [x] Support-Aktion „2FA für Eltern zurücksetzen“ im Admin-Panel (inkl. Session-Widerruf und Audit)
 - [ ] Pro-Freundschaft Chat-/Voice-Rechte
 - [x] Elternseitiges Freundschafts-Widerrufen inkl. Audit
 - [x] Kind-Sitzungsübersicht (Gerät, Client-Typ, letzte Aktivität, E2EE-Schlüssel)
