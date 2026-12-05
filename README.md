@@ -1,12 +1,23 @@
 # BuddyBase
 
-**BuddyBase** ist ein kindgerecht gestaltetes, selbst hostbares Echtzeit-Kommunikationsprodukt für private Freundesgruppen. Ziel ist **Text-Chat + Voice**, mit einfacher Bedienung, klaren Freundschaftsregeln und elterlicher Kontrolle. Keine Werbung, keine öffentlichen Fremde, kein Discord-Konto nötig.
+**BuddyBase** ist ein kindgerechter, selbst hostbarer Echtzeit-Kommunikationsdienst für private Freundesgruppen: **Text-Chat + Voice**, klare Freundschaftsregeln und elterliche Kontrolle. Keine Werbung, keine öffentlichen Fremden, kein Discord-Konto nötig.
 
 - **Produktfokus:** Kinder und Familien
-- **Kommunikation:** persistente Nachrichten, Live-WebSockets, Unicode-Emojis, später Reaktionen
-- **Voice:** LiveKit/WebRTC, Sprachkanäle, Warteraum, Push-to-Talk, VAD, Rauschunterdrückung
-- **Clients:** Web + **Tauri v2 Windows**; mobile Apps sind geplant
-- **Sicherheit:** server-authoritative; Kind- und Elternfreigabe; Zeitlimits; keine `child ↔ adult`-Freundschaften
+- **Kommunikation:** Ende-zu-Ende-verschlüsselter Chat, Familien- und Freundschaftsräume, lokaler verschlüsselter Verlauf
+- **Voice:** LiveKit/WebRTC, Warteraum, Push-to-Talk, VAD, Voice-E2EE über Sender/Epoch-Keys
+- **Clients:** Eltern-Dashboard im Web, **Tauri-v2-Windows-Client**; native Mobile-Apps sind nicht enthalten
+- **Sicherheit:** server-authoritative; Zwei-Parteien-Elternkonsens; Zeitlimits; keine `child ↔ adult`-Freundschaften
+
+---
+
+## Live
+
+| Ziel | URL |
+|---|---|
+| Website | <https://buddy-base.de> |
+| Eltern-Portal | <https://buddy-base.de/dashboard/> |
+| Download | <https://buddy-base.de/download> |
+| Release `v0.2.1` | <https://github.com/Flyhton/buddybase/releases/tag/v0.2.1> |
 
 ---
 
@@ -17,52 +28,40 @@
 | Bereich | Status |
 |---|---|
 | **Freundschaften** | `pending_child` → Kind bestätigt → `pending_parents` → **beide Eltern** → `approved`; `rejected`; keine `child↔adult`; DM erst nach `approved` |
-| **Kinder** | Eltern registrieren sich; Eltern erstellen Kindprofile; Kind-PIN; `child`/`adult` Kontotyp serverseitig |
-| **Chat** | `apps/server` Fastify + WebSocket; persistente PostgreSQL-Nachrichten; Verlauf; DMs; Server-Rooms; **Emoji-Senden** im Client; Duplikatschutz REST+WS |
-| **Voice** | `rooms.type=voice`; LiveKit-Token-Service; serverseitige Limit-Prüfung; `voice:waiting`; `usage:warning`; `usage:ended`; WS 4403; Voice-Trennung; Tauri `Ctrl+Shift+M`; `apps/client` LiveKit |
-| **Zeitlimits** | Tagesbudget; Wochenzeitfenster; Zeitzone; Pausierung; Redis-Tracking; Heartbeat; Enforcement; Sperrscreen; REST-/Voice-Sperre |
-| **Eltern-Dashboard** | `apps/web` Landing; **Eltern registrieren**; Kinder anlegen; Freundschaften freigeben/ablehnen; Zeitlimits; Räume; Kinder-Start |
-| **Webpage** | `apps/www` öffentliche BuddyBase-Webpage; Download neuester Client; `mailto:info@buddy-base.de`; `/impressum.html` |
-| **E-Mail** | 1blu SMTP via `nodemailer`; `MAIL_FROM=info@buddy-base.de`; Willkommensmail; Freundschafts-Hinweis; **SMTP noch nicht in dieser Umgebung konfiguriert** |
-| **Windows-Client** | `apps/client` Tauri v2 + React; `apps/client/src-tauri`; **NSIS-Installer**; Default `https://buddy-base.de`; Eltern können im Installer anderen Server hinterlegen; Tray; Single-Instance; Close-to-Tray; optional Autostart; signiertes Auto-Update-Vorbereitung; global PTT |
-| **Web-Starter** | `deploy/windows/BuddyBase-WebLauncher.exe` ist nur ein Browser-Starter, **kein echter Client** |
-| **Server** | `apps/server`; PostgreSQL 17; Redis 7; Drizzle; Migrationen; LiveKit; systemd; Docker Compose |
-| **Open Source** | **alles MIT/Open Source**; Client `apps/client`, Server `apps/server`, Dashboard `apps/web`, Webpage `apps/www`, `packages/shared`; Server kann separat in `https://github.com/Flyhton/buddybase-server` gepflegt werden; **keine Secrets im Repo** |
-| **Server-Adresse** | Standard `https://buddy-base.de`; **NSIS-Installer-Seite BuddyBase-Server** für anderen Server; später `VITE_API_URL` oder Einstellungen → Server-Adresse |
+| **Kinder** | Eltern registrieren sich, erstellen Kindprofile und setzen die Kind-PIN; `child`/`adult` wird serverseitig geführt |
+| **Chat** | E2EE für 1:1-DMs und Familien-/Gruppenräume (X3DH, Double Ratchet, Sender Keys); lesbarer Verlauf nur lokal und DPAPI-verschlüsselt; für Chat speichert der Server ausschließlich Ciphertext-Envelopes |
+| **Voice** | LiveKit-Token-Service; Warteraum; Push-to-Talk; Voice-E2EE mit ephemären Room-Keys, HKDF-Epoch-Ratchet, Key-Rotation bei Austritt und alle 15 Minuten; serverseitige Limit-Prüfung, `usage:warning`, `usage:ended`, WS 4403 |
+| **Zeitlimits** | Tagesbudget, Wochenzeitfenster, Zeitzone, Pausierung; Redis-Tracking, Heartbeat und Enforcement; Sperrscreen sowie REST-/Voice-Sperre |
+| **Eltern-Dashboard** | Übersicht, Freigaben, Zeitlimits, Geräte, Räume, Audit-Log und Konto; mobile Bottom-Navigation; Pause-Banner; Audit-Filter nach Zeitraum, Kind und Typ; CSV-Export des gefilterten Audit-Logs |
+| **Geräte & Auth** | Ed25519-Geräteidentität, DPAPI-Keystore, signierte Access-Tokens, rotierende Refresh-Tokens, Device-Challenge, Reuse-Detection, Sitzungsliste mit Widerruf |
+| **Sicherheits-Härtung** | E2EE-Schlüssel und Voice-Envelopes entstehen in Rust; die WebView erhält nur Ciphertext; `sendEncrypted` blockiert bei geändertem Identity-Key fail-closed |
+| **Server** | Fastify 5, PostgreSQL 17, Redis 7, Drizzle, LiveKit; systemd-Betrieb; Auth-Cleanup für Sessions/Refresh-Tokens; Envelope-Cleanup |
+| **Website** | Sechs öffentliche Seiten (Start, Für Kids, Für Eltern, Download, Anleitung, Impressum), mobil optimiert, lokale Fonts/Bilder, kein Tailwind-CDN und keine externen Google-Ressourcen |
+| **Windows-Client** | Tauri v2 + React; signierter NSIS-Installer `v0.2.1`; Auto-Update über `latest.json`; Tray, Single-Instance, Close-to-Tray, optionaler Autostart, globales Push-to-Talk |
+| **Open Source** | Alles unter MIT (`LICENSE`); keine Secrets im Repository |
 
-### Noch nicht vollständig
+### Bewusst nicht enthalten / noch offen
 
-- Kein 1:1-Discord-Klon; keine volle Discord-Feature-Parität
-- Signiertes Tauri-Windows-Release via GitHub Actions; lokaler Build unsigniert ohne Tauri-Signing-Secrets; Secrets nicht im Repo
-- Kein **In-Game-Overlay** über Spiele; Voice läuft im Hintergrund
-- Keine **Video-Kamera** / **Screensharing** im Client
-- Keine **Emoji-Reaktionen**, **Gruppen-DMs**, **Threads**, **Stage**, **Rollen/Permissions**, **Bots/AutoMod**, **Mobile**
-- Kein Discord-DAVE-Voice-E2EE; LiveKit-DTLS-SRTP, aber nicht Discord-DAVE
-- Keine öffentlichen Fremde; bewusst privat
-- SMTP muss auf der echten VPS in `.env` konfiguriert und mit `mail:test` geprüft werden
-- Produktivbetrieb noch ohne Cloudflare/TLS/Backups-Hardening in diesem Repo-Stand
+- Keine native Mobile-App; das Eltern-Dashboard ist responsiv, der Client ist Windows-first.
+- Kein Video, Screensharing, In-Game-Overlay, Emoji-Reaktionen, Threads, Rollen/Bots oder Discord-DAVE-Kompatibilität.
+- Keine Eltern-2FA und keine Eltern-PIN als Gate vor sicherheitsrelevanten Einstellungen.
+- Kein vollständiger DSGVO-Datenexport und keine Kontolöschung; vorhanden ist der Audit-Log-CSV-Export.
+- coturn/TURN ist nicht produktiv deployed; die manuelle Windows-Abnahme von `v0.2.1` steht noch aus.
+- Impressum-Anschrift und vollständige rechtliche Prüfung (DSGVO, Kinder-/Jugendschutz, Auftragsverarbeitung) sind offen.
+- Kein Cloudflare-Tunnel und kein vollständiges Monitoring-Setup.
 
 ---
 
-## Features, die noch kommen (Roadmap)
+## Sicherheit
 
-### Priorität: Voice + Chat Fokus
+- **Server-authoritative:** Freundschaften, Raummitgliedschaften, Zeitlimits und Sperren werden ausschließlich serverseitig entschieden und durchgesetzt.
+- **Zwei-Parteien-Elternkonsens:** Eine Freundschaft entsteht erst, wenn das Kind und beide Elternseiten zugestimmt haben.
+- **Chat-E2EE:** X3DH/Double Ratchet für 1:1, Sender Keys für Gruppen; Safety Number und Trust-Warnung bei geändertem Kontakt-Schlüssel.
+- **Voice-E2EE:** ephemere Room-Keys, Epoch-Rotation und pairwise verschlüsselte Key-Envelopes; ohne Key bleibt das Mikrofon aus.
+- **Schlüssel-Isolation:** Private Schlüssel verlassen das Rust-Backend nicht; ruhende Daten sind DPAPI-verschlüsselt.
+- **Keine Secrets im Repo:** `.env`, Schlüssel, Zertifikate, Build-Artefakte und Signing-Material sind ignoriert.
 
-1. **Emoji-Reaktionen** zusätzlich zu Emoji-Nachrichten
-2. **Gruppen-DMs**
-3. **Rollen & granulare Berechtigungen** pro Raum/Kanal
-4. **Kanal-Kategorien**
-5. **Video & Screensharing** (LiveKit)
-6. **In-Game-Overlay** für Voice + Push-to-Talk
-7. **Stage-Kanäle** (Sprecher/Zuhörer, Hand heben)
-8. **Threads & Forenkanäle**
-9. **Markdown, Code-Blöcke, Embeds, Dateianhänge**
-10. **Mobile Apps** / responsives Web
-11. **Bots, Apps, Webhooks, Slash-Commands, AutoMod**
-12. **Voice-E2EE / Discord-DAVE-kompatible Audio-Verschlüsselung**
-13. Weitere signierte Tauri-Windows-Releases mit Auto-Update-Manifest (`latest.json`)
-
-Features sind modular; BuddyBase bleibt **kinder-first**, nicht werbefinanziert und privat.
+Details: [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md), [`docs/PRE_RELEASE_AUDIT.md`](docs/PRE_RELEASE_AUDIT.md), [`apps/client/WINDOWS-CLIENT.md`](apps/client/WINDOWS-CLIENT.md).
 
 ---
 
@@ -71,82 +70,87 @@ Features sind modular; BuddyBase bleibt **kinder-first**, nicht werbefinanziert 
 ```text
 kidsplace-v2/
   apps/server      Fastify 5 + TypeScript + WebSocket, Drizzle, PostgreSQL 17, Redis 7, LiveKit
-  apps/web         React + Vite: Eltern-Dashboard (kids-first, parent-calm)
-  apps/www         öffentliche Webpage + Impressum + Download neuester Client
-  apps/client      React + Vite + Tauri v2 Windows Client (realer Client, nicht nur Web-Starter)
-  packages/shared  Zod-4-Schemas + Typen
-  deploy/          systemd + Windows-Starter (Starter != Client)
-  docs/            Windows-Release + 1blu-E-Mail
+  apps/web         React + Vite: Eltern-Dashboard (Parent Light Mode, mobil)
+  apps/www         Öffentliche Website, Download, Anleitung, Impressum
+  apps/client      React + Vite + Tauri v2 Windows-Client
+  packages/shared  Zod-4-Schemas und gemeinsame Typen
+  deploy/          Deploy-Skripte, systemd-Units, Windows-Starter
+  docs/            Betrieb, Sicherheit, E2EE, Releases, Design-Briefing
 ```
-
-### Sicherheit
-
-- Server-authoritative; Client darf Regeln nie lokal umgehen
-- Keine `child↔adult`-Freundschaften; Kind-Bestätigung + beide Eltern
-- Zeitlimits serverseitig; WS 4403 + LiveKit-`removeParticipant`
-- `.env`, `.env.local`, `*.key`, `*.pem`, `data`, `dist`, `node_modules`, `target`, Tauri-Gen ignored
-- Keine SMTP-/Tauri-Signing-/SSH-Secrets im Repo
-- alles MIT/Open Source; Server kann separat in `Flyhton/buddybase-server`; eigene Recht/DSGVO-Prüfung bleibt nötig
 
 ---
 
-## Starten
+## Starten (Entwicklung)
+
+Voraussetzungen: Node.js 24+, Corepack, Docker mit Compose.
 
 ```bash
-cd kidsplace-v2
 cp .env.example .env
-corepack pnpm install --allow-build=esbuild
+corepack pnpm install
 docker compose up -d
 corepack pnpm db:migrate
 corepack pnpm -r build
-corepack pnpm dev:server    # :3001
-corepack pnpm dev:web       # :5173
-corepack pnpm dev:client    # :5174
+
+corepack pnpm dev:server    # http://localhost:3001
+corepack pnpm dev:web       # http://localhost:5173
+corepack pnpm dev:client    # http://localhost:5174
 ```
-
-### Echter Windows-Client
-
-```powershell
-corepack pnpm --filter @kidsplace/client tauri:build
-```
-
-Voraussetzungen: Rust stable, Visual Studio C++ Build Tools, WebView2. Oder `.github/workflows/release-windows.yml`, `v0.1.0`, `TAURI_SIGNING_*`.
-
-### 1blu E-Mail `info@buddy-base.de`
-
-`.env`, nicht committen:
-
-```bash
-MAIL_FROM=info@buddy-base.de
-MAIL_FROM_NAME=BuddyBase
-PUBLIC_URL=http://localhost:5173
-SMTP_HOST=<1blu SMTP host>
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=info@buddy-base.de
-SMTP_PASSWORD=<1blu mailbox password>
-```
-
-Test:
-
-```bash
-corepack pnpm --filter @kidsplace/server mail:test
-```
-
-Siehe `docs/email-1blu.md`.
 
 ### Tests
 
 ```bash
-corepack pnpm test
+corepack pnpm test        # Server- und Client-Unit-Tests
+corepack pnpm test:live   # E2E gegen laufende Postgres-/Redis-/LiveKit-Services
 corepack pnpm -r build
-corepack pnpm test:live
 ```
 
 ---
 
-## Open Source
+## Windows-Client
 
-**Alles ist Open Source (MIT)** unter `LICENSE` (`apps/client/LICENSE` für den Client). Client `apps/client`, Server-Software `apps/server`, `apps/web`, `apps/www`, `packages/shared` sind nicht nur konfigurierbar, sondern quelloffen. Server kann zusätzlich in ein separates **öffentliches** Repo `https://github.com/Flyhton/buddybase-server` gepackt werden. Keine Secrets im Repo; Secrets bleiben `.env` / GitHub Secrets / Tauri-Signing. Server-Adresse im Client: Standard `https://buddy-base.de`, im NSIS-Installer und unter Einstellungen konfigurierbar.
+```bash
+corepack pnpm --filter @kidsplace/client tauri:build
+```
 
-`PROJEKT.md`, `AGENTS.md`, `DESIGN_SYSTEM.md`, `apps/client/WINDOWS-CLIENT.md`, `apps/client/PUBLISHING.md`.
+Voraussetzungen: Rust stable, Visual Studio C++ Build Tools und WebView2.
+
+Der Release-Workflow [`.github/workflows/release-windows.yml`](.github/workflows/release-windows.yml) baut bei Tags `v*.*.*` einen signierten NSIS-Installer, erzeugt `.exe.sig` und `latest.json` und veröffentlicht das Release.
+
+Aktuell: **`v0.2.1`** mit signiertem Installer, Auto-Update-Manifest und Größe ca. 4,6 MB.
+
+---
+
+## Website deployen
+
+```bash
+corepack pnpm --filter @kidsplace/www build
+bash deploy/deploy-www.sh
+```
+
+Das Skript lädt den Build nach `/var/www/html`, kopiert die `.htaccess` mit den Clean-URL-Rewrites mit und setzt anschließend die Apache-Rechte. Ohne den Rechte-Schritt liefert Apache 403 auf `/assets`.
+
+Unter Windows kann das Skript über Git Bash ausgeführt werden:
+
+```powershell
+& 'C:\Program Files\Git\bin\bash.exe' deploy/deploy-www.sh
+```
+
+---
+
+## Dokumentation
+
+- [`PROJEKT.md`](PROJEKT.md) – Projektstand, Etappen, offene Punkte
+- [`AGENTS.md`](AGENTS.md) – Architektur- und Sicherheitsregeln für Mitwirkende
+- [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) – visuelles Design-System
+- [`docs/STITCH_BRIEF.md`](docs/STITCH_BRIEF.md) – Design-Briefing und bewusst nicht übernommene Elemente
+- [`docs/TODO.md`](docs/TODO.md) – Backlog und Betriebspunkte
+- [`docs/email-1blu.md`](docs/email-1blu.md) – SMTP-Konfiguration
+- [`apps/client/README.md`](apps/client/README.md) – Client-Entwicklung und Releases
+- [`apps/client/PUBLISHING.md`](apps/client/PUBLISHING.md) – Release-Prozess
+- [`apps/client/WINDOWS-CLIENT.md`](apps/client/WINDOWS-CLIENT.md) – Windows-Client im Detail
+
+---
+
+## Lizenz
+
+MIT – siehe [`LICENSE`](LICENSE) und [`apps/client/LICENSE`](apps/client/LICENSE).
