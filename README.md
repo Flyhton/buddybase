@@ -47,7 +47,7 @@
 - Keine Eltern-2FA und keine Eltern-PIN als Gate vor sicherheitsrelevanten Einstellungen.
 - Kein vollständiger DSGVO-Datenexport; die Kontolöschung für Elternkonten inklusive Kinderprofile ist vorhanden, ein Datenexport fehlt.
 - coturn/TURN ist nicht produktiv deployed; die manuelle Windows-Abnahme von `v0.3.0` steht noch aus.
-- Impressum-Anschrift und vollständige rechtliche Prüfung (DSGVO, Kinder-/Jugendschutz, Auftragsverarbeitung) sind offen.
+- Die Impressum-Anschrift ist gesetzt; die vollständige rechtliche Prüfung (DSGVO, Kinder-/Jugendschutz, Auftragsverarbeitung) ist weiterhin offen.
 - Kein Cloudflare-Tunnel und kein vollständiges Monitoring-Setup.
 
 ---
