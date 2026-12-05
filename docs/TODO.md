@@ -31,14 +31,11 @@ setzt die Rechte in einem Schritt.
 
 - [x] **Raum bearbeiten:** `PATCH /api/rooms/:id` + Dashboard-UI.
 - [x] **Raum löschen:** `DELETE /api/rooms/:id` mit Sicherheitsabfrage; Mitglieder, Nachrichten, Envelopes und Verlauf werden per Cascade gelöscht. `sys_info`, `fam_*` und DMs sind geschützt.
-- [x] **Raumtyp umschalten:** Text → Voice und Voice → Text über `PATCH /api/rooms/:id/type`; nur bei leerem Raum (keine Nachrichten/Envelopes).
+- [x] **Raumtyp umschalten:** Chat → Voice, Voice → Chat und Chat + Voice über `PATCH /api/rooms/:id/type`; nur bei leerem Raum (keine Nachrichten/Envelopes).
 - [x] **Raum-Pause:** `PATCH /api/rooms/:id/pause`; Kinder können pausierte Räume nicht betreten oder beschreiben.
 - [x] **Warteraum-Regel pro Raum:** `PATCH /api/rooms/:id/waiting-room`; konfigurierbar von 2 bis 6 Teilnehmern.
 - [x] **Standard-Warteraum-Regeln pro Familie:** `GET/PATCH /api/parent/family-settings`; neue Räume übernehmen die Familien-Mindestzahl.
-- [ ] **„Beides" (Text + Voice im selben Raum):** Designentscheidung offen.
-  - Aktuell: `rooms.type` ist `text | voice | dm`, also exklusiv.
-  - Optionen: (a) neues Feld `features` (chat/voice unabhängig), (b) zwei verknüpfte Räume, (c) `type = 'mixed'`.
-  - Muss im Client (Sidebar, Raumansicht, Composer), Server (Policy/Token) und Dashboard berücksichtigt werden.
+- [x] **„Beides" (Chat + Voice im selben Raum):** `rooms.type = 'mixed'` (Migration `0018`). Voice-Token und Chat sind für denselben Raum erlaubt; Dashboard kann den Typ umstellen; der Client zeigt Chat und einen aufklappbaren Voice-Bereich.
 - [x] **Keine Einsicht in Chat-Inhalte:** Admin-Endpunkte liefern keine Nachrichteninhalte.
 - [x] **Rechte & Scope:** nur eigene Familie; Kinder keine Admin-Aktionen; Fremdzugriff → 403.
 - [x] **Tests:** Raum löschen/umbenennen/Typwechsel, Familien-Isolation, keine Message-Leaks.
@@ -58,6 +55,7 @@ setzt die Rechte in einem Schritt.
 - [x] **Support ohne Chat-Einsicht:** keine Nachrichteninhalte, keine Voice-Mitschnitte, keine Impersonation in Kinder-Chats – nur administrative Metadaten.
 - [x] **Datenschutz:** Statistiken aggregiert/anonymisiert, Support-Aktionen nur mit nachvollziehbarem Grund und Audit-Trail. DSGVO-Löschung sauber abbilden bleibt offen.
 - [x] **Sicherheit:** Admin-Panel getrennt deployt (`/admin`, eigene Session-Cookies), Rate-Limits und Session-Handling wie beim Hauptlogin. Eigene Subdomain bleibt optional.
+- [x] **Admin-Härtung:** 2FA für Admin-Konten verpflichtend, Passwortwechsel nur mit aktuellem Passwort, optionale IP-Allowlist (`ADMIN_ALLOWED_IPS`), `TRUST_PROXY` für echte Client-IPs, CLI-Notfallreset (`admin:reset-2fa`).
 
 ## SEO, Accessibility, Wartbarkeit
 

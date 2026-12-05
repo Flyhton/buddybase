@@ -5,6 +5,7 @@ import { closeDatabase, db } from '../src/db/client.js';
 import { adminAccounts, accounts } from '../src/db/schema.js';
 import { hashSecret, id, now } from '../src/crypto.js';
 import { eq } from 'drizzle-orm';
+import { totpCode } from '../src/totp.js';
 
 let app: FastifyInstance;
 const cookies: Record<string, string> = {};
@@ -75,6 +76,20 @@ describe('Server-Admin-Panel', () => {
     const me = await admin('GET', '/api/admin/me');
     expect(me.statusCode).toBe(200);
     expect(me.json().admin.email).toBe('admin@example.com');
+    expect(me.json().admin.totpEnabled).toBe(false);
+
+    // Ohne 2FA sind alle fachlichen Admin-Endpunkte gesperrt.
+    const blocked = await admin('GET', '/api/admin/stats');
+    expect(blocked.statusCode).toBe(403);
+    expect(blocked.json().code).toBe('ADMIN_2FA_SETUP_REQUIRED');
+
+    // 2FA einrichten und aktivieren.
+    const setup = await admin('POST', '/api/admin/2fa/setup');
+    expect(setup.statusCode).toBe(200);
+    const secret = setup.json().secret as string;
+    const enabled = await admin('POST', '/api/admin/2fa/enable', { code: totpCode(secret) });
+    expect(enabled.statusCode).toBe(200);
+    expect(enabled.json().recoveryCodes.length).toBe(8);
   });
 
   it('Support-Aktionen und Audit funktionieren', async () => {
@@ -134,5 +149,27 @@ describe('Server-Admin-Panel', () => {
   it('Ohne Admin-Session sind Admin-Endpunkte gesperrt', async () => {
     const stats = await app.inject({ method: 'GET', url: '/api/admin/stats' });
     expect(stats.statusCode).toBe(401);
+  });
+
+  it('Admin-Passwort lässt sich nur mit aktuellem Passwort ändern', async () => {
+    const wrong = await admin('POST', '/api/admin/password', { currentPassword: 'falsch', newPassword: 'neues-admin-passwort-123' });
+    expect(wrong.statusCode).toBe(401);
+    expect(wrong.json().code).toBe('ADMIN_PASSWORD_INVALID');
+
+    const changed = await admin('POST', '/api/admin/password', { currentPassword: 'admin-passwort-123', newPassword: 'neues-admin-passwort-123' });
+    expect(changed.statusCode).toBe(200);
+
+    const oldLogin = await app.inject({
+      method: 'POST', url: '/api/admin/login',
+      payload: { email: 'admin@example.com', password: 'admin-passwort-123' },
+    });
+    expect(oldLogin.statusCode).toBe(401);
+
+    const newLogin = await app.inject({
+      method: 'POST', url: '/api/admin/login',
+      payload: { email: 'admin@example.com', password: 'neues-admin-passwort-123' },
+    });
+    expect(newLogin.statusCode).toBe(401);
+    expect(newLogin.json().code).toBe('TOTP_REQUIRED');
   });
 });

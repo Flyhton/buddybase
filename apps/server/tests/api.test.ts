@@ -638,3 +638,32 @@ describe('Passwort-Reset fuer Eltern', () => {
     expect(res.json().token).toBeUndefined();
   });
 });
+
+describe('Raeume mit Chat und Voice gleichzeitig', () => {
+  it('erlaubt Chat und Voice im selben Raum', async () => {
+    await call('POST', '/api/auth/register-adult', {
+      email: 'mixed@example.com', password: 'passwort123', displayName: 'Mixed Parent',
+    }, 'mixedParent');
+
+    const room = await call('POST', '/api/rooms', { name: 'Mixed Room', type: 'mixed' }, 'mixedParent');
+    expect(room.statusCode).toBe(201);
+    expect(room.json().room.type).toBe('mixed');
+    const roomId = room.json().room.id as string;
+
+    const message = await call('POST', `/api/rooms/${roomId}/messages`, { body: 'Hallo aus dem Mixed-Raum' }, 'mixedParent');
+    expect(message.statusCode).toBe(201);
+
+    const voice = await call('POST', '/api/voice/token', { roomId }, 'mixedParent');
+    expect(voice.statusCode).not.toBe(404);
+    if (voice.statusCode === 503) expect(voice.json().code).toBe('VOICE_NOT_CONFIGURED');
+  });
+
+  it('kann einen leeren Textraum auf Mixed umstellen', async () => {
+    const created = await call('POST', '/api/rooms', { name: 'Switch Room', type: 'text' }, 'mixedParent');
+    expect(created.statusCode).toBe(201);
+    const roomId = created.json().room.id as string;
+    const changed = await call('PATCH', `/api/rooms/${roomId}/type`, { type: 'mixed' }, 'mixedParent');
+    expect(changed.statusCode).toBe(200);
+    expect(changed.json().room.type).toBe('mixed');
+  });
+});

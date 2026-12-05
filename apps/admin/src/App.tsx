@@ -108,6 +108,9 @@ export function App() {
   const [twoFactorSetup, setTwoFactorSetup] = useState<{ secret: string; uri: string } | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   const loadOverview = useCallback(async () => {
     const [nextStats, nextAudit] = await Promise.all([
@@ -134,8 +137,12 @@ export function App() {
       try {
         const me = await adminApi<{ admin: Admin }>('/me');
         setAdmin(me.admin);
-        await loadOverview();
-        await loadFamilies('');
+        if (me.admin.totpEnabled) {
+          await loadOverview();
+          await loadFamilies('');
+        } else {
+          setView('security');
+        }
       } catch {
         setAdmin(null);
       } finally {
@@ -144,15 +151,17 @@ export function App() {
     })();
   }, [loadFamilies, loadOverview]);
 
-  const run = async (action: () => Promise<unknown>, success = 'Aktion ausgeführt.') => {
+  const run = async (action: () => Promise<unknown>, success = 'Aktion ausgeführt.', reload = true) => {
     setBusy(true);
     setError('');
     setNotice('');
     try {
       await action();
-      await loadOverview();
-      if (view === 'families') await loadFamilies(query);
-      if (selectedId) await loadFamily(selectedId);
+      if (reload) {
+        await loadOverview();
+        if (view === 'families') await loadFamilies(query);
+        if (selectedId) await loadFamily(selectedId);
+      }
       setNotice(success);
     } catch (err) {
       if (err instanceof Error && err.message === 'ADMIN_UNAUTHENTICATED') {
@@ -177,8 +186,12 @@ export function App() {
       setAdmin(result.admin);
       setPassword('');
       setTotp('');
-      await loadOverview();
-      await loadFamilies('');
+      if (result.admin.totpEnabled) {
+        await loadOverview();
+        await loadFamilies('');
+      } else {
+        setView('security');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Anmeldung fehlgeschlagen.');
     } finally {
@@ -229,7 +242,7 @@ export function App() {
             <p className="text-sm text-slate-400">{admin.email} · {admin.role}</p>
           </div>
           <nav className="flex flex-wrap items-center gap-1">
-            {(['overview', 'families', 'audit', 'security'] as const).map((item) => (
+            {admin.totpEnabled && (['overview', 'families', 'audit', 'security'] as const).map((item) => (
               <button key={item} type="button" onClick={() => setView(item)} className={`rounded-lg px-3 py-2 text-sm ${view === item ? 'bg-teal-500 text-slate-950' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}>
                 {item === 'overview' ? 'Übersicht' : item === 'families' ? 'Familien' : item === 'audit' ? 'Audit' : 'Sicherheit'}
               </button>
@@ -242,6 +255,11 @@ export function App() {
       <main className="mx-auto max-w-7xl space-y-4 px-4 py-6">
         {error && <div className="rounded-lg border border-rose-900 bg-rose-950/60 p-3 text-sm text-rose-200">{error}</div>}
         {notice && <div className="rounded-lg border border-teal-900 bg-teal-950/50 p-3 text-sm text-teal-200">{notice}</div>}
+        {!admin.totpEnabled && (
+          <div className="rounded-lg border border-amber-800 bg-amber-950/40 p-4 text-sm text-amber-200">
+            <strong>2FA ist für Admin-Konten verpflichtend.</strong> Richte zuerst TOTP ein und bestätige den Code. Andere Admin-Funktionen sind bis dahin gesperrt.
+          </div>
+        )}
 
         {view === 'overview' && stats && (
           <>
@@ -460,7 +478,7 @@ export function App() {
                 <button type="button" disabled={busy} className="mt-4 rounded-lg bg-teal-500 px-4 py-2 font-semibold text-slate-950 hover:bg-teal-400" onClick={() => void run(async () => {
                   const setup = await adminApi<{ secret: string; uri: string }>('/2fa/setup', { method: 'POST' });
                   setTwoFactorSetup(setup);
-                }, '2FA-Setup gestartet.')}>2FA einrichten</button>
+                }, '2FA-Setup gestartet.', false)}>2FA einrichten</button>
               )}
               {twoFactorSetup && (
                 <div className="mt-4 space-y-2">
@@ -475,7 +493,9 @@ export function App() {
                       setTwoFactorSetup(null);
                       setTwoFactorCode('');
                       setAdmin({ ...admin, totpEnabled: true });
-                    }, '2FA aktiviert.')}>Aktivieren</button>
+                      await loadOverview();
+                      await loadFamilies('');
+                    }, '2FA aktiviert – jetzt Recovery-Codes notieren.', false)}>Aktivieren</button>
                   </div>
                 </div>
               )}
@@ -486,7 +506,7 @@ export function App() {
                   void run(async () => {
                     await adminApi('/2fa/disable', { method: 'POST', body: JSON.stringify({ code }) });
                     setAdmin({ ...admin, totpEnabled: false });
-                  }, '2FA deaktiviert.');
+                  }, '2FA deaktiviert.', false);
                 }}>2FA deaktivieren</button>
               )}
               {recoveryCodes.length > 0 && (
@@ -498,12 +518,32 @@ export function App() {
               )}
             </Card>
             <Card>
+              <h2 className="text-lg font-semibold text-white">Passwort ändern</h2>
+              <p className="mt-1 text-sm text-slate-400">Mindestens 12 Zeichen. Das aktuelle Passwort ist erforderlich.</p>
+              <form className="mt-4 space-y-3" onSubmit={(event) => {
+                event.preventDefault();
+                if (newPassword !== confirmPassword) { setError('Die neuen Passwörter stimmen nicht überein.'); return; }
+                void run(async () => {
+                  await adminApi('/password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) });
+                  setCurrentPassword('');
+                  setNewPassword('');
+                  setConfirmPassword('');
+                }, 'Admin-Passwort geändert.', false);
+              }}>
+                <label className="block text-sm text-slate-300">Aktuelles Passwort<input className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-teal-500" type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required autoComplete="current-password" /></label>
+                <label className="block text-sm text-slate-300">Neues Passwort<input className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-teal-500" type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required minLength={12} autoComplete="new-password" /></label>
+                <label className="block text-sm text-slate-300">Neues Passwort wiederholen<input className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-teal-500" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required minLength={12} autoComplete="new-password" /></label>
+                <button type="submit" disabled={busy || !admin.totpEnabled} className="rounded-lg bg-teal-500 px-4 py-2 font-semibold text-slate-950 hover:bg-teal-400 disabled:opacity-50">Passwort ändern</button>
+              </form>
+            </Card>
+            <Card>
               <h2 className="text-lg font-semibold text-white">Sicherheitsregeln</h2>
               <ul className="mt-2 space-y-2 text-sm text-slate-400">
                 <li>· Keine Chat- oder Voice-Inhalte im Admin-Panel.</li>
                 <li>· Jede Aktion wird mit Admin, Ziel, Grund und IP auditiert.</li>
                 <li>· Admin-Session ist getrennt von Familien-Sessions.</li>
-                <li>· 2FA ist optional, aber für Produktion empfohlen.</li>
+                <li>· 2FA ist für alle Admin-Konten verpflichtend.</li>
+                <li>· Optional: Zugriff per `ADMIN_ALLOWED_IPS` auf feste IPs begrenzen.</li>
               </ul>
             </Card>
           </div>

@@ -155,7 +155,7 @@ async function requireCurrentClient(request: FastifyRequest, reply: FastifyReply
 }
 
 export async function buildApp(): Promise<FastifyInstance> {
-  const app = Fastify({ logger: false });
+  const app = Fastify({ logger: false, trustProxy: config.trustProxy });
   await app.register(cookie);
   await app.register(cors, {
     origin: config.corsOrigins,
@@ -1379,7 +1379,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       if (!body?.roomId) throw new Error('ROOM_NOT_FOUND');
       const account = currentAccount(request);
       const room = await getRoom(body.roomId);
-      if (!room || (room.type !== 'voice' && room.type !== 'dm')) throw new Error('ROOM_NOT_FOUND');
+      if (!room || (room.type !== 'voice' && room.type !== 'mixed' && room.type !== 'dm')) throw new Error('ROOM_NOT_FOUND');
       await ensureCanUseRoom(account, room.id);
       if (account.accountType === 'child') {
         const usage = await getUsageStatus(account.id);

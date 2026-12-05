@@ -56,7 +56,7 @@ function familyIdOf(account: AccountRow): string | null {
   return account.accountType === 'adult' ? account.id : account.parentAccountId ?? null;
 }
 
-export async function createRoom(account: AccountRow, input: { name: string; type: 'text' | 'voice' }): Promise<RoomView> {
+export async function createRoom(account: AccountRow, input: { name: string; type: 'text' | 'voice' | 'mixed' }): Promise<RoomView> {
   const familyId = familyIdOf(account);
   if (!familyId) throw new Error('NO_PARENT');
   const [settings] = await db.select().from(familySettings).where(eq(familySettings.parentAccountId, familyId));
@@ -101,7 +101,7 @@ export async function renameRoom(account: AccountRow, roomId: string, name: stri
   return toRoomView(updated!, await memberCount(roomId));
 }
 
-export async function changeRoomType(account: AccountRow, roomId: string, type: 'text' | 'voice'): Promise<RoomView> {
+export async function changeRoomType(account: AccountRow, roomId: string, type: 'text' | 'voice' | 'mixed'): Promise<RoomView> {
   const room = await getRoom(roomId);
   if (!room) throw new Error('ROOM_NOT_FOUND');
   assertManageableRoom(account, room);

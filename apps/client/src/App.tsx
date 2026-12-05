@@ -122,6 +122,7 @@ export function App() {
   const [muteOnJoin, setMuteOnJoin] = useState(false);
   const [outgoingCall, setOutgoingCall] = useState<{ callId: string; roomId: string } | null>(null);
   const [activeCallRoomId, setActiveCallRoomId] = useState<string | null>(null);
+  const [voicePaneOpen, setVoicePaneOpen] = useState(false);
   const [autoJoinVoiceRoomId, setAutoJoinVoiceRoomId] = useState<string | null>(null);
   const [latency, setLatency] = useState<number | null>(null);
   const [pttShortcut, setPttShortcutState] = useState(getPttShortcut());
@@ -421,6 +422,7 @@ export function App() {
 
   const openRoom = async (roomId: string, autoJoinVoice = false) => {
     const targetRoom = rooms.find((room) => room.id === roomId);
+    setVoicePaneOpen(false);
     setAutoJoinVoiceRoomId(autoJoinVoice ? roomId : null);
     if (targetRoom?.system) {
       setSettingsOpen(false);
@@ -1057,7 +1059,7 @@ export function App() {
   // --- Child view ---
   const activeRoomObj = activeRoom ? rooms.find((room) => room.id === activeRoom) : undefined;
   const textRooms = rooms.filter((room) => room.type !== 'voice');
-  const voiceRooms = rooms.filter((room) => room.type === 'voice');
+  const voiceRooms = rooms.filter((room) => room.type === 'voice' || room.type === 'mixed');
   const railActive = settingsOpen ? 'settings' : !activeRoomObj ? 'friends' : activeRoomObj.type === 'voice' ? 'voice' : 'squads';
   const openFirstRoom = (type: 'text' | 'voice') => {
     const list = type === 'voice' ? voiceRooms : textRooms;
@@ -1129,9 +1131,10 @@ export function App() {
           {textRooms.length === 0 && <p className="muted" style={{ padding: '0 6px' }}>Noch keine Channels.</p>}
           {textRooms.map((room) => (
             <button key={room.id} className={activeRoom === room.id ? 'active' : ''} onClick={() => void openRoom(room.id)}>
-              <span className="msr">{room.system ? 'info' : room.type === 'dm' ? 'forum' : 'tag'}</span>
+              <span className="msr">{room.system ? 'info' : room.type === 'dm' ? 'forum' : room.type === 'mixed' ? 'forum' : 'tag'}</span>
               <span className="side-room-name">
                 {room.name}
+                {room.type === 'mixed' && <small className="side-room-live">Voice</small>}
                 {room.paused && <small className="side-room-live">pausiert</small>}
               </span>
             </button>
@@ -1625,10 +1628,15 @@ export function App() {
                   <span className="msr">call</span> {activeRoomObj?.type === 'dm' ? 'Anrufen' : 'Familie anrufen'}
                 </button>
               )}
+              {activeRoomObj?.type === 'mixed' && (
+                <button type="button" className={`ghost hero-action ${voicePaneOpen ? 'active' : ''}`} onClick={() => setVoicePaneOpen((open) => !open)}>
+                  <span className="msr">headset_mic</span> {voicePaneOpen ? 'Voice ausblenden' : 'Voice'}
+                </button>
+              )}
             </header>
-            {activeCallRoomId === activeRoom && (
+            {(activeCallRoomId === activeRoom || (activeRoomObj?.type === 'mixed' && voicePaneOpen)) && (
               <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
-                <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)?.name ?? 'Anruf'} waitingCount={voiceWaiting} waitingRoomMin={rooms.find((room) => room.id === activeRoom)?.waitingRoomMin ?? 2} autoJoin startMuted={muteOnJoin} onStartMutedApplied={() => setMuteOnJoin(false)} accountId={account?.id ?? ''} />
+                <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)?.name ?? 'Anruf'} waitingCount={voiceWaiting} waitingRoomMin={rooms.find((room) => room.id === activeRoom)?.waitingRoomMin ?? 2} autoJoin={activeCallRoomId === activeRoom} startMuted={muteOnJoin} onStartMutedApplied={() => setMuteOnJoin(false)} accountId={account?.id ?? ''} />
               </Suspense>
             )}
             <div className="chat-body">

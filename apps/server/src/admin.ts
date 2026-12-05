@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { cache } from './cache.js';
 import { publicAccount, revokeCookieSessionsForAccount } from './auth.js';
-import { createAdminSession, destroyAdminSession, findAdminByEmail, requireAdmin, type AdminRow } from './admin-auth.js';
+import { createAdminSession, destroyAdminSession, findAdminByEmail, requireAdmin, adminIpAllowed, type AdminRow } from './admin-auth.js';
 import { grantBonus } from './bonus.js';
 import { hashSecret, id, now, verifySecret } from './crypto.js';
 import { db } from './db/client.js';
@@ -55,12 +55,20 @@ const totpCodeSchema = z.object({
   code: z.string().regex(/^\d{6}$/),
 });
 
+const adminPasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(200),
+  newPassword: z.string().min(12).max(200),
+});
+
 const adminErrorStatus: Record<string, number> = {
   ADMIN_UNAUTHENTICATED: 401,
   ADMIN_DISABLED: 403,
   ADMIN_INVALID: 401,
   ADMIN_LOCKED: 429,
   ADMIN_NOT_FOUND: 404,
+  ADMIN_2FA_SETUP_REQUIRED: 403,
+  ADMIN_IP_DENIED: 403,
+  ADMIN_PASSWORD_INVALID: 401,
   NOT_FOUND: 404,
   TOTP_REQUIRED: 401,
   TOTP_INVALID: 401,
@@ -79,6 +87,9 @@ function adminFail(reply: FastifyReply, error: unknown): void {
     ADMIN_INVALID: 'E-Mail oder Passwort falsch.',
     ADMIN_LOCKED: 'Zu viele Admin-Login-Versuche. Bitte später erneut versuchen.',
     ADMIN_NOT_FOUND: 'Familie oder Konto nicht gefunden.',
+    ADMIN_2FA_SETUP_REQUIRED: '2FA muss für dieses Admin-Konto zuerst eingerichtet werden.',
+    ADMIN_IP_DENIED: 'Admin-Zugriff von dieser IP-Adresse nicht erlaubt.',
+    ADMIN_PASSWORD_INVALID: 'Das aktuelle Passwort ist falsch.',
     TOTP_REQUIRED: '2FA-Code erforderlich.',
     TOTP_INVALID: '2FA-Code ungültig.',
     TOTP_LOCKED: 'Zu viele 2FA-Versuche.',
@@ -125,6 +136,7 @@ async function adminLoginFailKey(email: string): Promise<string> {
 export function registerAdminRoutes(app: FastifyInstance): void {
   app.post('/api/admin/login', async (request, reply) => {
     try {
+      if (!adminIpAllowed(request.ip)) throw new Error('ADMIN_IP_DENIED');
       const input = adminLoginSchema.parse(request.body);
       const failKey = await adminLoginFailKey(input.email);
       if (Number(await cache.get(failKey) ?? 0) >= 5) throw new Error('ADMIN_LOCKED');
@@ -218,6 +230,17 @@ export function registerAdminRoutes(app: FastifyInstance): void {
       await db.update(adminAccounts).set({ totpSecret: null, totpEnabled: false, totpRecoveryCodes: [] }).where(eq(adminAccounts.id, admin.id));
       await adminAudit(admin, 'admin.2fa_disabled', `admin:${admin.email}`, undefined, request);
       await reply.send({ enabled: false });
+    } catch (error) { adminFail(reply, error); }
+  });
+
+  app.post('/api/admin/password', async (request, reply) => {
+    try {
+      const admin = await requireAdmin(request);
+      const input = adminPasswordSchema.parse(request.body);
+      if (!verifySecret(input.currentPassword, admin.passwordHash)) throw new Error('ADMIN_PASSWORD_INVALID');
+      await db.update(adminAccounts).set({ passwordHash: hashSecret(input.newPassword) }).where(eq(adminAccounts.id, admin.id));
+      await adminAudit(admin, 'admin.password_changed', `admin:${admin.email}`, undefined, request);
+      await reply.send({ ok: true });
     } catch (error) { adminFail(reply, error); }
   });
 

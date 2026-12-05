@@ -1,0 +1,1 @@
+ALTER TYPE "public"."room_type" ADD VALUE 'mixed' BEFORE 'dm';

@@ -8,7 +8,7 @@ export const friendshipStatus = pgEnum('friendship_status', [
   'approved',
   'rejected',
 ]);
-export const roomType = pgEnum('room_type', ['text', 'voice', 'dm']);
+export const roomType = pgEnum('room_type', ['text', 'voice', 'mixed', 'dm']);
 
 export const accounts = pgTable('accounts', {
   id: text('id').primaryKey(),

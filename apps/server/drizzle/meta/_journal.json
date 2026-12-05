@@ -127,6 +127,13 @@
       "when": 1796510387325,
       "tag": "0017_complex_stryfe",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796510755809,
+      "tag": "0018_fuzzy_dagger",
+      "breakpoints": true
     }
   ]
 }

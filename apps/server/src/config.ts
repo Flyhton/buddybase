@@ -60,6 +60,10 @@ const wsAllowedOrigins = csv(process.env.WS_ALLOWED_ORIGINS, [
 export const config = {
   port: Number(process.env.PORT ?? 3001),
   host: process.env.HOST ?? '0.0.0.0',
+  /** Nur hinter einem vertrauenswürdigen Reverse-Proxy aktivieren (X-Forwarded-For). */
+  trustProxy: envBool('TRUST_PROXY', false),
+  /** Optional: exakte Client-IPs, die das Admin-Panel überhaupt erreichen dürfen. */
+  adminAllowedIps: (process.env.ADMIN_ALLOWED_IPS ?? '').split(',').map((value) => value.trim()).filter(Boolean),
   databaseUrl: process.env.DATABASE_URL ?? 'postgres://kidsplace:kidsplace@localhost:5432/kidsplace',
   redisUrl: process.env.REDIS_URL ?? 'redis://localhost:6379',
   sessionTtlSeconds: 7 * 24 * 60 * 60,

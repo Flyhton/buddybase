@@ -301,3 +301,11 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 - **Sicherheit:** Reset beendet alle Bearer- und Cookie-Sessions; 2FA bleibt aktiv und wird nicht umgangen; Audit parent.password_reset_requested|completed.
 - **UI:** „Passwort vergessen?" im Eltern-Login, eigene Reset-Ansicht für Link-Anforderung und neues Passwort.
 - **Tests:** 64 Server- + 2 Client-Tests grün.
+## 2026-12-05 – Räume mit Chat + Voice und Admin-Härtung
+
+- **Raumtyp mixed:** Migration  018 erweitert oom_type; ein Raum kann Chat und Voice gleichzeitig. Server erlaubt Chat-Nachrichten und Voice-Token für denselben Raum; Dashboard kann Chat/Voice/Chat+Voice umstellen; der Client zeigt Chat plus aufklappbaren Voice-Bereich.
+- **Admin-2FA verpflichtend:** Admin-Konten ohne TOTP können nur /me und die 2FA-Setup-Endpunkte nutzen; alle anderen Admin-Aktionen liefern ADMIN_2FA_SETUP_REQUIRED.
+- **Admin-Passwortwechsel:** POST /api/admin/password mit aktuellem Passwort; UI-Formular unter Sicherheit.
+- **Netzwerk-Härtung:** TRUST_PROXY=true für echte Client-IPs hinter Apache, optionale ADMIN_ALLOWED_IPS-Allowlist (leer = alle), IP wird im Audit-Log gespeichert.
+- **Notfallzugang:** pnpm --filter @kidsplace/server admin:reset-2fa <email> löscht TOTP/Recovery-Codes per CLI auf dem VPS.
+- **Tests:** 67 Server- + 2 Client-Tests grün.

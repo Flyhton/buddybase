@@ -170,7 +170,7 @@ export const bonusTaskSubmitSchema = z.object({
 
 export const createRoomSchema = z.object({
   name: z.string().trim().min(2).max(60),
-  type: z.enum(['text', 'voice']).default('text'),
+  type: z.enum(['text', 'voice', 'mixed']).default('text'),
 });
 
 export const renameRoomSchema = z.object({
@@ -178,7 +178,7 @@ export const renameRoomSchema = z.object({
 });
 
 export const changeRoomTypeSchema = z.object({
-  type: z.enum(['text', 'voice']),
+  type: z.enum(['text', 'voice', 'mixed']),
 });
 
 export const setRoomPauseSchema = z.object({
@@ -331,7 +331,7 @@ export interface FriendshipView {
 export interface RoomView {
   id: string;
   name: string;
-  type: 'text' | 'voice' | 'dm';
+  type: 'text' | 'voice' | 'mixed' | 'dm';
   createdBy: string;
   createdAt: number;
   memberCount: number;

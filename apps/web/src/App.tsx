@@ -122,7 +122,7 @@ export function App() {
   const [displayName, setDisplayName] = useState('');
   const [newChild, setNewChild] = useState({ displayName: '', username: '', pin: '', avatar: '🦊', grade: 4 });
   const [newRoom, setNewRoom] = useState('');
-  const [newRoomType, setNewRoomType] = useState<'text' | 'voice'>('text');
+  const [newRoomType, setNewRoomType] = useState<'text' | 'voice' | 'mixed'>('text');
   const [roomEditId, setRoomEditId] = useState<string | null>(null);
   const [roomEditName, setRoomEditName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -977,7 +977,7 @@ export function App() {
                         ) : (
                           <>
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-label-md text-label-md text-on-surface">{room.type === 'voice' ? '🔊' : '#'} {room.name}</span>
+                              <span className="font-label-md text-label-md text-on-surface">{room.type === 'voice' ? '🔊' : room.type === 'mixed' ? '💬🔊' : '#'} {room.name}</span>
                               <span className="flex flex-wrap items-center gap-2 font-mono-sm text-mono-sm text-outline">
                                 {room.paused && <span className="rounded-full bg-error-container/40 px-2 py-0.5 text-on-error-container">pausiert</span>}
                                 <span>{room.type} · {room.memberCount} Mitglieder · Warteraum ab {room.waitingRoomMin}</span>
@@ -987,10 +987,25 @@ export function App() {
                               <div className="flex flex-wrap items-center gap-2">
                                 <button type="button" disabled={busy} className="rounded-lg bg-surface-container px-3 py-1.5 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => { setRoomEditId(room.id); setRoomEditName(room.name); }}>Umbenennen</button>
                                 <button type="button" disabled={busy} className={`rounded-lg px-3 py-1.5 font-label-sm text-label-sm transition-all disabled:opacity-50 ${room.paused ? 'bg-primary-container text-on-primary hover:bg-primary' : 'bg-tertiary-fixed text-on-tertiary-fixed hover:bg-tertiary-fixed-dim'}`} onClick={() => void run(() => patch(`/rooms/${room.id}/pause`, { paused: !room.paused }))}>{room.paused ? 'Fortsetzen' : 'Pausieren'}</button>
-                                <button type="button" disabled={busy} title="Nur bei leerem Raum möglich" className="rounded-lg bg-surface-container px-3 py-1.5 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => {
-                                  if (!window.confirm(`Raum „${room.name}" zu ${room.type === 'text' ? 'Voice' : 'Text'} umschalten? Das geht nur bei leerem Raum.`)) return;
-                                  void run(() => patch(`/rooms/${room.id}/type`, { type: room.type === 'text' ? 'voice' : 'text' }));
-                                }}>Zu {room.type === 'text' ? 'Voice' : 'Text'}</button>
+                                <label className="inline-flex items-center gap-1.5 rounded-lg bg-surface-container px-2 py-1 font-label-sm text-label-sm text-on-surface-variant">
+                                  Typ
+                                  <select
+                                    className="rounded-md border border-outline-variant bg-surface-container-lowest px-1.5 py-0.5 font-mono-sm text-mono-sm text-on-surface"
+                                    value={room.type}
+                                    disabled={busy}
+                                    title="Typwechsel nur bei leerem Raum möglich"
+                                    onChange={(event) => {
+                                      const next = event.target.value as 'text' | 'voice' | 'mixed';
+                                      if (next === room.type) return;
+                                      if (!window.confirm(`Raum „${room.name}" zu ${next === 'text' ? 'Chat' : next === 'voice' ? 'Voice' : 'Chat + Voice'} umschalten? Das geht nur bei leerem Raum.`)) return;
+                                      void run(() => patch(`/rooms/${room.id}/type`, { type: next }));
+                                    }}
+                                  >
+                                    <option value="text">Chat</option>
+                                    <option value="voice">Voice</option>
+                                    <option value="mixed">Chat + Voice</option>
+                                  </select>
+                                </label>
                                 <label className="inline-flex items-center gap-1.5 rounded-lg bg-surface-container px-2 py-1 font-label-sm text-label-sm text-on-surface-variant">
                                   Warteraum ab
                                   <select
@@ -1023,9 +1038,10 @@ export function App() {
                   }}>
                     <input className="bb-input" placeholder="Neuer Raum" value={newRoom} onChange={(e) => setNewRoom(e.target.value)} required />
                     <div className="flex gap-2">
-                      <select className="bb-input flex-1" value={newRoomType} onChange={(e) => setNewRoomType(e.target.value as 'text' | 'voice')}>
-                        <option value="text">Text</option>
+                      <select className="bb-input flex-1" value={newRoomType} onChange={(e) => setNewRoomType(e.target.value as 'text' | 'voice' | 'mixed')}>
+                        <option value="text">Chat</option>
                         <option value="voice">Voice</option>
+                        <option value="mixed">Chat + Voice</option>
                       </select>
                       <button type="submit" disabled={busy} className="px-4 rounded-xl bg-primary-container text-on-primary font-label-sm text-label-sm shadow-[0_3px_0_#005048] hover:bg-primary transition-all active:translate-y-[2px]">Erstellen</button>
                     </div>
