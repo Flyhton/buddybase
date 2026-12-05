@@ -51,6 +51,8 @@ export const loginSchema = z.object({
   deviceId: z.string().trim().min(8).max(128).optional(),
   deviceLabel: z.string().trim().min(1).max(120).optional(),
   pairingCode: z.string().regex(/^\d{6}$/).optional(),
+  /** Optionaler TOTP-Code, falls für das Elternkonto 2FA aktiv ist. */
+  totp: z.string().regex(/^\d{6}$/).optional(),
   /** Desktop fordert Bearer-Tokens statt Cookie an. */
   client: z.enum(['desktop', 'web']).optional(),
 });
@@ -176,6 +178,14 @@ export const setRoomPauseSchema = z.object({
 
 export const setWaitingRoomSchema = z.object({
   min: z.number().int().min(2).max(6),
+});
+
+export const parentPinSchema = z.object({
+  pin: z.string().regex(/^\d{4,10}$/),
+});
+
+export const totpCodeSchema = z.object({
+  code: z.string().regex(/^\d{6}$/),
 });
 
 export const sendMessageSchema = z.object({

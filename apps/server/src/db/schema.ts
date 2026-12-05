@@ -21,6 +21,9 @@ export const accounts = pgTable('accounts', {
   email: text('email').unique(),
   passwordHash: text('password_hash'),
   pinHash: text('pin_hash'),
+  /** Optionales TOTP-Geheimnis für Eltern-2FA; wird erst nach Code-Bestätigung aktiv. */
+  totpSecret: text('totp_secret'),
+  totpEnabled: boolean('totp_enabled').notNull().default(false),
   parentAccountId: text('parent_account_id'),
   grade: bigint('grade', { mode: 'number' }).notNull().default(4),
   emailVerified: boolean('email_verified').notNull().default(false),

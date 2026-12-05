@@ -99,6 +99,13 @@
       "when": 1796506462813,
       "tag": "0013_plain_sentinels",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796506808376,
+      "tag": "0014_shallow_killmonger",
+      "breakpoints": true
     }
   ]
 }

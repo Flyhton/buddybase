@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { PairingCodeView, AuditEntryView, ChildProfile, FriendshipView, PublicAccount, RoomView, TimeWindow, TrustedDeviceView, ParentSessionView } from '@kidsplace/shared';
-import { api, del, post, put, patch } from './api';
+import { api, post, put, patch } from './api';
 import { AuthScreen } from './AuthScreen';
 import { AvatarSelect } from './AvatarSelect';
 import { AvatarFace } from './AvatarFace';
@@ -94,6 +94,11 @@ export function App() {
   const [error, setError] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [totp, setTotp] = useState('');
+  const [parentPinEnabled, setParentPinEnabled] = useState(false);
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
+  const [twoFactorSetup, setTwoFactorSetup] = useState<{ secret: string; uri: string } | null>(null);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [familyName, setFamilyName] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -175,6 +180,28 @@ export function App() {
 
   useEffect(() => { if (account) void loadAudit(); }, [account, loadAudit]);
 
+  const loadSecurity = useCallback(async () => {
+    try {
+      const [pin, twoFactor] = await Promise.all([
+        api<{ enabled: boolean }>('/parent/pin'),
+        api<{ enabled: boolean }>('/parent/2fa'),
+      ]);
+      setParentPinEnabled(Boolean(pin.enabled));
+      setTwoFactorEnabled(Boolean(twoFactor.enabled));
+    } catch {
+      /* Sicherheitsstatus optional */
+    }
+  }, []);
+
+  useEffect(() => { if (account) void loadSecurity(); }, [account, loadSecurity]);
+
+  const parentPinHeaders = async (): Promise<Record<string, string>> => {
+    if (!parentPinEnabled) return {};
+    const pin = window.prompt('Eltern-PIN eingeben');
+    if (!pin) throw new Error('PARENT_PIN_REQUIRED');
+    return { 'x-parent-pin': pin };
+  };
+
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
     try {
@@ -194,6 +221,9 @@ export function App() {
         ROOM_NOT_FOUND: 'Raum nicht gefunden.',
         ROOM_PAUSED: 'Dieser Raum ist von den Eltern pausiert.',
         NOT_ALLOWED: 'Diese Aktion ist für dieses Konto nicht erlaubt.',
+        TOTP_REQUIRED: 'Bitte gib deinen 2FA-Code ein.',
+        TOTP_INVALID: 'Der 2FA-Code ist ungültig.',
+        PARENT_PIN_REQUIRED: 'Eltern-PIN erforderlich oder falsch.',
       };
       setError(texts[message] ?? message);
     } finally {
@@ -229,6 +259,8 @@ export function App() {
         setEmail={setEmail}
         password={password}
         setPassword={setPassword}
+        totp={totp}
+        setTotp={setTotp}
         familyName={familyName}
         setFamilyName={setFamilyName}
         displayName={displayName}
@@ -240,7 +272,7 @@ export function App() {
           void run(async () => {
             const result = authMode === 'register'
               ? await post<{ account: PublicAccount }>('/auth/register-adult', { email, password, displayName, familyName })
-              : await post<{ account: PublicAccount }>('/auth/login', { kind: 'adult', email, password });
+              : await post<{ account: PublicAccount }>('/auth/login', { kind: 'adult', email, password, totp: totp || undefined });
             setAccount(result.account);
             await load();
           });
@@ -631,7 +663,7 @@ export function App() {
             {/* ===== Kids Profiles Split Grid ===== */}
             <section className={`${view === 'overview' || view === 'zeit' || view === 'geraete' ? 'grid' : 'hidden'} grid-cols-1 gap-space-lg mb-space-lg lg:grid-cols-2`} id="zeit">
               {visibleChildren.map((child) => (
-                <ChildCard key={child.id} child={child} run={run} busy={busy} />
+                <ChildCard key={child.id} child={child} run={run} busy={busy} parentPinHeaders={parentPinHeaders} />
               ))}
               {children.length === 0 && (
                 <div className="bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-card-lg flex flex-col gap-2">
@@ -699,7 +731,10 @@ export function App() {
                             className="rounded-xl bg-surface-container px-3 py-2 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50"
                             onClick={() => {
                               if (!window.confirm(`Freundschaft mit ${friendship.peer.displayName} wirklich widerrufen? Der DM-Raum wird dabei geschlossen.`)) return;
-                              void run(() => del(`/parent/friendships/${friendship.id}`));
+                              void run(async () => {
+                                const headers = await parentPinHeaders();
+                                await api(`/parent/friendships/${friendship.id}`, { method: 'DELETE', headers });
+                              });
                             }}
                           >
                             Widerrufen
@@ -885,7 +920,10 @@ export function App() {
                                 </label>
                                 <button type="button" disabled={busy} className="rounded-lg bg-error-container/40 px-3 py-1.5 font-label-sm text-label-sm text-on-error-container transition-all hover:bg-error-container disabled:opacity-50" onClick={() => {
                                   if (!window.confirm(`Raum „${room.name}" wirklich löschen? Mitglieder, Nachrichten und Verlauf werden entfernt.`)) return;
-                                  void run(() => del(`/rooms/${room.id}`));
+                                  void run(async () => {
+                                    const headers = await parentPinHeaders();
+                                    await api(`/rooms/${room.id}`, { method: 'DELETE', headers });
+                                  });
                                 }}>Löschen</button>
                               </div>
                             )}
@@ -927,6 +965,59 @@ export function App() {
                     <span className="material-symbols-outlined text-[18px] text-primary">download</span>
                     Datenexport herunterladen (JSON)
                   </button>
+
+                  <div className="mb-space-md rounded-xl border border-surface-container-high p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-label-md text-label-md text-on-surface">Eltern-PIN</p>
+                        <p className="font-body-sm text-body-sm text-on-surface-variant">Schützt destruktive Aktionen wie Löschen, Widerrufen und Session-Kill.</p>
+                      </div>
+                      <span className={`rounded-full px-2.5 py-1 font-label-sm text-label-sm ${parentPinEnabled ? 'bg-primary-container/15 text-primary' : 'bg-surface-container text-on-surface-variant'}`}>{parentPinEnabled ? 'Aktiv' : 'Nicht gesetzt'}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" disabled={busy} className="rounded-xl bg-surface-container px-3 py-2 font-label-sm text-label-sm text-on-surface transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => {
+                        const pin = window.prompt(parentPinEnabled ? 'Neue Eltern-PIN (4–10 Ziffern)' : 'Eltern-PIN festlegen (4–10 Ziffern)');
+                        if (!pin) return;
+                        void run(async () => { await post('/parent/pin', { pin }); await loadSecurity(); });
+                      }}>{parentPinEnabled ? 'PIN ändern' : 'PIN setzen'}</button>
+                      {parentPinEnabled && (
+                        <button type="button" disabled={busy} className="rounded-xl bg-surface-container px-3 py-2 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => {
+                          const pin = window.prompt('Aktuelle Eltern-PIN eingeben');
+                          if (!pin) return;
+                          void run(async () => { await api('/parent/pin', { method: 'DELETE', body: JSON.stringify({ pin }) }); await loadSecurity(); });
+                        }}>PIN entfernen</button>
+                      )}
+                    </div>
+                    <div className="border-t border-surface-container-high pt-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="font-label-md text-label-md text-on-surface">Zwei-Faktor-Authentifizierung</p>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">TOTP über eine Authenticator-App.</p>
+                        </div>
+                        <span className={`rounded-full px-2.5 py-1 font-label-sm text-label-sm ${twoFactorEnabled ? 'bg-primary-container/15 text-primary' : 'bg-surface-container text-on-surface-variant'}`}>{twoFactorEnabled ? 'Aktiv' : 'Inaktiv'}</span>
+                      </div>
+                      {twoFactorEnabled ? (
+                        <button type="button" disabled={busy} className="mt-3 rounded-xl bg-surface-container px-3 py-2 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => {
+                          const code = window.prompt('Aktuellen 6-stelligen 2FA-Code eingeben');
+                          if (!code) return;
+                          void run(async () => { await post('/parent/2fa/disable', { code }); await loadSecurity(); });
+                        }}>2FA deaktivieren</button>
+                      ) : twoFactorSetup ? (
+                        <div className="mt-3 space-y-2">
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">Secret in der Authenticator-App eintragen:</p>
+                          <code className="block break-all rounded-lg bg-surface-container-low px-3 py-2 font-mono-sm text-mono-sm text-on-surface">{twoFactorSetup.secret}</code>
+                          <p className="break-all font-body-sm text-body-sm text-outline">{twoFactorSetup.uri}</p>
+                          <div className="flex flex-wrap gap-2">
+                            <input className="bb-input w-32" inputMode="numeric" pattern="\d{6}" maxLength={6} value={twoFactorCode} onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-stelliger Code" />
+                            <button type="button" disabled={busy || twoFactorCode.length !== 6} className="rounded-xl bg-primary-container px-3 py-2 font-label-sm text-label-sm text-on-primary transition-all hover:bg-primary disabled:opacity-50" onClick={() => void run(async () => { await post('/parent/2fa/enable', { code: twoFactorCode }); setTwoFactorSetup(null); setTwoFactorCode(''); await loadSecurity(); })}>Aktivieren</button>
+                            <button type="button" className="rounded-xl bg-surface-container px-3 py-2 font-label-sm text-label-sm text-on-surface-variant" onClick={() => { setTwoFactorSetup(null); setTwoFactorCode(''); }}>Abbrechen</button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button type="button" disabled={busy} className="mt-3 rounded-xl bg-primary-container px-3 py-2 font-label-sm text-label-sm text-on-primary transition-all hover:bg-primary disabled:opacity-50" onClick={() => void run(async () => { const setup = await post<{ secret: string; uri: string }>('/parent/2fa/setup'); setTwoFactorSetup(setup); })}>2FA einrichten</button>
+                      )}
+                    </div>
+                  </div>
                   <div className="flex flex-col gap-2 mb-space-md">
                     <div className="flex items-start gap-2">
                       <span className="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5">check_circle</span>
@@ -971,7 +1062,8 @@ export function App() {
                           <button type="button" className="px-3 py-2 rounded-xl bg-secondary-container text-on-secondary font-label-sm text-label-sm shadow-[0_3px_0_#8c1712] hover:bg-secondary transition-all active:translate-y-[2px] disabled:opacity-50" disabled={deletePassword.length < 8} onClick={() => {
                             if (!window.confirm('WIRKLICH löschen? Alle Kinderprofile, Regeln, Freundschaften und Nachrichten werden endgültig entfernt. Diese Aktion kann nicht widerrufen werden.')) return;
                             void run(async () => {
-                              await api('/parent/account', { method: 'DELETE', body: JSON.stringify({ password: deletePassword }) });
+                              const headers = await parentPinHeaders();
+                              await api('/parent/account', { method: 'DELETE', headers, body: JSON.stringify({ password: deletePassword }) });
                               setAccount(null);
                               setOverview(null);
                             });
@@ -1006,7 +1098,7 @@ export function App() {
   );
 }
 
-function ChildCard({ child, run, busy }: { child: ChildProfile; run: (action: () => Promise<unknown>) => Promise<void>; busy: boolean }) {
+function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile; run: (action: () => Promise<unknown>) => Promise<void>; busy: boolean; parentPinHeaders: () => Promise<Record<string, string>> }) {
   const [minutes, setMinutes] = useState(child.rules.dailyMinutes);
   const [windows, setWindows] = useState<TimeWindow[]>(child.rules.windows);
   const [chatWindows, setChatWindows] = useState<TimeWindow[]>(child.rules.chatWindows ?? []);
@@ -1346,7 +1438,7 @@ function ChildCard({ child, run, busy }: { child: ChildProfile; run: (action: ()
                     <p className="font-label-md text-label-md text-on-surface">{device.label || 'Gerät'}</p>
                     <p className="font-body-sm text-body-sm text-on-surface-variant">Zuletzt: {new Date(device.lastSeenAt).toLocaleString()}</p>
                   </div>
-                  <button type="button" className="px-3 py-2 rounded-xl bg-surface-container text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-high transition-all" onClick={() => void run(async () => { await del(`/parent/devices/${device.id}`); await loadDevices(); })}>Entfernen</button>
+                  <button type="button" className="px-3 py-2 rounded-xl bg-surface-container text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-high transition-all" onClick={() => void run(async () => { const headers = await parentPinHeaders(); await api(`/parent/devices/${device.id}`, { method: 'DELETE', headers }); await loadDevices(); })}>Entfernen</button>
                 </div>
               ))}
             </div>
@@ -1362,7 +1454,8 @@ function ChildCard({ child, run, busy }: { child: ChildProfile; run: (action: ()
                     onClick={() => {
                       if (!window.confirm(`Alle aktiven Sitzungen von ${child.displayName} beenden?`)) return;
                       void run(async () => {
-                        await del(`/parent/children/${child.id}/sessions`);
+                        const headers = await parentPinHeaders();
+                        await api(`/parent/children/${child.id}/sessions`, { method: 'DELETE', headers });
                         await loadSessions();
                       });
                     }}
@@ -1391,7 +1484,8 @@ function ChildCard({ child, run, busy }: { child: ChildProfile; run: (action: ()
                     onClick={() => {
                       if (!window.confirm(`Sitzung von ${session.deviceName || 'diesem Gerät'} beenden?`)) return;
                       void run(async () => {
-                        await del(`/parent/children/${child.id}/sessions/${session.id}`);
+                        const headers = await parentPinHeaders();
+                        await api(`/parent/children/${child.id}/sessions/${session.id}`, { method: 'DELETE', headers });
                         await loadSessions();
                       });
                     }}

@@ -81,8 +81,9 @@ setzt die Rechte in einem Schritt.
 
 Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt sie unterstützen. Vollständige Liste mit Begründung: **`docs/STITCH_BRIEF.md`, Abschnitt 11**.
 
-- [ ] YubiKey/WebAuthn und 2FA
-- [ ] Eltern-PIN-Gate
+- [ ] YubiKey/WebAuthn
+- [x] 2FA für Eltern (TOTP; Recovery-Codes noch offen)
+- [x] Eltern-PIN-Gate für destruktive Aktionen
 - [ ] Pro-Freundschaft Chat-/Voice-Rechte
 - [x] Elternseitiges Freundschafts-Widerrufen inkl. Audit
 - [x] Kind-Sitzungsübersicht (Gerät, Client-Typ, letzte Aktivität, E2EE-Schlüssel)
@@ -108,5 +109,5 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 ## Später
 
 - [ ] Self-Hosted/Home-Lab Relay-URL pro Familie.
-- [ ] Eltern-PIN-Gate vor sicherheitsrelevanten Kind-Einstellungen (u. a. Session-Widerruf, Updates, Audio).
+- [x] Eltern-PIN-Gate für destruktive Dashboard-Aktionen (Session-/Geräte-Widerruf, Freundschafts-/Raum-Löschung, Kontolöschung).
 - [ ] Optional: Key-Backup/Wiederherstellung für Gerätewechsel (bewusst noch nicht vorhanden).

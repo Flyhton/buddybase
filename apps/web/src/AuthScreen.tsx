@@ -8,6 +8,8 @@ interface AuthScreenProps {
   setEmail: (value: string) => void;
   password: string;
   setPassword: (value: string) => void;
+  totp: string;
+  setTotp: (value: string) => void;
   familyName: string;
   setFamilyName: (value: string) => void;
   displayName: string;
@@ -43,7 +45,7 @@ const FEATURES = [
 const BADGES = ['Keine Werbung', 'Keine Fremden', 'E2E-verschlüsselt', 'Open Source'];
 
 export function AuthScreen({
-  authMode, setAuthMode, email, setEmail, password, setPassword,
+  authMode, setAuthMode, email, setEmail, password, setPassword, totp, setTotp,
   familyName, setFamilyName, displayName, setDisplayName, error, busy, onSubmit,
 }: AuthScreenProps) {
   return (
@@ -153,6 +155,9 @@ export function AuthScreen({
           )}
           <label className="bb-label">E-Mail<input className="bb-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" placeholder="eltern@beispiel.de" /></label>
           <label className="bb-label">Passwort<input className="bb-input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} placeholder="Mindestens 8 Zeichen" /></label>
+          {authMode === 'login' && (
+            <label className="bb-label">2FA-Code (falls aktiviert)<input className="bb-input" inputMode="numeric" pattern="\d{6}" maxLength={6} value={totp} onChange={(e) => setTotp(e.target.value.replace(/\D/g, '').slice(0, 6))} autoComplete="one-time-code" placeholder="6-stelliger Code" /></label>
+          )}
 
           <button
             type="submit"

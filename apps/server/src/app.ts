@@ -2,9 +2,10 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';
-import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, setRoomPauseSchema, setWaitingRoomSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
+import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, setRoomPauseSchema, setWaitingRoomSchema, parentPinSchema, totpCodeSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
 import { accountById, accountFromRequest, currentAuth, COOKIE_NAME, createChild, createSession, currentAccount, destroySession, login, publicAccount, registerAdult, requireAccount, requireAdult, updateAvatar, type AccountRow } from './auth.js';
 import { id } from './crypto.js';
+import { hashSecret, verifySecret } from './crypto.js';
 import { config } from './config.js';
 import { cache, presenceKey } from './cache.js';
 import { blockFriendship, childApprove, getFriendship, listFriendships, parentDecision, removeFriendship, requestFriendship } from './friendships.js';
@@ -33,13 +34,14 @@ import { iceServersFor, turnConfigured } from './turn.js';
 import { devicesOfAccounts, getKeyBundle, listOwnDevices, registerDevice, revokeDevice, uploadPreKeys, countPreKeys, getOwnDevice } from './keys.js';
 import { ackEnvelopes, enqueueEnvelopes, listEnvelopes } from './envelopes.js';
 import { isVersionAtLeast } from './version.js';
+import { generateTotpSecret, totpUri, verifyTotp } from './totp.js';
 import { createDeviceChallenge, verifyDeviceChallenge } from './device-auth.js';
 import { issueSession, listAuthSessions, revokeSession, revokeSessionsForDevice, revokeAllSessionsForAccount, rotateRefreshToken } from './tokens.js';
 
 const errorCodes: Record<string, number> = {
   EMAIL_TAKEN: 409, USERNAME_TAKEN: 409, ALREADY_EXISTS: 409, SELF_REQUEST: 400,
   USER_NOT_FOUND: 404, CHILDREN_ONLY: 403, ADULT_ONLY: 403, NOT_ALLOWED: 403,
-  NOT_YOUR_CHILD: 403, REJECTED: 409, ROOM_NOT_FOUND: 404, ROOM_NOT_EMPTY: 409, ROOM_NOT_MANAGEABLE: 403, ROOM_PAUSED: 403,
+  NOT_YOUR_CHILD: 403, REJECTED: 409, ROOM_NOT_FOUND: 404, ROOM_NOT_EMPTY: 409, ROOM_NOT_MANAGEABLE: 403, ROOM_PAUSED: 403, PARENT_PIN_REQUIRED: 403,
   FRIENDSHIP_NOT_APPROVED: 403, NOT_A_MEMBER: 403, INVALID_TARGET: 403,
   VOICE_NOT_CONFIGURED: 503, VOICE_LIMIT: 403, USAGE_LIMIT: 403, USAGE_PAUSED: 403,
   CHAT_WINDOW: 403, VOICE_WINDOW: 403, CHAT_FILTERED: 403, PTT_REQUIRED: 403,
@@ -55,12 +57,22 @@ const errorCodes: Record<string, number> = {
   CHALLENGE_INVALID: 401, CHALLENGE_EXPIRED: 410, INVALID_REFRESH_TOKEN: 401,
   REFRESH_REUSE: 401, REFRESH_EXPIRED: 401, SESSION_REVOKED: 401, SESSION_NOT_FOUND: 404,
   PIN_CHANGED_RELOGIN: 403,
+  TOTP_ALREADY_ENABLED: 409, TOTP_NOT_SETUP: 400, TOTP_INVALID: 401,
 };
 
 async function assertUsageAllowed(account: AccountRow): Promise<void> {
   if (account.accountType !== 'child') return;
   const status = await getUsageStatus(account.id);
   if (!status.allowed) throw new Error(status.reason === 'paused' ? 'USAGE_PAUSED' : 'USAGE_LIMIT');
+}
+
+/** Schützt destruktive Eltern-Aktionen, sobald eine Eltern-PIN gesetzt ist. */
+async function requireParentPin(request: FastifyRequest): Promise<void> {
+  const parent = currentAccount(request);
+  if (!parent.pinHash) return;
+  const raw = request.headers['x-parent-pin'];
+  const pin = Array.isArray(raw) ? raw[0] : raw;
+  if (!pin || !verifySecret(pin, parent.pinHash)) throw new Error('PARENT_PIN_REQUIRED');
 }
 
 async function assertFeatureAllowed(account: AccountRow, feature: 'chat' | 'voice'): Promise<void> {
@@ -239,6 +251,16 @@ export async function buildApp(): Promise<FastifyInstance> {
         await reply.code(401).send({ error: 'Anmeldung fehlgeschlagen.', code: 'INVALID_CREDENTIALS' });
         return;
       }
+      if (account.accountType === 'adult' && account.totpEnabled) {
+        if (!input.totp) {
+          await reply.code(401).send({ error: '2FA-Code erforderlich.', code: 'TOTP_REQUIRED' });
+          return;
+        }
+        if (!account.totpSecret || !verifyTotp(account.totpSecret, input.totp)) {
+          await reply.code(401).send({ error: '2FA-Code ungültig.', code: 'TOTP_INVALID' });
+          return;
+        }
+      }
       await cache.del(attemptKey);
       if (account.accountType === 'child') {
         await cache.del(`auth:pin_changed:${account.id}`);
@@ -406,6 +428,68 @@ export async function buildApp(): Promise<FastifyInstance> {
   });
 
   /* ------------------------------- Eltern ------------------------------- */
+  app.get('/api/parent/pin', { preHandler: requireAdult }, async (request, reply) => {
+    await reply.send({ enabled: Boolean(currentAccount(request).pinHash) });
+  });
+
+  app.post('/api/parent/pin', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const input = parentPinSchema.parse(request.body);
+      const parent = currentAccount(request);
+      await db.update(accounts).set({ pinHash: hashSecret(input.pin) }).where(eq(accounts.id, parent.id));
+      await audit(parent.id, 'parent.pin_set', 'account:self');
+      await reply.send({ enabled: true });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.delete('/api/parent/pin', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const input = parentPinSchema.parse(request.body);
+      const parent = currentAccount(request);
+      if (!parent.pinHash || !verifySecret(input.pin, parent.pinHash)) throw new Error('PARENT_PIN_REQUIRED');
+      await db.update(accounts).set({ pinHash: null }).where(eq(accounts.id, parent.id));
+      await audit(parent.id, 'parent.pin_removed', 'account:self');
+      await reply.send({ enabled: false });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.get('/api/parent/2fa', { preHandler: requireAdult }, async (request, reply) => {
+    await reply.send({ enabled: Boolean(currentAccount(request).totpEnabled) });
+  });
+
+  app.post('/api/parent/2fa/setup', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const parent = currentAccount(request);
+      if (parent.totpEnabled) throw new Error('TOTP_ALREADY_ENABLED');
+      const secret = generateTotpSecret();
+      await db.update(accounts).set({ totpSecret: secret, totpEnabled: false }).where(eq(accounts.id, parent.id));
+      await reply.send({ secret, uri: totpUri(secret, parent.email ?? parent.username) });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.post('/api/parent/2fa/enable', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const input = totpCodeSchema.parse(request.body);
+      const parent = currentAccount(request);
+      if (!parent.totpSecret) throw new Error('TOTP_NOT_SETUP');
+      if (!verifyTotp(parent.totpSecret, input.code)) throw new Error('TOTP_INVALID');
+      await db.update(accounts).set({ totpEnabled: true }).where(eq(accounts.id, parent.id));
+      await audit(parent.id, 'parent.2fa_enabled', 'account:self');
+      await reply.send({ enabled: true });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.post('/api/parent/2fa/disable', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const input = totpCodeSchema.parse(request.body);
+      const parent = currentAccount(request);
+      if (!parent.totpSecret || !verifyTotp(parent.totpSecret, input.code)) throw new Error('TOTP_INVALID');
+      await db.update(accounts).set({ totpSecret: null, totpEnabled: false }).where(eq(accounts.id, parent.id));
+      await audit(parent.id, 'parent.2fa_disabled', 'account:self');
+      await reply.send({ enabled: false });
+    } catch (error) { fail(reply, error); }
+  });
+
   app.get('/api/parent/overview', { preHandler: requireAdult }, async (request, reply) => {
     const parent = currentAccount(request);
     const children = await db.select().from(accounts).where(eq(accounts.parentAccountId, parent.id));
@@ -634,6 +718,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   /** DSGVO Art. 17: Elternkonto inkl. aller Kinderprofile endgültig löschen. */
   app.delete('/api/parent/account', { preHandler: requireAdult }, async (request, reply) => {
     try {
+      await requireParentPin(request);
       const parent = currentAccount(request);
       const body = (request.body ?? {}) as { password?: string };
       if (!body.password) throw new Error('MISSING_CREDENTIALS');
@@ -821,6 +906,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.delete('/api/parent/children/:id/sessions/:sessionId', { preHandler: requireAdult }, async (request, reply) => {
     try {
+      await requireParentPin(request);
       const params = request.params as { id: string; sessionId: string };
       const parent = currentAccount(request);
       const child = (await db.select().from(accounts).where(eq(accounts.id, params.id)))[0];
@@ -835,6 +921,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.delete('/api/parent/children/:id/sessions', { preHandler: requireAdult }, async (request, reply) => {
     try {
+      await requireParentPin(request);
       const params = request.params as { id: string };
       const parent = currentAccount(request);
       const child = (await db.select().from(accounts).where(eq(accounts.id, params.id)))[0];
@@ -847,6 +934,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.delete('/api/parent/devices/:id', { preHandler: requireAdult }, async (request, reply) => {
     try {
+      await requireParentPin(request);
       const params = request.params as { id: string };
       await revokeTrustedDevice(currentAccount(request), params.id);
       await audit(currentAccount(request).id, 'device.revoked', `device:${params.id}`);
@@ -878,6 +966,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.delete('/api/parent/friendships/:id', { preHandler: requireAdult }, async (request, reply) => {
     try {
+      await requireParentPin(request);
       const { id: friendshipId } = request.params as { id: string };
       const parent = currentAccount(request);
       const friendship = await getFriendship(friendshipId);
@@ -998,6 +1087,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.delete('/api/rooms/:id', { preHandler: requireAdult }, async (request, reply) => {
     try {
+      await requireParentPin(request);
       const { id: roomId } = request.params as { id: string };
       const parent = currentAccount(request);
       const room = await getRoom(roomId);

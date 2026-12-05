@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { createHash } from 'node:crypto';
 import { buildApp } from '../src/app.js';
+import { totpCode } from '../src/totp.js';
 import { closeDatabase, db } from '../src/db/client.js';
 import { accounts, friendships, trustedDevices } from '../src/db/schema.js';
 import { eq } from 'drizzle-orm';
@@ -29,12 +30,14 @@ async function call(
   url: string,
   body?: unknown,
   as?: string,
+  headers?: Record<string, string>,
 ): Promise<any> {
   const response: any = await app.inject({
     method,
     url,
     payload: body as any,
     cookies: as ? { kp_session: cookies[as] } : undefined,
+    headers,
   });
   for (const cookie of response.cookies) {
     if (cookie.name === 'kp_session') cookies[as ?? 'unknown'] = cookie.value;
@@ -535,5 +538,45 @@ describe('Info-Kanal, Familienname und Login-Schutz', () => {
     expect(exported.json().account.email).toBe('rooms@example.com');
     expect(exported.json().children.length).toBe(1);
     expect(JSON.stringify(exported.json())).not.toContain('passwordHash');
+  });
+
+  it('Eltern-PIN schützt destruktive Aktionen und 2FA schützt den Login', async () => {
+    await call('POST', '/api/auth/register-adult', {
+      email: 'security@example.com', password: 'passwort123', displayName: 'Security Parent',
+    }, 'securityParent');
+
+    const pinSet = await call('POST', '/api/parent/pin', { pin: '2468' }, 'securityParent');
+    expect(pinSet.statusCode).toBe(200);
+    expect(pinSet.json().enabled).toBe(true);
+
+    const room = await call('POST', '/api/rooms', { name: 'Security Raum', type: 'text' }, 'securityParent');
+    const roomId = room.json().room.id as string;
+    const denied = await call('DELETE', `/api/rooms/${roomId}`, undefined, 'securityParent');
+    expect(denied.statusCode).toBe(403);
+    expect(denied.json().code).toBe('PARENT_PIN_REQUIRED');
+    const allowed = await call('DELETE', `/api/rooms/${roomId}`, undefined, 'securityParent', { 'x-parent-pin': '2468' });
+    expect(allowed.statusCode).toBe(200);
+
+    const setup = await call('POST', '/api/parent/2fa/setup', undefined, 'securityParent');
+    expect(setup.statusCode).toBe(200);
+    const secret = setup.json().secret as string;
+    expect(setup.json().uri).toContain('otpauth://totp/');
+    const enabled = await call('POST', '/api/parent/2fa/enable', { code: totpCode(secret) }, 'securityParent');
+    expect(enabled.statusCode).toBe(200);
+
+    const loginWithoutCode = await call('POST', '/api/auth/login', {
+      kind: 'adult', email: 'security@example.com', password: 'passwort123',
+    });
+    expect(loginWithoutCode.statusCode).toBe(401);
+    expect(loginWithoutCode.json().code).toBe('TOTP_REQUIRED');
+    const loginWithCode = await call('POST', '/api/auth/login', {
+      kind: 'adult', email: 'security@example.com', password: 'passwort123', totp: totpCode(secret),
+    });
+    expect(loginWithCode.statusCode).toBe(200);
+
+    const disabled = await call('POST', '/api/parent/2fa/disable', { code: totpCode(secret) }, 'securityParent');
+    expect(disabled.statusCode).toBe(200);
+    const pinRemoved = await call('DELETE', '/api/parent/pin', { pin: '2468' }, 'securityParent');
+    expect(pinRemoved.statusCode).toBe(200);
   });
 });

@@ -363,8 +363,8 @@ Diese Liste ist die verbindliche Referenz für künftige Stitch-Runden: Elemente
 | Stitch-Element | Warum nicht übernommen | Was zuerst nötig wäre |
 |---|---|---|
 | **YubiKey / Hardware-Schlüssel** | Keine WebAuthn-/Hardware-Key-Integration. Geräte werden über E2EE-Key-Registrierung und Eltern-Codes gekoppelt. | WebAuthn/CTAP, Credential-Verwaltung, Fallback, Tests |
-| **2-Faktor-Login aktiv** | Kein zweiter Faktor für Elternkonten implementiert. | TOTP/WebAuthn + Recovery-Codes + UI |
-| **Eltern-PIN** | Es gibt eine Kinder-PIN, aber keine Eltern-PIN als Gate vor Einstellungen. | PIN-Hash, Verifikation, Sperr-/Reset-Flow |
+| **2-Faktor-Login aktiv** | **TOTP umgesetzt am 05.12.2026** – Authenticator-App, Setup/Enable/Disable und Login-Code. Recovery-Codes und WebAuthn fehlen noch. | Recovery-Codes + optional WebAuthn |
+| **Eltern-PIN** | **Umgesetzt am 05.12.2026** – PIN-Gate für destruktive Aktionen (Session-/Geräte-Widerruf, Freundschafts-/Raum-Löschung, Kontolöschung). Kein Gate vor allen Einstellungen. | optional: PIN-Gate auf weitere Einstellungen ausweiten |
 | **Pro-Freundschaft Chat-/Voice-Berechtigungen** | `FriendshipView` kennt keine Rechtefelder; Freigabe ist aktuell all-or-nothing. | Schema-/API-Erweiterung pro Freundschaft + Enforcement |
 | **Elternseitiges "Freundschaft widerrufen"** | **Umgesetzt am 05.12.2026** – Eltern können eine aktive Freundschaft im Dashboard widerrufen; der DM-Raum wird geschlossen und der Vorgang auditiert. | – |
 | **Kind-Sitzungsübersicht mit Client-Version/E2EE-Status** | **Umgesetzt am 05.12.2026** – Eltern sehen aktive Sessions pro Kind inkl. Gerät, Client-Typ, letzter Aktivität und ob ein E2EE-Schlüssel registriert ist. Eine Client-Versionsanzeige pro Session fehlt weiterhin. | optional: `client_version` in `auth_sessions` persistieren |
