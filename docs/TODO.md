@@ -81,7 +81,7 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 - [ ] YubiKey/WebAuthn und 2FA
 - [ ] Eltern-PIN-Gate
 - [ ] Pro-Freundschaft Chat-/Voice-Rechte
-- [ ] Elternseitiges Freundschafts-Widerrufen
+- [x] Elternseitiges Freundschafts-Widerrufen inkl. Audit
 - [x] Kind-Sitzungsübersicht (Gerät, Client-Typ, letzte Aktivität, E2EE-Schlüssel)
 - [x] Session-Kill pro Kindgerät und „alle Sitzungen beenden“
 - [ ] Raum-Pause und Warteraum-Regeln pro Raum

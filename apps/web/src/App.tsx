@@ -29,6 +29,7 @@ function auditTypeOf(action: string): AuditType {
 const AUDIT_LABELS: Record<string, string> = {
   'friendship.approved': 'Freundschaft freigegeben',
   'friendship.rejected': 'Freundschaft abgelehnt',
+  'friendship.revoked': 'Freundschaft widerrufen',
   'rules.updated': 'Zeitregeln geändert',
   'grade.updated': 'Klassenstufe geändert',
   'bonus.granted': 'Bonuszeit geschenkt',
@@ -46,6 +47,7 @@ const AUDIT_LABELS: Record<string, string> = {
 const AUDIT_ICONS: Record<string, string> = {
   'friendship.approved': 'how_to_reg',
   'friendship.rejected': 'person_off',
+  'friendship.revoked': 'person_remove',
   'rules.updated': 'timelapse',
   'grade.updated': 'school',
   'bonus.granted': 'more_time',
@@ -649,7 +651,20 @@ export function App() {
                           <p className="font-label-md text-label-md text-on-surface">{friendship.peer.displayName}</p>
                           <p className="font-body-sm text-body-sm text-on-surface-variant">Aktive Freundschaft · E2EE-Kanal freigegeben</p>
                         </div>
-                        <span className="shrink-0 rounded-full bg-primary-container/15 px-3 py-1 font-label-sm text-label-sm text-primary">Aktiv</span>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="rounded-full bg-primary-container/15 px-3 py-1 font-label-sm text-label-sm text-primary">Aktiv</span>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            className="rounded-xl bg-surface-container px-3 py-2 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50"
+                            onClick={() => {
+                              if (!window.confirm(`Freundschaft mit ${friendship.peer.displayName} wirklich widerrufen? Der DM-Raum wird dabei geschlossen.`)) return;
+                              void run(() => del(`/parent/friendships/${friendship.id}`));
+                            }}
+                          >
+                            Widerrufen
+                          </button>
+                        </div>
                       </div>
                     ))}
                     {approvedFriendships.length === 0 && (

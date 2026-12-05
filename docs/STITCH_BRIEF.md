@@ -366,7 +366,7 @@ Diese Liste ist die verbindliche Referenz für künftige Stitch-Runden: Elemente
 | **2-Faktor-Login aktiv** | Kein zweiter Faktor für Elternkonten implementiert. | TOTP/WebAuthn + Recovery-Codes + UI |
 | **Eltern-PIN** | Es gibt eine Kinder-PIN, aber keine Eltern-PIN als Gate vor Einstellungen. | PIN-Hash, Verifikation, Sperr-/Reset-Flow |
 | **Pro-Freundschaft Chat-/Voice-Berechtigungen** | `FriendshipView` kennt keine Rechtefelder; Freigabe ist aktuell all-or-nothing. | Schema-/API-Erweiterung pro Freundschaft + Enforcement |
-| **Elternseitiges „Freundschaft widerrufen“** | Eltern können Anfragen freigeben/ablehnen; Entfernen/Blockieren liegt aktuell beim Kind (`/api/friends/:id`). | Parent-Endpunkt + Audit + UI |
+| **Elternseitiges "Freundschaft widerrufen"** | **Umgesetzt am 05.12.2026** – Eltern können eine aktive Freundschaft im Dashboard widerrufen; der DM-Raum wird geschlossen und der Vorgang auditiert. | – |
 | **Kind-Sitzungsübersicht mit Client-Version/E2EE-Status** | **Umgesetzt am 05.12.2026** – Eltern sehen aktive Sessions pro Kind inkl. Gerät, Client-Typ, letzter Aktivität und ob ein E2EE-Schlüssel registriert ist. Eine Client-Versionsanzeige pro Session fehlt weiterhin. | optional: `client_version` in `auth_sessions` persistieren |
 | **„Sitzung beenden“ pro Kindgerät** | **Umgesetzt am 05.12.2026** – einzelne Kind-Session oder alle Sessions eines Kindes können im Dashboard widerrufen werden. | – |
 | **„Schutzlevel: Maximal“ / „Alle Sitzungen verifiziert“** | Es gibt keinen berechneten oder zertifizierten Schutzlevel. | Definierte Metrik + serverseitige Berechnung |

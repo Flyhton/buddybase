@@ -426,4 +426,47 @@ describe('Info-Kanal, Familienname und Login-Schutz', () => {
     expect(after.statusCode).toBe(200);
     expect(after.json().sessions.length).toBe(0);
   });
+
+  it('Eltern können eine bestehende Freundschaft widerrufen', async () => {
+    await call('POST', '/api/auth/register-adult', {
+      email: 'revoke-a@example.com', password: 'passwort123', displayName: 'Revoke Parent A',
+    }, 'revokeParentA');
+    await call('POST', '/api/auth/register-adult', {
+      email: 'revoke-b@example.com', password: 'passwort123', displayName: 'Revoke Parent B',
+    }, 'revokeParentB');
+    await call('POST', '/api/parent/children', {
+      displayName: 'Revoke Kid A', username: 'revokea', pin: '1111', timezone: 'Europe/Berlin',
+    }, 'revokeParentA');
+    await call('POST', '/api/parent/children', {
+      displayName: 'Revoke Kid B', username: 'revokeb', pin: '2222', timezone: 'Europe/Berlin',
+    }, 'revokeParentB');
+
+    await trustDevice('revokea', 'revokeChildA');
+    await trustDevice('revokeb', 'revokeChildB');
+    expect((await call('POST', '/api/auth/login', { kind: 'child', username: 'revokea', pin: '1111', deviceId: deviceIdFor('revokeChildA') }, 'revokeChildA')).statusCode).toBe(200);
+    expect((await call('POST', '/api/auth/login', { kind: 'child', username: 'revokeb', pin: '2222', deviceId: deviceIdFor('revokeChildB') }, 'revokeChildB')).statusCode).toBe(200);
+
+    const request = await call('POST', '/api/friends/request', { username: 'revokeb' }, 'revokeChildA');
+    const friendshipId = request.json().friendshipId as string;
+    await call('POST', `/api/friends/${friendshipId}/child-approve`, undefined, 'revokeChildB');
+    await call('POST', `/api/parent/friendships/${friendshipId}/approve`, undefined, 'revokeParentA');
+    const approved = await call('POST', `/api/parent/friendships/${friendshipId}/approve`, undefined, 'revokeParentB');
+    expect(approved.json().status).toBe('approved');
+
+    const before = (await call('GET', '/api/friends', undefined, 'revokeChildA')).json();
+    const active = before.friendships.find((friendship: any) => friendship.id === friendshipId);
+    expect(active?.roomId).toBeTruthy();
+    const roomId = active.roomId as string;
+
+    const revoked = await call('DELETE', `/api/parent/friendships/${friendshipId}`, undefined, 'revokeParentA');
+    expect(revoked.statusCode).toBe(200);
+
+    const afterA = (await call('GET', '/api/friends', undefined, 'revokeChildA')).json();
+    expect(afterA.friendships.some((friendship: any) => friendship.id === friendshipId)).toBe(false);
+    const roomsA = (await call('GET', '/api/rooms', undefined, 'revokeChildA')).json();
+    expect(roomsA.rooms.some((room: any) => room.id === roomId)).toBe(false);
+
+    const audit = (await call('GET', '/api/parent/audit?limit=50', undefined, 'revokeParentA')).json();
+    expect(audit.entries.some((entry: any) => entry.action === 'friendship.revoked')).toBe(true);
+  });
 });

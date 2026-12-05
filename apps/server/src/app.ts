@@ -793,6 +793,19 @@ export async function buildApp(): Promise<FastifyInstance> {
     } catch (error) { fail(reply, error); }
   });
 
+  app.delete('/api/parent/friendships/:id', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const { id: friendshipId } = request.params as { id: string };
+      const parent = currentAccount(request);
+      const friendship = await getFriendship(friendshipId);
+      if (!friendship) throw new Error('ROOM_NOT_FOUND');
+      if (friendship.status !== 'approved') throw new Error('NOT_APPROVED');
+      await removeFriendship(friendship, parent);
+      await audit(parent.id, 'friendship.revoked', `friendship:${friendshipId}`);
+      await reply.send({ ok: true });
+    } catch (error) { fail(reply, error); }
+  });
+
   /* ---------------------------- Freundschaften --------------------------- */
   app.post('/api/friends/request', { preHandler: requireAccount }, async (request, reply) => {
     try {

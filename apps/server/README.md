@@ -173,6 +173,7 @@ Alle Routen liegen unter `/api`.
 - `DELETE /api/parent/children/:id/sessions/:sessionId`
 - `DELETE /api/parent/children/:id/sessions`
 - `POST /api/parent/friendships/:id/approve|reject`
+- `DELETE /api/parent/friendships/:id`
 - `DELETE /api/parent/account`
 
 ### Freundschaften, Räume & Chat
