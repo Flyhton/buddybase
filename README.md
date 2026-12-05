@@ -45,7 +45,7 @@
 - Keine native Mobile-App; das Eltern-Dashboard ist responsiv, der Client ist Windows-first.
 - Kein Video, Screensharing, In-Game-Overlay, Emoji-Reaktionen, Threads, Rollen/Bots oder Discord-DAVE-Kompatibilität.
 - Keine Eltern-2FA und keine Eltern-PIN als Gate vor sicherheitsrelevanten Einstellungen.
-- Kein vollständiger DSGVO-Datenexport und keine Kontolöschung; vorhanden ist der Audit-Log-CSV-Export.
+- Kein vollständiger DSGVO-Datenexport; die Kontolöschung für Elternkonten inklusive Kinderprofile ist vorhanden, ein Datenexport fehlt.
 - coturn/TURN ist nicht produktiv deployed; die manuelle Windows-Abnahme von `v0.2.1` steht noch aus.
 - Impressum-Anschrift und vollständige rechtliche Prüfung (DSGVO, Kinder-/Jugendschutz, Auftragsverarbeitung) sind offen.
 - Kein Cloudflare-Tunnel und kein vollständiges Monitoring-Setup.
@@ -145,6 +145,7 @@ Unter Windows kann das Skript über Git Bash ausgeführt werden:
 - [`docs/STITCH_BRIEF.md`](docs/STITCH_BRIEF.md) – Design-Briefing und bewusst nicht übernommene Elemente
 - [`docs/TODO.md`](docs/TODO.md) – Backlog und Betriebspunkte
 - [`docs/email-1blu.md`](docs/email-1blu.md) – SMTP-Konfiguration
+- [`apps/server/README.md`](apps/server/README.md) – Server-API, Konfiguration, Worker und Deployment
 - [`apps/client/README.md`](apps/client/README.md) – Client-Entwicklung und Releases
 - [`apps/client/PUBLISHING.md`](apps/client/PUBLISHING.md) – Release-Prozess
 - [`apps/client/WINDOWS-CLIENT.md`](apps/client/WINDOWS-CLIENT.md) – Windows-Client im Detail
