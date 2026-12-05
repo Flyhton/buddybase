@@ -2,7 +2,7 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';
-import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, setRoomPauseSchema, setWaitingRoomSchema, parentPinSchema, totpCodeSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
+import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, setRoomPauseSchema, setWaitingRoomSchema, familySettingsSchema, parentPinSchema, totpCodeSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
 import { accountById, accountFromRequest, currentAuth, COOKIE_NAME, createChild, createSession, currentAccount, destroySession, login, publicAccount, registerAdult, requireAccount, requireAdult, updateAvatar, type AccountRow } from './auth.js';
 import { id } from './crypto.js';
 import { hashSecret, verifySecret } from './crypto.js';
@@ -14,7 +14,7 @@ import { now } from './crypto.js';
 import { db } from './db/client.js';
 import { accountType, accountDevices, accounts, auditLog, authSessions, encryptedEnvelopes, friendships, messages, rooms, screenTimeRules, timeBonuses, trustedDevices } from './db/schema.js';
 import { updateChildPin } from './auth.js';
-import { addMessage, changeRoomType, createRoom, deleteManagedRoom, ensureCanUseRoom, getRoom, joinRoom, listMessages, listRooms, renameRoom, roomMemberIds, setRoomPaused, setWaitingRoomMin } from './rooms.js';
+import { addMessage, changeRoomType, createRoom, deleteManagedRoom, ensureCanUseRoom, getFamilyWaitingRoomMin, getRoom, joinRoom, listMessages, listRooms, renameRoom, roomMemberIds, setFamilyWaitingRoomMin, setRoomPaused, setWaitingRoomMin } from './rooms.js';
 import { createVoiceToken, joinWaiting, leaveWaiting, listVoiceOccupancy, livekitConfigured, removeVoiceParticipant, waitingCount, claimVoiceKey, releaseVoiceKey } from './voice.js';
 import { emitVoiceWaiting } from './events.js';
 import { enforceLimits, type EnforcedSession } from './enforcement.js';
@@ -34,7 +34,7 @@ import { iceServersFor, turnConfigured } from './turn.js';
 import { devicesOfAccounts, getKeyBundle, listOwnDevices, registerDevice, revokeDevice, uploadPreKeys, countPreKeys, getOwnDevice } from './keys.js';
 import { ackEnvelopes, enqueueEnvelopes, listEnvelopes } from './envelopes.js';
 import { isVersionAtLeast } from './version.js';
-import { generateTotpSecret, totpUri, verifyTotp } from './totp.js';
+import { generateRecoveryCodes, generateTotpSecret, normalizeRecoveryCode, totpUri, verifyTotp } from './totp.js';
 import { createDeviceChallenge, verifyDeviceChallenge } from './device-auth.js';
 import { issueSession, listAuthSessions, revokeSession, revokeSessionsForDevice, revokeAllSessionsForAccount, rotateRefreshToken } from './tokens.js';
 
@@ -256,9 +256,24 @@ export async function buildApp(): Promise<FastifyInstance> {
           await reply.code(401).send({ error: '2FA-Code erforderlich.', code: 'TOTP_REQUIRED' });
           return;
         }
-        if (!account.totpSecret || !verifyTotp(account.totpSecret, input.totp)) {
-          await reply.code(401).send({ error: '2FA-Code ungültig.', code: 'TOTP_INVALID' });
-          return;
+        const totpOk = Boolean(account.totpSecret && verifyTotp(account.totpSecret, input.totp));
+        if (!totpOk) {
+          const normalized = normalizeRecoveryCode(input.totp);
+          const remaining: string[] = [];
+          let usedRecoveryCode = false;
+          for (const stored of account.totpRecoveryCodes) {
+            if (!usedRecoveryCode && verifySecret(normalized, stored)) {
+              usedRecoveryCode = true;
+            } else {
+              remaining.push(stored);
+            }
+          }
+          if (!usedRecoveryCode) {
+            await reply.code(401).send({ error: '2FA-Code ungültig.', code: 'TOTP_INVALID' });
+            return;
+          }
+          await db.update(accounts).set({ totpRecoveryCodes: remaining }).where(eq(accounts.id, account.id));
+          await audit(account.id, 'parent.2fa_recovery_used', 'account:self');
         }
       }
       await cache.del(attemptKey);
@@ -428,6 +443,21 @@ export async function buildApp(): Promise<FastifyInstance> {
   });
 
   /* ------------------------------- Eltern ------------------------------- */
+  app.get('/api/parent/family-settings', { preHandler: requireAdult }, async (request, reply) => {
+    const parent = currentAccount(request);
+    await reply.send({ waitingRoomMin: await getFamilyWaitingRoomMin(parent) });
+  });
+
+  app.patch('/api/parent/family-settings', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const input = familySettingsSchema.parse(request.body);
+      const parent = currentAccount(request);
+      const waitingRoomMin = await setFamilyWaitingRoomMin(parent, input.waitingRoomMin);
+      await audit(parent.id, 'family.settings_updated', `waitingRoomMin:${waitingRoomMin}`);
+      await reply.send({ waitingRoomMin });
+    } catch (error) { fail(reply, error); }
+  });
+
   app.get('/api/parent/pin', { preHandler: requireAdult }, async (request, reply) => {
     await reply.send({ enabled: Boolean(currentAccount(request).pinHash) });
   });
@@ -462,7 +492,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       const parent = currentAccount(request);
       if (parent.totpEnabled) throw new Error('TOTP_ALREADY_ENABLED');
       const secret = generateTotpSecret();
-      await db.update(accounts).set({ totpSecret: secret, totpEnabled: false }).where(eq(accounts.id, parent.id));
+      await db.update(accounts).set({ totpSecret: secret, totpEnabled: false, totpRecoveryCodes: [] }).where(eq(accounts.id, parent.id));
       await reply.send({ secret, uri: totpUri(secret, parent.email ?? parent.username) });
     } catch (error) { fail(reply, error); }
   });
@@ -473,9 +503,13 @@ export async function buildApp(): Promise<FastifyInstance> {
       const parent = currentAccount(request);
       if (!parent.totpSecret) throw new Error('TOTP_NOT_SETUP');
       if (!verifyTotp(parent.totpSecret, input.code)) throw new Error('TOTP_INVALID');
-      await db.update(accounts).set({ totpEnabled: true }).where(eq(accounts.id, parent.id));
+      const recoveryCodes = generateRecoveryCodes();
+      await db.update(accounts).set({
+        totpEnabled: true,
+        totpRecoveryCodes: recoveryCodes.map((code) => hashSecret(normalizeRecoveryCode(code))),
+      }).where(eq(accounts.id, parent.id));
       await audit(parent.id, 'parent.2fa_enabled', 'account:self');
-      await reply.send({ enabled: true });
+      await reply.send({ enabled: true, recoveryCodes });
     } catch (error) { fail(reply, error); }
   });
 
@@ -484,7 +518,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       const input = totpCodeSchema.parse(request.body);
       const parent = currentAccount(request);
       if (!parent.totpSecret || !verifyTotp(parent.totpSecret, input.code)) throw new Error('TOTP_INVALID');
-      await db.update(accounts).set({ totpSecret: null, totpEnabled: false }).where(eq(accounts.id, parent.id));
+      await db.update(accounts).set({ totpSecret: null, totpEnabled: false, totpRecoveryCodes: [] }).where(eq(accounts.id, parent.id));
       await audit(parent.id, 'parent.2fa_disabled', 'account:self');
       await reply.send({ enabled: false });
     } catch (error) { fail(reply, error); }

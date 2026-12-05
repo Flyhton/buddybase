@@ -184,6 +184,7 @@ Alle Routen liegen unter `/api`.
 - `GET /api/rooms`, `POST /api/rooms`, `POST /api/rooms/:id/join`
 - `PATCH /api/rooms/:id`, `PATCH /api/rooms/:id/type`, `DELETE /api/rooms/:id`
 - `PATCH /api/rooms/:id/pause`, `PATCH /api/rooms/:id/waiting-room`
+- `GET /api/parent/family-settings`, `PATCH /api/parent/family-settings`
 - `GET /api/parent/pin`, `POST /api/parent/pin`, `DELETE /api/parent/pin`
 - `GET /api/parent/2fa`, `POST /api/parent/2fa/setup`, `POST /api/parent/2fa/enable`, `POST /api/parent/2fa/disable`
 - `GET /api/parent/export`

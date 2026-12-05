@@ -487,8 +487,13 @@ describe('Info-Kanal, Familienname und Login-Schutz', () => {
       kind: 'child', username: 'roomkid', pin: '1357', deviceId: deviceIdFor('roomChild'),
     }, 'roomChild')).statusCode).toBe(200);
 
+    const familySettings = await call('PATCH', '/api/parent/family-settings', { waitingRoomMin: 3 }, 'roomParent');
+    expect(familySettings.statusCode).toBe(200);
+    expect(familySettings.json().waitingRoomMin).toBe(3);
+
     const created = await call('POST', '/api/rooms', { name: 'Admin Raum', type: 'text' }, 'roomParent');
     expect(created.statusCode).toBe(201);
+    expect(created.json().room.waitingRoomMin).toBe(3);
     const roomId = created.json().room.id as string;
 
     const renamed = await call('PATCH', `/api/rooms/${roomId}`, { name: 'Admin Raum Neu' }, 'roomParent');
@@ -563,6 +568,8 @@ describe('Info-Kanal, Familienname und Login-Schutz', () => {
     expect(setup.json().uri).toContain('otpauth://totp/');
     const enabled = await call('POST', '/api/parent/2fa/enable', { code: totpCode(secret) }, 'securityParent');
     expect(enabled.statusCode).toBe(200);
+    expect(enabled.json().recoveryCodes.length).toBe(8);
+    const recoveryCode = enabled.json().recoveryCodes[0] as string;
 
     const loginWithoutCode = await call('POST', '/api/auth/login', {
       kind: 'adult', email: 'security@example.com', password: 'passwort123',
@@ -573,6 +580,16 @@ describe('Info-Kanal, Familienname und Login-Schutz', () => {
       kind: 'adult', email: 'security@example.com', password: 'passwort123', totp: totpCode(secret),
     });
     expect(loginWithCode.statusCode).toBe(200);
+
+    const loginWithRecovery = await call('POST', '/api/auth/login', {
+      kind: 'adult', email: 'security@example.com', password: 'passwort123', totp: recoveryCode,
+    });
+    expect(loginWithRecovery.statusCode).toBe(200);
+    const reuseRecovery = await call('POST', '/api/auth/login', {
+      kind: 'adult', email: 'security@example.com', password: 'passwort123', totp: recoveryCode,
+    });
+    expect(reuseRecovery.statusCode).toBe(401);
+    expect(reuseRecovery.json().code).toBe('TOTP_INVALID');
 
     const disabled = await call('POST', '/api/parent/2fa/disable', { code: totpCode(secret) }, 'securityParent');
     expect(disabled.statusCode).toBe(200);

@@ -24,12 +24,20 @@ export const accounts = pgTable('accounts', {
   /** Optionales TOTP-Geheimnis für Eltern-2FA; wird erst nach Code-Bestätigung aktiv. */
   totpSecret: text('totp_secret'),
   totpEnabled: boolean('totp_enabled').notNull().default(false),
+  totpRecoveryCodes: jsonb('totp_recovery_codes').$type<string[]>().notNull().default([]),
   parentAccountId: text('parent_account_id'),
   grade: bigint('grade', { mode: 'number' }).notNull().default(4),
   emailVerified: boolean('email_verified').notNull().default(false),
   avatar: text('avatar').notNull().default('🦊'),
   timezone: text('timezone').notNull().default('Europe/Berlin'),
   createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+});
+
+/** Familienweite Standards, z. B. Warteraum-Mindestzahl für neue Räume. */
+export const familySettings = pgTable('family_settings', {
+  parentAccountId: text('parent_account_id').primaryKey().references(() => accounts.id, { onDelete: 'cascade' }),
+  waitingRoomMin: integer('waiting_room_min').notNull().default(2),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
 });
 
 export const friendships = pgTable('friendships', {

@@ -49,6 +49,12 @@ const AUDIT_LABELS: Record<string, string> = {
   'room.paused': 'Raum pausiert',
   'room.resumed': 'Raum fortgesetzt',
   'room.waiting_room_changed': 'Warteraum-Regel geändert',
+  'family.settings_updated': 'Familien-Standard geändert',
+  'parent.pin_set': 'Eltern-PIN gesetzt',
+  'parent.pin_removed': 'Eltern-PIN entfernt',
+  'parent.2fa_enabled': '2FA aktiviert',
+  'parent.2fa_disabled': '2FA deaktiviert',
+  'parent.2fa_recovery_used': '2FA-Recovery-Code verwendet',
 };
 
 const AUDIT_ICONS: Record<string, string> = {
@@ -74,6 +80,12 @@ const AUDIT_ICONS: Record<string, string> = {
   'room.paused': 'pause_circle',
   'room.resumed': 'play_circle',
   'room.waiting_room_changed': 'hourglass_top',
+  'family.settings_updated': 'tune',
+  'parent.pin_set': 'pin',
+  'parent.pin_removed': 'lock_open',
+  'parent.2fa_enabled': 'verified_user',
+  'parent.2fa_disabled': 'gpp_bad',
+  'parent.2fa_recovery_used': 'key',
 };
 
 type DashboardView = 'overview' | 'freigaben' | 'zeit' | 'geraete' | 'raeume' | 'audit' | 'konto';
@@ -99,6 +111,8 @@ export function App() {
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
   const [twoFactorSetup, setTwoFactorSetup] = useState<{ secret: string; uri: string } | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  const [familyWaitingMin, setFamilyWaitingMin] = useState(2);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [familyName, setFamilyName] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -194,6 +208,17 @@ export function App() {
   }, []);
 
   useEffect(() => { if (account) void loadSecurity(); }, [account, loadSecurity]);
+
+  const loadFamilySettings = useCallback(async () => {
+    try {
+      const settings = await api<{ waitingRoomMin: number }>('/parent/family-settings');
+      setFamilyWaitingMin(settings.waitingRoomMin);
+    } catch {
+      /* Familien-Settings optional */
+    }
+  }, []);
+
+  useEffect(() => { if (account) void loadFamilySettings(); }, [account, loadFamilySettings]);
 
   const parentPinHeaders = async (): Promise<Record<string, string>> => {
     if (!parentPinEnabled) return {};
@@ -871,6 +896,24 @@ export function App() {
                     <span className="material-symbols-outlined text-[24px]">forum</span>
                     <h3 className="font-headline-sm text-headline-sm text-on-surface">Räume &amp; Warteräume</h3>
                   </div>
+                  <label className="mb-space-md flex flex-wrap items-center justify-between gap-2 rounded-xl border border-surface-container-high bg-surface-container-low px-3 py-2">
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">Standard-Warteraum für neue Räume</span>
+                    <span className="flex items-center gap-1.5 font-label-sm text-label-sm text-on-surface-variant">
+                      ab
+                      <select
+                        className="rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1 font-mono-sm text-mono-sm text-on-surface"
+                        value={familyWaitingMin}
+                        disabled={busy}
+                        onChange={(event) => {
+                          const min = Number(event.target.value);
+                          void run(async () => { await patch('/parent/family-settings', { waitingRoomMin: min }); await loadFamilySettings(); });
+                        }}
+                      >
+                        {[2, 3, 4, 5, 6].map((min) => <option key={min} value={min}>{min}</option>)}
+                      </select>
+                      Teilnehmern
+                    </span>
+                  </label>
                   {(overview?.rooms ?? []).filter((room) => !room.system).map((room) => {
                     const manageable = room.type !== 'dm' && !room.id.startsWith('fam_');
                     return (
@@ -1009,12 +1052,26 @@ export function App() {
                           <p className="break-all font-body-sm text-body-sm text-outline">{twoFactorSetup.uri}</p>
                           <div className="flex flex-wrap gap-2">
                             <input className="bb-input w-32" inputMode="numeric" pattern="\d{6}" maxLength={6} value={twoFactorCode} onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-stelliger Code" />
-                            <button type="button" disabled={busy || twoFactorCode.length !== 6} className="rounded-xl bg-primary-container px-3 py-2 font-label-sm text-label-sm text-on-primary transition-all hover:bg-primary disabled:opacity-50" onClick={() => void run(async () => { await post('/parent/2fa/enable', { code: twoFactorCode }); setTwoFactorSetup(null); setTwoFactorCode(''); await loadSecurity(); })}>Aktivieren</button>
+                            <button type="button" disabled={busy || twoFactorCode.length !== 6} className="rounded-xl bg-primary-container px-3 py-2 font-label-sm text-label-sm text-on-primary transition-all hover:bg-primary disabled:opacity-50" onClick={() => void run(async () => {
+                              const result = await post<{ enabled: boolean; recoveryCodes?: string[] }>('/parent/2fa/enable', { code: twoFactorCode });
+                              setRecoveryCodes(result.recoveryCodes ?? []);
+                              setTwoFactorSetup(null);
+                              setTwoFactorCode('');
+                              await loadSecurity();
+                            })}>Aktivieren</button>
                             <button type="button" className="rounded-xl bg-surface-container px-3 py-2 font-label-sm text-label-sm text-on-surface-variant" onClick={() => { setTwoFactorSetup(null); setTwoFactorCode(''); }}>Abbrechen</button>
                           </div>
                         </div>
                       ) : (
                         <button type="button" disabled={busy} className="mt-3 rounded-xl bg-primary-container px-3 py-2 font-label-sm text-label-sm text-on-primary transition-all hover:bg-primary disabled:opacity-50" onClick={() => void run(async () => { const setup = await post<{ secret: string; uri: string }>('/parent/2fa/setup'); setTwoFactorSetup(setup); })}>2FA einrichten</button>
+                      )}
+                      {recoveryCodes.length > 0 && (
+                        <div className="mt-3 space-y-2 rounded-lg border border-tertiary-fixed-dim bg-tertiary-fixed/40 p-3">
+                          <p className="font-label-md text-label-md text-on-surface">Recovery-Codes – jetzt notieren</p>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">Jeder Code ist einmalig gültig. Sie werden nur jetzt angezeigt.</p>
+                          <code className="block break-all rounded-lg bg-surface-container-lowest px-3 py-2 font-mono-sm text-mono-sm text-on-surface">{recoveryCodes.join('  ')}</code>
+                          <button type="button" className="rounded-lg bg-surface-container px-3 py-1.5 font-label-sm text-label-sm text-on-surface" onClick={() => setRecoveryCodes([])}>Ich habe sie gespeichert</button>
+                        </div>
                       )}
                     </div>
                   </div>

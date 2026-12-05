@@ -363,7 +363,7 @@ Diese Liste ist die verbindliche Referenz für künftige Stitch-Runden: Elemente
 | Stitch-Element | Warum nicht übernommen | Was zuerst nötig wäre |
 |---|---|---|
 | **YubiKey / Hardware-Schlüssel** | Keine WebAuthn-/Hardware-Key-Integration. Geräte werden über E2EE-Key-Registrierung und Eltern-Codes gekoppelt. | WebAuthn/CTAP, Credential-Verwaltung, Fallback, Tests |
-| **2-Faktor-Login aktiv** | **TOTP umgesetzt am 05.12.2026** – Authenticator-App, Setup/Enable/Disable und Login-Code. Recovery-Codes und WebAuthn fehlen noch. | Recovery-Codes + optional WebAuthn |
+| **2-Faktor-Login aktiv** | **Umgesetzt am 05.12.2026** – TOTP mit Einmal-Recovery-Codes, Setup/Enable/Disable und Login-Code. WebAuthn und Secret-Verschlüsselung at rest bleiben offen. | optional: WebAuthn + Secret-Encryption |
 | **Eltern-PIN** | **Umgesetzt am 05.12.2026** – PIN-Gate für destruktive Aktionen (Session-/Geräte-Widerruf, Freundschafts-/Raum-Löschung, Kontolöschung). Kein Gate vor allen Einstellungen. | optional: PIN-Gate auf weitere Einstellungen ausweiten |
 | **Pro-Freundschaft Chat-/Voice-Berechtigungen** | `FriendshipView` kennt keine Rechtefelder; Freigabe ist aktuell all-or-nothing. | Schema-/API-Erweiterung pro Freundschaft + Enforcement |
 | **Elternseitiges "Freundschaft widerrufen"** | **Umgesetzt am 05.12.2026** – Eltern können eine aktive Freundschaft im Dashboard widerrufen; der DM-Raum wird geschlossen und der Vorgang auditiert. | – |
@@ -373,7 +373,7 @@ Diese Liste ist die verbindliche Referenz für künftige Stitch-Runden: Elemente
 | **ISO-27001-Rechenzentrum / Frankfurt** | Nicht verifiziert und keine Zertifizierungsangabe im Produkt. | Nachweis + Freigabe der Aussage |
 | **Warteraum erzwingen pro Raum** | **Teilweise umgesetzt am 05.12.2026** – pro Raum ist eine Mindestteilnehmerzahl (2–6) konfigurierbar. Ein manueller Admit-/Lobby-Flow fehlt weiterhin. | optional: Admit-Lobby + Host-Rolle |
 | **Raum pausieren pro Raum** | **Umgesetzt am 05.12.2026** – Raum-Pause mit Enforcement und Audit. | – |
-| **Standard-Warteraum-Regeln** | Pro Raum umgesetzt; ein familienweiter Default für neue Räume fehlt. | Family-Settings-Modell + UI |
+| **Standard-Warteraum-Regeln** | **Umgesetzt am 05.12.2026** – familienweiter Standard für neue Räume; pro Raum weiterhin überschreibbar. | – |
 | **„3/6 aktiv“ / Live-Mitgliederzahl pro Raum** | `RoomView` liefert Mitgliederzahl, aber keine Live-Aktivzählung für Text-Räume. | Presence-/Occupancy-API pro Raum |
 | **DSGVO-Export als Serverfunktion** | **Umgesetzt am 05.12.2026** – `GET /api/parent/export` liefert Konto-, Kinder-, Freundschafts-, Raum-, Geräte-, Session- und Audit-Metadaten als JSON. E2EE-Chatinhalte sind serverseitig nicht lesbar und werden nur als Zähler exportiert. | – |
 | **„Sanfte Vorwarnung“ als konfigurierbarer Toggle** | `usage:warning` existiert automatisch; es gibt keinen per-Kind-Schalter. | Regel-Feld + UI + Enforcement |

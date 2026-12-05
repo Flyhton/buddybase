@@ -3,7 +3,7 @@ import type { MessageAuthorView, MessageReplyView, MessageView, RoomView } from 
 import type { AccountRow } from './auth.js';
 import { getFriendship } from './friendships.js';
 import { db } from './db/client.js';
-import { accounts, encryptedEnvelopes, friendships, messages, roomMembers, rooms, screenTimeRules } from './db/schema.js';
+import { accounts, encryptedEnvelopes, familySettings, friendships, messages, roomMembers, rooms, screenTimeRules } from './db/schema.js';
 import { emitMessage } from './events.js';
 import { id, now } from './crypto.js';
 
@@ -59,6 +59,7 @@ function familyIdOf(account: AccountRow): string | null {
 export async function createRoom(account: AccountRow, input: { name: string; type: 'text' | 'voice' }): Promise<RoomView> {
   const familyId = familyIdOf(account);
   if (!familyId) throw new Error('NO_PARENT');
+  const [settings] = await db.select().from(familySettings).where(eq(familySettings.parentAccountId, familyId));
   const roomId = id('rom');
   await db.transaction(async (tx) => {
     await tx.insert(rooms).values({
@@ -69,7 +70,7 @@ export async function createRoom(account: AccountRow, input: { name: string; typ
       familyId,
       friendshipId: null,
       paused: false,
-      waitingRoomMin: 2,
+      waitingRoomMin: settings?.waitingRoomMin ?? 2,
       createdAt: now(),
     });
     await tx.insert(roomMembers).values({ roomId, accountId: account.id, joinedAt: now() });
@@ -131,6 +132,23 @@ export async function setWaitingRoomMin(account: AccountRow, roomId: string, min
   assertManageableRoom(account, room);
   const [updated] = await db.update(rooms).set({ waitingRoomMin: min }).where(eq(rooms.id, roomId)).returning();
   return toRoomView(updated!, await memberCount(roomId));
+}
+
+export async function getFamilyWaitingRoomMin(account: AccountRow): Promise<number> {
+  if (account.accountType !== 'adult') throw new Error('ADULT_ONLY');
+  const [row] = await db.select().from(familySettings).where(eq(familySettings.parentAccountId, account.id));
+  return row?.waitingRoomMin ?? 2;
+}
+
+export async function setFamilyWaitingRoomMin(account: AccountRow, min: number): Promise<number> {
+  if (account.accountType !== 'adult') throw new Error('ADULT_ONLY');
+  await db.insert(familySettings)
+    .values({ parentAccountId: account.id, waitingRoomMin: min, updatedAt: now() })
+    .onConflictDoUpdate({
+      target: familySettings.parentAccountId,
+      set: { waitingRoomMin: min, updatedAt: now() },
+    });
+  return min;
 }
 
 export async function listRooms(account: AccountRow): Promise<RoomView[]> {

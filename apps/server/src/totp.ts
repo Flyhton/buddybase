@@ -74,3 +74,15 @@ export function totpUri(secret: string, accountEmail: string): string {
   const label = encodeURIComponent(`BuddyBase:${accountEmail}`);
   return `otpauth://totp/${label}?secret=${secret}&issuer=BuddyBase&algorithm=SHA1&digits=6&period=30`;
 }
+
+/** Einmal-Recovery-Codes im Format XXXXX-XXXXX. */
+export function generateRecoveryCodes(count = 8): string[] {
+  return Array.from({ length: count }, () => {
+    const raw = randomBytes(5).toString('hex').toUpperCase();
+    return `${raw.slice(0, 5)}-${raw.slice(5, 10)}`;
+  });
+}
+
+export function normalizeRecoveryCode(code: string): string {
+  return code.trim().toUpperCase().replace(/[\s-]/g, '');
+}

@@ -34,7 +34,7 @@ setzt die Rechte in einem Schritt.
 - [x] **Raumtyp umschalten:** Text → Voice und Voice → Text über `PATCH /api/rooms/:id/type`; nur bei leerem Raum (keine Nachrichten/Envelopes).
 - [x] **Raum-Pause:** `PATCH /api/rooms/:id/pause`; Kinder können pausierte Räume nicht betreten oder beschreiben.
 - [x] **Warteraum-Regel pro Raum:** `PATCH /api/rooms/:id/waiting-room`; konfigurierbar von 2 bis 6 Teilnehmern.
-- [ ] **Standard-Warteraum-Regeln pro Familie:** Default für neue Räume fehlt noch.
+- [x] **Standard-Warteraum-Regeln pro Familie:** `GET/PATCH /api/parent/family-settings`; neue Räume übernehmen die Familien-Mindestzahl.
 - [ ] **„Beides" (Text + Voice im selben Raum):** Designentscheidung offen.
   - Aktuell: `rooms.type` ist `text | voice | dm`, also exklusiv.
   - Optionen: (a) neues Feld `features` (chat/voice unabhängig), (b) zwei verknüpfte Räume, (c) `type = 'mixed'`.
@@ -82,7 +82,7 @@ setzt die Rechte in einem Schritt.
 Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt sie unterstützen. Vollständige Liste mit Begründung: **`docs/STITCH_BRIEF.md`, Abschnitt 11**.
 
 - [ ] YubiKey/WebAuthn
-- [x] 2FA für Eltern (TOTP; Recovery-Codes noch offen)
+- [x] 2FA für Eltern (TOTP inkl. Einmal-Recovery-Codes)
 - [x] Eltern-PIN-Gate für destruktive Aktionen
 - [ ] Pro-Freundschaft Chat-/Voice-Rechte
 - [x] Elternseitiges Freundschafts-Widerrufen inkl. Audit
@@ -102,6 +102,7 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 - [ ] **Rechtsprüfung:** Impressum, Datenschutzerklärung, Auftragsverarbeitung und Kinder-/Jugendschutz-Vorgaben rechtlich prüfen.
 - [x] **coturn/TURN produktiv:** `turn.buddy-base.de` mit Let's-Encrypt-Zertifikat, Ports 3478/tcp+udp und 5349/tcp+udp, `TURN_HOST`/`TURN_SHARED_SECRET` gesetzt; UDP-, TCP- und TLS-TURN-Allocation sowie `certbot renew --dry-run` erfolgreich getestet. Setup: `deploy/coturn/setup-turn-prod.sh`.
 - [ ] **Manuelle Windows-Abnahme v0.3.0:** 2er-DM, Trust-Blockade, 3er-Familienraum-Rotation, Voice-E2EE mit Late-Joiner/Leave-Epoch/15-min-Rotation, TURN-Fallback bei blockiertem UDP, Refresh-Rotation/Reuse-Kill, Geräte-Widerruf, neue Freunde-/Anruf-/Avatar-Ansicht. Checkliste: `docs/WINDOWS_ACCEPTANCE_v0.3.0.md`.
+- [ ] **TOTP-Secret at rest:** Das 2FA-Secret liegt aktuell als Text in der Datenbank. Für höhere Härtung mit einem separaten Schlüssel verschlüsseln und Rotation dokumentieren.
 - [ ] **Windows-Authenticode-Signatur:** Der Installer ist Tauri-Updater-signiert, aber nicht Authenticode-signiert; SmartScreen kann warnen. Für vertrauenswürdige Verteilung ist ein Windows-Code-Signing-Zertifikat nötig.
 - [ ] **LiveKit-Identität pro Gerät:** aktuell `identity = accountId`; zwei Geräte desselben Kontos können nicht gleichzeitig im selben Voice-Room sein.
 - [ ] **Legacy-Cookie abschließen:** nach vollständigem Client-Rollout `COOKIE_SAMESITE_LEGACY=lax` setzen.

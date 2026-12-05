@@ -156,7 +156,7 @@ export function AuthScreen({
           <label className="bb-label">E-Mail<input className="bb-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" placeholder="eltern@beispiel.de" /></label>
           <label className="bb-label">Passwort<input className="bb-input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} placeholder="Mindestens 8 Zeichen" /></label>
           {authMode === 'login' && (
-            <label className="bb-label">2FA-Code (falls aktiviert)<input className="bb-input" inputMode="numeric" pattern="\d{6}" maxLength={6} value={totp} onChange={(e) => setTotp(e.target.value.replace(/\D/g, '').slice(0, 6))} autoComplete="one-time-code" placeholder="6-stelliger Code" /></label>
+            <label className="bb-label">2FA- oder Recovery-Code (falls aktiviert)<input className="bb-input" value={totp} onChange={(e) => setTotp(e.target.value.trim())} maxLength={32} autoComplete="one-time-code" placeholder="6-stelliger Code oder Recovery-Code" /></label>
           )}
 
           <button
