@@ -2,6 +2,19 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.3.0 - 2026-12-05
+
+### Hinzugefügt
+- Eigene Hauptansicht „Meine Buddies" mit echten Freundschaften, Online-/Offline-Gruppen, Suche und offenen Kind-Freigaben.
+- Sprachraum-Beitritt direkt aus der Freundesliste, inklusive automatischem Voice-Join.
+- Ausgebautes Anruf-Modal mit Avatar, Raumname, aktueller Voice-Occupancy und „Beim Beitreten stummschalten".
+- Avatar-Auswahl als eigenes Modal mit Vorschau, Übernehmen und Abbrechen.
+- Deutsche Shell-Begriffe und Statusleiste mit E2EE-/Transportstatus.
+
+### Geändert
+- „Beitreten" aus der Freundesliste öffnet den Sprachraum und tritt automatisch bei.
+- Anrufe in Voice-Räume joinen den Raum jetzt ebenfalls automatisch.
+
 ## 0.2.1 - 2026-12-04
 
 ### Sicherheit
