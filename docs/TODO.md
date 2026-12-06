@@ -107,13 +107,14 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 ## Offene Betriebspunkte
 
 - [x] **Impressum-Anschrift:** Florian Damm, Potsdamer Str. 37, 14552 Michendorf ist im Impressum eingetragen und deployt.
+- [ ] **Website-Repo-Remote:** Privates GitHub-Repo `Flyhton/buddybase-www` anlegen (oder Token mit `repo`-Erstellrecht bereitstellen); der vorhandene Credential-Token darf keine Repositories erstellen. Danach Remote setzen und pushen.
 - [ ] **Rechtsprüfung:** Impressum, Datenschutzerklärung, Auftragsverarbeitung und Kinder-/Jugendschutz-Vorgaben rechtlich prüfen.
 - [x] **coturn/TURN produktiv:** `turn.buddy-base.de` mit Let's-Encrypt-Zertifikat, Ports 3478/tcp+udp und 5349/tcp+udp, `TURN_HOST`/`TURN_SHARED_SECRET` gesetzt; UDP-, TCP- und TLS-TURN-Allocation sowie `certbot renew --dry-run` erfolgreich getestet. Setup: `deploy/coturn/setup-turn-prod.sh`.
 - [ ] **Manuelle Windows-Abnahme v0.3.0:** 2er-DM, Trust-Blockade, 3er-Familienraum-Rotation, Voice-E2EE mit Late-Joiner/Leave-Epoch/15-min-Rotation, TURN-Fallback bei blockiertem UDP, Refresh-Rotation/Reuse-Kill, Geräte-Widerruf, neue Freunde-/Anruf-/Avatar-Ansicht. Checkliste: `docs/WINDOWS_ACCEPTANCE_v0.3.0.md`.
 - [x] **TOTP-Secret at rest:** AES-256-GCM mit `TOTP_ENCRYPTION_KEY` (Fallback: Ableitung aus `SESSION_PEPPER`); alte Klartext-Secrets werden weiter gelesen.
 - [x] **2FA-/PIN-Brute-Force-Schutz:** 5 Fehlversuche pro 15 Minuten, danach `TOTP_LOCKED` bzw. `PARENT_PIN_LOCKED`.
 - [ ] **Windows-Authenticode-Signatur:** Der Installer ist Tauri-Updater-signiert, aber nicht Authenticode-signiert; SmartScreen kann warnen. Für vertrauenswürdige Verteilung ist ein Windows-Code-Signing-Zertifikat nötig.
-- [ ] **LiveKit-Identität pro Gerät:** aktuell `identity = accountId`; zwei Geräte desselben Kontos können nicht gleichzeitig im selben Voice-Room sein.
+- [x] **LiveKit-Identität pro Gerät:** `identity = accountId:deviceId`; mehrere Geräte desselben Kontos können parallel im selben Voice-Room sein. Warteraum zählt weiterhin pro Konto, Pause/Enforcement trennt alle Geräte.
 - [ ] **Legacy-Cookie abschließen:** nach vollständigem Client-Rollout `COOKIE_SAMESITE_LEGACY=lax` setzen.
 
 ## Später

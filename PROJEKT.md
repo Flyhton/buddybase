@@ -365,3 +365,11 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 - **Assets:** Hero 3x-Upscale, 2x-WebP-Varianten mit srcset für Kids-/Content-Bilder.
 - **Release-Anzeige:** site.js liest das neueste GitHub-Release über die API und aktualisiert Versionslabels sowie Download-Links; statischer Fallback bleibt.
 - **Dashboard:** Hash-Routing für alle Views (#/overview, #/freigaben, #/zeit, #/geraete, #/raeume, #/audit, #/konto) inkl. Direktaufruf/Back/Forward; ria-current, Leerzustände und Fokusringe ergänzt.
+## 2026-12-06 – LiveKit-Identität pro Gerät
+
+- **Voice-Identität:** identity = accountId:deviceId (Bearer) bzw. ccountId:web:<uuid> (Cookie); zwei Geräte desselben Kontos können parallel im selben Voice-Room sein.
+- **Tracking:** oiceSessions ist jetzt pro Identität statt pro Konto; Pause, Familien-Pause, Kontolöschung und Enforcement trennen alle Geräte eines Kontos.
+- **Warteraum:** zählt pro Konto (nicht pro Gerät); Legacy-Einträge im alten ccountId:timestamp-Format werden weiter aufgeräumt.
+- **Archiv/Löschen:** räumt Voice-Teilnehmer, oiceSessions und Warteraum-Zustand des Raums auf.
+- **Tests:** neuer Test für zwei Geräte desselben Kontos; 74 Server- + 2 Client-Tests grün.
+- **Website-Remote:** GitHub-Repo Flyhton/buddybase-www konnte mit dem vorhandenen Token nicht angelegt werden (403, kein Repo-Erstellrecht). Lokaler Commit 8fb3905 ist vorhanden; Remote/Push offen.

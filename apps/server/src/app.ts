@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import { randomUUID } from 'node:crypto';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';
@@ -15,7 +16,7 @@ import { db } from './db/client.js';
 import { accountType, accountDevices, accounts, auditLog, authSessions, encryptedEnvelopes, friendships, messages, rooms, screenTimeRules, timeBonuses, trustedDevices } from './db/schema.js';
 import { updateChildPin } from './auth.js';
 import { addMessage, changeRoomType, createRoom, deleteManagedRoom, ensureCanUseRoom, getFamilyWaitingRoomMin, getRoom, joinRoom, listArchivedRooms, listMessages, listRooms, renameRoom, roomMemberIds, setFamilyWaitingRoomMin, setRoomPaused, setWaitingRoomMin, archiveRoom, restoreRoom } from './rooms.js';
-import { createVoiceToken, joinWaiting, leaveWaiting, listVoiceOccupancy, livekitConfigured, removeVoiceParticipant, waitingCount, claimVoiceKey, releaseVoiceKey } from './voice.js';
+import { createVoiceToken, joinWaiting, leaveWaiting, listVoiceOccupancy, livekitConfigured, removeVoiceParticipant, waitingCount, claimVoiceKey, releaseVoiceKey, clearWaiting } from './voice.js';
 import { emitVoiceWaiting } from './events.js';
 import { enforceLimits, type EnforcedSession } from './enforcement.js';
 import { notifyParents, trySendMail } from './mail.js';
@@ -603,7 +604,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         online: (await cache.exists(presenceKey(child.id))) > 0,
         friendCount: friendships.filter((friendship) => friendship.status === 'approved').length,
         voiceRoom: await (async () => {
-          const voiceRoomId = voiceSessions.get(child.id);
+          const voiceRoomId = voiceRoomOf(child.id);
           if (!voiceRoomId) return null;
           const room = await getRoom(voiceRoomId);
           return room?.name ?? null;
@@ -769,8 +770,12 @@ export async function buildApp(): Promise<FastifyInstance> {
       const input = setPauseSchema.parse(request.body);
       await setPaused(child.id, input.paused);
       if (input.paused) {
-        const roomId = voiceSessions.get(child.id);
-        if (roomId) { await removeVoiceParticipant(roomId, child.id).catch(() => {}); voiceSessions.delete(child.id); }
+        const rooms = await removeVoiceEverywhere(child.id);
+        for (const roomId of rooms) {
+          const room = await getRoom(roomId);
+          const waiting = await leaveWaiting(roomId, child.id, room?.waitingRoomMin ?? 2);
+          emitVoiceWaiting(roomId, waiting.count);
+        }
       }
       await audit(parent.id, input.paused ? 'child.paused' : 'child.resumed', `child:${child.displayName}`);
       if (!input.paused) await notifyUsageResumed(child.id);
@@ -786,8 +791,12 @@ export async function buildApp(): Promise<FastifyInstance> {
       for (const child of children) {
         await setPaused(child.id, input.paused);
         if (input.paused) {
-          const roomId = voiceSessions.get(child.id);
-          if (roomId) { await removeVoiceParticipant(roomId, child.id).catch(() => {}); voiceSessions.delete(child.id); }
+          const rooms = await removeVoiceEverywhere(child.id);
+          for (const roomId of rooms) {
+            const room = await getRoom(roomId);
+            const waiting = await leaveWaiting(roomId, child.id, room?.waitingRoomMin ?? 2);
+            emitVoiceWaiting(roomId, waiting.count);
+          }
         } else {
           await notifyUsageResumed(child.id);
         }
@@ -825,10 +834,11 @@ export async function buildApp(): Promise<FastifyInstance> {
       // Live-Sessions hart trennen (Kinder-WS, Voice) und Präsenz räumen
       for (const [connectionId, session] of [...sockets.entries()]) {
         if (!removedIds.includes(session.accountId)) continue;
-        const voiceRoomId = voiceSessions.get(session.accountId);
-        if (voiceRoomId) {
-          await removeVoiceParticipant(voiceRoomId, session.accountId).catch(() => {});
-          voiceSessions.delete(session.accountId);
+        const voiceRooms = await removeVoiceEverywhere(session.accountId);
+        for (const roomId of voiceRooms) {
+          const room = await getRoom(roomId);
+          const waiting = await leaveWaiting(roomId, session.accountId, room?.waitingRoomMin ?? 2);
+          emitVoiceWaiting(roomId, waiting.count);
         }
         try { session.socket.close(4404, 'Konto gelöscht'); } catch { /* ignore */ }
         sockets.delete(connectionId);
@@ -1191,6 +1201,10 @@ export async function buildApp(): Promise<FastifyInstance> {
       const room = await getRoom(roomId);
       if (!room) throw new Error('ROOM_NOT_FOUND');
       await deleteManagedRoom(parent, roomId);
+      for (const [identity, entry] of [...voiceSessions.entries()]) {
+        if (entry.roomId === roomId) voiceSessions.delete(identity);
+      }
+      await clearWaiting(roomId);
       await audit(parent.id, 'room.deleted', `room:${room.name}`);
       await reply.send({ ok: true });
     } catch (error) { fail(reply, error); }
@@ -1204,8 +1218,11 @@ export async function buildApp(): Promise<FastifyInstance> {
       const occupancy = (await listVoiceOccupancy())[roomId] ?? [];
       for (const person of occupancy) {
         await removeVoiceParticipant(roomId, person.identity).catch(() => undefined);
-        voiceSessions.delete(person.identity);
       }
+      for (const [identity, entry] of [...voiceSessions.entries()]) {
+        if (entry.roomId === roomId) voiceSessions.delete(identity);
+      }
+      await clearWaiting(roomId);
       for (const call of [...activeCalls.values()]) {
         if (call.roomId === roomId) endCall(call.id, 'archived');
       }
@@ -1427,13 +1444,17 @@ export async function buildApp(): Promise<FastifyInstance> {
         if (rules.dmVoiceOnly && room.type !== 'dm') throw new Error('NOT_ALLOWED');
         if (rules.pttRequired && !body.pushToTalk) throw new Error('PTT_REQUIRED');
       }
+      const auth = currentAuth(request);
+      const identity = auth?.deviceId
+        ? `${account.id}:${auth.deviceId}`
+        : `${account.id}:web:${randomUUID()}`;
       const result = await createVoiceToken(account, room.id, {
         pushToTalk: Boolean(body.pushToTalk),
         vad: Boolean(body.vad),
         noiseSuppression: body.noiseSuppression !== false,
-      });
+      }, identity);
       const waiting = await joinWaiting(room.id, account.id, room.waitingRoomMin);
-      voiceSessions.set(account.id, room.id);
+      voiceSessions.set(identity, { accountId: account.id, roomId: room.id });
       emitVoiceWaiting(room.id, waiting.count);
       await reply.send({ ...result, waiting: waiting.waiting, count: waiting.count });
     } catch (error) { fail(reply, error); }
@@ -1444,7 +1465,9 @@ export async function buildApp(): Promise<FastifyInstance> {
       const { roomId } = (request.query ?? {}) as { roomId?: string };
       if (!roomId) throw new Error('ROOM_NOT_FOUND');
       const account = currentAccount(request);
-      voiceSessions.delete(account.id);
+      for (const [identity, entry] of [...voiceSessions.entries()]) {
+        if (entry.accountId === account.id && entry.roomId === roomId) voiceSessions.delete(identity);
+      }
       const room = await getRoom(roomId);
       const waiting = await leaveWaiting(roomId, account.id, room?.waitingRoomMin ?? 2);
       emitVoiceWaiting(roomId, waiting.count);
@@ -1556,8 +1579,42 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   /* ------------------------------- WebSocket ------------------------------ */
   const sockets = new Map<string, { socket: import('ws').WebSocket; accountId: string; accountType: 'adult' | 'child'; deviceId: string | null; sessionId: string | null }>();
-  const voiceSessions = new Map<string, string>();
+  const voiceSessions = new Map<string, { accountId: string; roomId: string }>();
   const warningSent = new Set<string>();
+
+  function voiceRoomsOf(accountId: string): string[] {
+    return [...new Set([...voiceSessions.values()]
+      .filter((entry) => entry.accountId === accountId)
+      .map((entry) => entry.roomId))];
+  }
+
+  function voiceRoomOf(accountId: string): string | undefined {
+    return voiceRoomsOf(accountId)[0];
+  }
+
+  function voiceIdentitiesOf(accountId: string, roomId?: string): string[] {
+    return [...voiceSessions.entries()]
+      .filter(([, entry]) => entry.accountId === accountId && (!roomId || entry.roomId === roomId))
+      .map(([identity]) => identity);
+  }
+
+  async function removeVoiceForAccount(roomId: string, accountId: string): Promise<void> {
+    const identities = voiceIdentitiesOf(accountId, roomId);
+    for (const identity of identities) {
+      await removeVoiceParticipant(roomId, identity).catch(() => undefined);
+      voiceSessions.delete(identity);
+    }
+    // Legacy-Identität (vor der Geräte-Trennung) ebenfalls entfernen.
+    if (identities.length === 0 || !identities.includes(accountId)) {
+      await removeVoiceParticipant(roomId, accountId).catch(() => undefined);
+    }
+  }
+
+  async function removeVoiceEverywhere(accountId: string): Promise<string[]> {
+    const rooms = voiceRoomsOf(accountId);
+    for (const roomId of rooms) await removeVoiceForAccount(roomId, accountId);
+    return rooms;
+  }
   const activeCalls = new Map<string, { id: string; roomId: string; roomName: string; from: AccountRow; kind: 'dm' | 'room'; targets: string[]; accepted: Set<string>; timer: NodeJS.Timeout }>();
 
   function sendToAccount(accountId: string, payload: unknown) {
@@ -1735,6 +1792,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     });
   });
 
+  const enforcementRooms = new Map<string, string>();
   const enforcementTimer = setInterval(() => {
     const active: EnforcedSession[] = [...sockets.entries()].map(([connectionId, session]) => ({
       connectionId,
@@ -1749,11 +1807,14 @@ export async function buildApp(): Promise<FastifyInstance> {
       getStatus: (accountId) => getUsageStatus(accountId),
       getFeatureStatus: (accountId, feature) => getFeatureStatus(accountId, feature),
       endSession,
-      removeVoice: removeVoiceParticipant,
-      voiceRoomOf: (accountId) => voiceSessions.get(accountId),
+      removeVoice: async (roomId, accountId) => {
+        enforcementRooms.set(accountId, roomId);
+        await removeVoiceForAccount(roomId, accountId);
+      },
+      voiceRoomOf: (accountId) => voiceRoomOf(accountId),
       onEnded: (accountId) => {
-        const roomId = voiceSessions.get(accountId);
-        voiceSessions.delete(accountId);
+        const roomId = enforcementRooms.get(accountId);
+        enforcementRooms.delete(accountId);
         if (roomId) void leaveWaiting(roomId, accountId).then((result) => emitVoiceWaiting(roomId, result.count));
       },
       warningSent,

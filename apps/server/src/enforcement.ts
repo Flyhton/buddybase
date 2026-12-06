@@ -12,7 +12,7 @@ export interface EnforcementDeps {
   getStatus(accountId: string): Promise<UsageStatus>;
   getFeatureStatus?(accountId: string, feature: FeatureName): Promise<FeatureStatus>;
   endSession(connectionId: string): Promise<void>;
-  removeVoice(roomId: string, identity: string): Promise<void>;
+  removeVoice(roomId: string, accountId: string): Promise<void>;
   voiceRoomOf(accountId: string): string | undefined;
   onEnded(accountId: string): void;
   warningSent: Set<string>;

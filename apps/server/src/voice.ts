@@ -42,11 +42,12 @@ export async function createVoiceToken(
   account: { id: string; displayName: string },
   roomId: string,
   preferences: VoicePreferences,
-): Promise<{ token: string; url: string; room: string }> {
+  identity: string = account.id,
+): Promise<{ token: string; url: string; room: string; identity: string }> {
   if (!livekitConfigured()) throw new Error('VOICE_NOT_CONFIGURED');
   const room = livekitRoomName(roomId);
   const access = new AccessToken(config.livekit.apiKey, config.livekit.apiSecret, {
-    identity: account.id,
+    identity,
     name: account.displayName,
     ttl: 60 * 60,
     metadata: JSON.stringify(preferences),
@@ -58,7 +59,7 @@ export async function createVoiceToken(
     canSubscribe: true,
     canPublishData: true,
   });
-  return { token: await access.toJwt(), url: config.livekit.url, room };
+  return { token: await access.toJwt(), url: config.livekit.url, room, identity };
 }
 
 function waitKey(roomId: string): string {
@@ -67,21 +68,29 @@ function waitKey(roomId: string): string {
 
 /** Registriert ein Kind im Warteraum. Erst ab der konfigurierten Mindestzahl ist der Raum „aktiv". */
 export async function joinWaiting(roomId: string, accountId: string, minParticipants = 2): Promise<{ count: number; waiting: boolean }> {
-  await cache.zadd(waitKey(roomId), now(), `${accountId}:${now()}`);
+  // Ein Eintrag pro Konto, nicht pro Gerät – der Warteraum zählt Personen.
+  await cache.zadd(waitKey(roomId), now(), accountId);
   const count = await cache.zcard(waitKey(roomId));
   return { count, waiting: count < minParticipants };
 }
 
 export async function leaveWaiting(roomId: string, accountId: string, minParticipants = 2): Promise<{ count: number; waiting: boolean }> {
+  await cache.zrem(waitKey(roomId), accountId);
+  // Aufräumen alter Einträge im Format "accountId:timestamp".
   const members = await cache.zrange(waitKey(roomId), 0, -1);
-  const own = members.filter((member) => member.startsWith(`${accountId}:`));
-  if (own.length) await cache.zrem(waitKey(roomId), ...own);
+  const legacy = members.filter((member) => member.startsWith(`${accountId}:`));
+  if (legacy.length) await cache.zrem(waitKey(roomId), ...legacy);
   const count = await cache.zcard(waitKey(roomId));
   return { count, waiting: count > 0 && count < minParticipants };
 }
 
 export async function waitingCount(roomId: string): Promise<number> {
   return cache.zcard(waitKey(roomId));
+}
+
+/** Entfernt den Warteraum-Zustand komplett (z. B. beim Archivieren/Löschen eines Raums). */
+export async function clearWaiting(roomId: string): Promise<void> {
+  await cache.del(waitKey(roomId));
 }
 
 /**

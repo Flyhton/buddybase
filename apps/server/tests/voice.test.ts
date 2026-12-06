@@ -22,12 +22,13 @@ async function trustDevice(username: string, as: string) {
   }).onConflictDoNothing();
 }
 
-async function call(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, body?: unknown, as?: string): Promise<any> {
+async function call(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, body?: unknown, as?: string, headers?: Record<string, string>): Promise<any> {
   const response: any = await app.inject({
     method,
     url,
     payload: body as any,
     cookies: as ? { kp_session: cookies[as] } : undefined,
+    headers,
   });
   for (const cookie of response.cookies) if (cookie.name === 'kp_session') cookies[as ?? 'x'] = cookie.value;
   return response;
@@ -86,6 +87,39 @@ describe('Etappe 2: Voice', () => {
     const left = await call('DELETE', `/api/voice/token?roomId=${roomId}`, undefined, 'a');
     expect(left.json().count).toBe(1);
     expect(left.json().waiting).toBe(true);
+  });
+
+  it('vergibt pro Gerät eine eigene LiveKit-Identität', async () => {
+    await trustDevice('voicea', 'a2');
+    const loginOne = await call('POST', '/api/auth/login', {
+      kind: 'child', username: 'voicea', pin: '1111', client: 'desktop', deviceId: deviceIdFor('a'),
+    });
+    const loginTwo = await call('POST', '/api/auth/login', {
+      kind: 'child', username: 'voicea', pin: '1111', client: 'desktop', deviceId: deviceIdFor('a2'),
+    });
+    expect(loginOne.statusCode).toBe(200);
+    expect(loginTwo.statusCode).toBe(200);
+    const tokenOne = loginOne.json().tokens.accessToken as string;
+    const tokenTwo = loginTwo.json().tokens.accessToken as string;
+
+    const first = await app.inject({
+      method: 'POST', url: '/api/voice/token',
+      payload: { roomId },
+      headers: { authorization: `Bearer ${tokenOne}` },
+    });
+    const second = await app.inject({
+      method: 'POST', url: '/api/voice/token',
+      payload: { roomId },
+      headers: { authorization: `Bearer ${tokenTwo}` },
+    });
+    expect(first.statusCode).toBe(200);
+    expect(second.statusCode).toBe(200);
+    expect(first.json().identity).toBe(`${childOneId}:${deviceIdFor('a')}`);
+    expect(second.json().identity).toBe(`${childOneId}:${deviceIdFor('a2')}`);
+    expect(first.json().identity).not.toBe(second.json().identity);
+
+    await app.inject({ method: 'DELETE', url: `/api/voice/token?roomId=${roomId}`, headers: { authorization: `Bearer ${tokenOne}` } });
+    await app.inject({ method: 'DELETE', url: `/api/voice/token?roomId=${roomId}`, headers: { authorization: `Bearer ${tokenTwo}` } });
   });
 
   it('Zeitlimit blockiert Voice-Sessions serverseitig', async () => {
