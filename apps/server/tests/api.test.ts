@@ -185,6 +185,17 @@ describe('Etappe 1: Fundament, Auth, Freundschaften, Chat', () => {
       timezone: 'Europe/Berlin',
     }, 'parentA');
     expect(rules.json().rules.dailyMinutes).toBe(45);
+
+    const unlimited = await call('PUT', `/api/parent/children/${children[0]!.id}/screen-time`, {
+      dailyMinutes: 45,
+      unlimited: true,
+      windows: [{ days: [0, 1, 2, 3, 4, 5, 6], start: '00:00', end: '23:59' }],
+      timezone: 'Europe/Berlin',
+    }, 'parentA');
+    expect(unlimited.json().rules.unlimited).toBe(true);
+    const childMe = await call('GET', '/api/auth/me', undefined, 'childA');
+    expect(childMe.json().usage.unlimited).toBe(true);
+    expect(childMe.json().usage.limitSeconds).toBe(0);
   });
 
   it('Erwachsenenmodus: direkte Freundschaft und Chat ohne Elternfreigabe', async () => {

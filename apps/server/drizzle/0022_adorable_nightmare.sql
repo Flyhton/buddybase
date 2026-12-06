@@ -1,0 +1,1 @@
+ALTER TABLE "screen_time_rules" ADD COLUMN "unlimited" boolean DEFAULT false NOT NULL;

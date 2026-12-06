@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.4.1 - 2026-12-06
+
+### Hinzugefügt
+- Unbegrenztes Tagesbudget pro Kind: Eltern können das Tageslimit abschalten; Zeitfenster und Pause gelten weiterhin.
+- Kind-Ansicht zeigt bei unbegrenztem Budget "Kein Tageslimit" statt Restzeit und Fortschrittsbalken.
+- Onboarding bietet die Wahl zwischen täglicher Spielzeit und unbegrenztem Budget.
+
+### Geändert
+- Vorwarnung vor dem Limit entfällt bei unbegrenztem Budget.
+
 ## 0.4.0 - 2026-12-06
 
 ### Hinzugefügt

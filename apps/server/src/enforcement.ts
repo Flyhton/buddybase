@@ -31,9 +31,6 @@ export async function enforceLimits(sessions: EnforcedSession[], deps: Enforceme
       const voice = await deps.getFeatureStatus(session.accountId, 'voice');
       if (!voice.allowed) status = { ...status, allowed: false, reason: voice.reason };
     }
-    const remaining = status.limitSeconds - status.usedSeconds;
-    const warningThreshold = status.warningSeconds ?? deps.warningSeconds ?? 300;
-
     if (!status.allowed) {
       session.send({ type: 'usage:ended', status });
       const roomId = deps.voiceRoomOf(session.accountId);
@@ -45,9 +42,13 @@ export async function enforceLimits(sessions: EnforcedSession[], deps: Enforceme
       continue;
     }
 
-    if (remaining <= warningThreshold && !deps.warningSent.has(session.accountId)) {
-      deps.warningSent.add(session.accountId);
-      session.send({ type: 'usage:warning', remainingSeconds: remaining, status });
+    if (!status.unlimited) {
+      const remaining = status.limitSeconds - status.usedSeconds;
+      const warningThreshold = status.warningSeconds ?? deps.warningSeconds ?? 300;
+      if (remaining <= warningThreshold && !deps.warningSent.has(session.accountId)) {
+        deps.warningSent.add(session.accountId);
+        session.send({ type: 'usage:warning', remainingSeconds: remaining, status });
+      }
     }
   }
 }

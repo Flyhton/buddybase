@@ -9,6 +9,7 @@ const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 export interface Rules {
   dailyMinutes: number;
+  unlimited: boolean;
   windows: TimeWindow[];
   chatWindows: TimeWindow[] | null;
   voiceWindows: TimeWindow[] | null;
@@ -23,7 +24,7 @@ export interface Rules {
 }
 
 const DEFAULT_RULES: Rules = {
-  dailyMinutes: 120, windows: [], chatWindows: null, voiceWindows: null,
+  dailyMinutes: 120, unlimited: false, windows: [], chatWindows: null, voiceWindows: null,
   pttRequired: false, blockStrangers: false, dmVoiceOnly: false,
   warningMinutes: 5, noAutoCalls: false,
   chatFilter: 'aus', pausedUntil: null, timezone: 'Europe/Berlin',
@@ -35,6 +36,7 @@ export async function getRules(accountId: string): Promise<Rules> {
   const row = rows[0]!;
   return {
     dailyMinutes: row.dailyMinutes,
+    unlimited: row.unlimited,
     windows: row.windows,
     chatWindows: row.chatWindows ?? null,
     voiceWindows: row.voiceWindows ?? null,
@@ -53,6 +55,7 @@ export async function setRules(
   accountId: string,
   input: {
     dailyMinutes: number; windows: TimeWindow[];
+    unlimited?: boolean;
     chatWindows?: TimeWindow[] | null; voiceWindows?: TimeWindow[] | null;
     pttRequired?: boolean; blockStrangers?: boolean; dmVoiceOnly?: boolean;
     warningMinutes?: number; noAutoCalls?: boolean;
@@ -67,6 +70,7 @@ export async function setRules(
   const values = {
     accountId,
     dailyMinutes: input.dailyMinutes,
+    unlimited: input.unlimited ?? current.unlimited,
     windows: input.windows,
     chatWindows,
     voiceWindows,
@@ -190,11 +194,12 @@ export async function getUsageStatus(accountId: string, timestamp = now()): Prom
   const bonusSeconds = await getBonusSecondsToday(accountId, timestamp);
   const local = localParts(timestamp, rules.timezone);
   const minute = local.hour * 60 + local.minute;
-  const limitSeconds = rules.dailyMinutes * 60 + bonusSeconds;
+  const unlimited = rules.unlimited;
+  const limitSeconds = unlimited ? 0 : rules.dailyMinutes * 60 + bonusSeconds;
 
   let reason: UsageStatus['reason'] = 'ok';
   if (rules.pausedUntil !== null) reason = 'paused';
-  if (reason === 'ok' && usedSeconds >= limitSeconds) reason = 'limit';
+  if (reason === 'ok' && !unlimited && usedSeconds >= limitSeconds) reason = 'limit';
   if (reason === 'ok' && rules.windows.length) {
     const inside = rules.windows.some((window) => windowCovers(window, local.weekday, minute));
     if (!inside) reason = 'window';
@@ -205,6 +210,7 @@ export async function getUsageStatus(accountId: string, timestamp = now()): Prom
     limitSeconds,
     bonusSeconds,
     warningSeconds: rules.warningMinutes * 60,
+    unlimited,
     reason,
   };
 }

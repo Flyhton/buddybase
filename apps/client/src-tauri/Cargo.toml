@@ -1,6 +1,6 @@
 [package]
 name = "buddybase"
-version = "0.4.0"
+version = "0.4.1"
 description = "BuddyBase Desktop Client"
 authors = ["BuddyBase"]
 edition = "2021"

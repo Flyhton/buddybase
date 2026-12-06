@@ -136,6 +136,7 @@ export const timeWindowSchema = z.object({
 
 export const screenTimeSchema = z.object({
   dailyMinutes: z.number().int().min(1).max(1440),
+  unlimited: z.boolean().optional(),
   windows: z.array(timeWindowSchema).max(20),
   chatWindows: z.array(timeWindowSchema).max(20).nullable().optional(),
   voiceWindows: z.array(timeWindowSchema).max(20).nullable().optional(),
@@ -265,6 +266,8 @@ export interface PairingCodeView {
 
 export interface ScreenTimeRules {
   dailyMinutes: number;
+  /** Kein Tagesbudget; Zeitfenster/Pause gelten weiterhin. */
+  unlimited: boolean;
   windows: TimeWindow[];
   chatWindows: TimeWindow[] | null;
   voiceWindows: TimeWindow[] | null;
@@ -423,6 +426,7 @@ export interface UsageStatus {
   limitSeconds: number;
   bonusSeconds: number;
   warningSeconds: number;
+  unlimited: boolean;
   reason: 'ok' | 'limit' | 'window' | 'paused';
 }
 

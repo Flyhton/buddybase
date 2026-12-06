@@ -130,6 +130,8 @@ export const messages = pgTable('messages', {
 export const screenTimeRules = pgTable('screen_time_rules', {
   accountId: text('account_id').primaryKey().references(() => accounts.id, { onDelete: 'cascade' }),
   dailyMinutes: bigint('daily_minutes', { mode: 'number' }).notNull().default(120),
+  /** Kein Tagesbudget; Zeitfenster/Pause gelten weiterhin. */
+  unlimited: boolean('unlimited').notNull().default(false),
   windows: jsonb('windows').$type<TimeWindow[]>().notNull().default([{ days: [0, 1, 2, 3, 4, 5, 6], start: '00:00', end: '23:59' }]),
   chatWindows: jsonb('chat_windows').$type<TimeWindow[] | null>(),
   voiceWindows: jsonb('voice_windows').$type<TimeWindow[] | null>(),

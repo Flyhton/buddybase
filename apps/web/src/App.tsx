@@ -769,12 +769,12 @@ export function App() {
                 </div>
                 <div className="space-y-2">
                   {children.slice(0, 2).map((child) => {
-                    const pct = Math.min(100, Math.round((child.usedSeconds / Math.max(1, child.rules.dailyMinutes * 60 + child.bonusSecondsToday)) * 100));
+                    const pct = child.rules.unlimited ? 0 : Math.min(100, Math.round((child.usedSeconds / Math.max(1, child.rules.dailyMinutes * 60 + child.bonusSecondsToday)) * 100));
                     return (
                       <div key={child.id}>
                         <div className="flex justify-between font-label-sm text-label-sm mb-1">
                           <span className="text-on-surface">{child.displayName}</span>
-                          <span className={`font-mono-sm text-mono-sm font-bold ${pct >= 100 ? 'text-tertiary' : 'text-primary'}`}>{Math.round(child.usedSeconds / 60)} / {child.rules.dailyMinutes} Min</span>
+                          <span className={`font-mono-sm text-mono-sm font-bold ${pct >= 100 ? 'text-tertiary' : 'text-primary'}`}>{child.rules.unlimited ? 'Unbegrenzt' : `${Math.round(child.usedSeconds / 60)} / ${child.rules.dailyMinutes} Min`}</span>
                         </div>
                         <div className="bb-meter h-2"><div className={pct >= 100 ? 'bg-tertiary-container' : 'bg-primary-container'} style={{ width: `${pct}%` }} /></div>
                       </div>
@@ -1457,6 +1457,7 @@ export function App() {
 
 function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile; run: (action: () => Promise<unknown>) => Promise<void>; busy: boolean; parentPinHeaders: () => Promise<Record<string, string>> }) {
   const [minutes, setMinutes] = useState(child.rules.dailyMinutes);
+  const [unlimited, setUnlimited] = useState(child.rules.unlimited);
   const [windows, setWindows] = useState<TimeWindow[]>(child.rules.windows);
   const [chatWindows, setChatWindows] = useState<TimeWindow[]>(child.rules.chatWindows ?? []);
   const [voiceWindows, setVoiceWindows] = useState<TimeWindow[]>(child.rules.voiceWindows ?? []);
@@ -1517,13 +1518,14 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
     return () => window.clearInterval(timer);
   }, [open, pairing, loadPairing]);
 
-  const limitSeconds = child.rules.dailyMinutes * 60 + child.bonusSecondsToday;
-  const pct = Math.min(100, Math.round((child.usedSeconds / Math.max(1, limitSeconds)) * 100));
-  const remaining = Math.max(0, Math.round((limitSeconds - child.usedSeconds) / 60));
+  const limitSeconds = child.rules.unlimited ? 0 : child.rules.dailyMinutes * 60 + child.bonusSecondsToday;
+  const pct = child.rules.unlimited ? 0 : Math.min(100, Math.round((child.usedSeconds / Math.max(1, limitSeconds)) * 100));
+  const remaining = child.rules.unlimited ? null : Math.max(0, Math.round((limitSeconds - child.usedSeconds) / 60));
   const windowText = child.rules.windows.length > 0 ? child.rules.windows.map((w) => `${w.start}–${w.end}`).join(', ') : 'rund um die Uhr';
   const saveAll = () => void run(async () => {
     await put(`/parent/children/${child.id}/screen-time`, {
       dailyMinutes: minutes,
+      unlimited,
       windows,
       chatWindows: chatOverride && chatWindows.length > 0 ? chatWindows : null,
       voiceWindows: voiceOverride && voiceWindows.length > 0 ? voiceWindows : null,
@@ -1621,13 +1623,13 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
         <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm mb-space-md border border-surface-container-highest/50">
           <div className="flex items-center justify-between mb-space-xs">
             <span className="font-label-md text-label-md text-on-surface">Tägliches Zeitbudget</span>
-            <span className={`font-mono-md text-mono-md font-bold ${pct >= 100 ? 'text-tertiary' : 'text-primary'}`}>{Math.round(child.usedSeconds / 60)}m / {child.rules.dailyMinutes}m{child.bonusSecondsToday > 0 ? ` + ${Math.round(child.bonusSecondsToday / 60)}m Bonus` : ''}</span>
+            <span className={`font-mono-md text-mono-md font-bold ${pct >= 100 ? 'text-tertiary' : 'text-primary'}`}>{child.rules.unlimited ? 'Unbegrenzt' : `${Math.round(child.usedSeconds / 60)}m / ${child.rules.dailyMinutes}m${child.bonusSecondsToday > 0 ? ` + ${Math.round(child.bonusSecondsToday / 60)}m Bonus` : ''}`}</span>
           </div>
           <div className="w-full h-3 rounded-full bg-surface-container overflow-hidden p-0.5">
             <div className={`h-full rounded-full transition-all duration-500 ${pct >= 100 ? 'bg-tertiary' : 'bg-primary-container'}`} style={{ width: `${pct}%` }} />
           </div>
           <div className="flex items-center justify-between mt-2 font-body-sm text-body-sm text-on-surface-variant">
-            <span>Noch <strong className="text-on-surface font-mono-sm text-mono-sm">{remaining} Minuten</strong> verfügbar</span>
+            <span>{child.rules.unlimited ? 'Kein Tageslimit aktiv' : <>Noch <strong className="text-on-surface font-mono-sm text-mono-sm">{remaining} Minuten</strong> verfügbar</>}</span>
             <span>Bonus heute: <strong className="text-on-surface font-mono-sm text-mono-sm">{Math.round(child.bonusSecondsToday / 60)} Min</strong></span>
           </div>
         </div>
@@ -1702,7 +1704,15 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
               <AvatarSelect value={child.avatar} onSelect={(avatar) => void run(() => patch(`/parent/children/${child.id}/avatar`, { avatar }))} />
             </label>
             <div className="grid grid-cols-2 gap-3">
-              <label className="bb-label">Minuten pro Tag<input className="bb-input" type="number" min={1} max={1440} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>
+              <div className="flex flex-col gap-2">
+                <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant">
+                  <input type="checkbox" checked={unlimited} onChange={(e) => setUnlimited(e.target.checked)} />
+                  Unbegrenztes Tagesbudget
+                </label>
+                <label className="bb-label">Minuten pro Tag
+                  <input className="bb-input" type="number" min={1} max={1440} value={minutes} disabled={unlimited} onChange={(e) => setMinutes(Number(e.target.value))} />
+                </label>
+              </div>
               <label className="bb-label">Klassenstufe
                 <select className="bb-input" value={grade} onChange={(e) => setGrade(Number(e.target.value))}>
                   {Array.from({ length: 13 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}. Klasse</option>)}

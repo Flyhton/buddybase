@@ -658,6 +658,7 @@ export function StepChildProfile({
 
 export interface OnboardingRulesDraft {
   dailyMinutes: number;
+  unlimited: boolean;
   start: string;
   end: string;
   blockStrangers: boolean;
@@ -685,9 +686,15 @@ export function StepRulesFinish({
       </p>
 
       <form className="stack" style={{ maxWidth: 560 }} onSubmit={(event: FormEvent) => { event.preventDefault(); onFinish(); }}>
-        <label>Tägliche Spielzeit: <strong>{value.dailyMinutes} Minuten</strong>
-          <input type="range" min={30} max={240} step={15} value={value.dailyMinutes} onChange={(e) => onChange({ ...value, dailyMinutes: Number(e.target.value) })} />
+        <label className="switch">
+          <input type="checkbox" checked={value.unlimited} onChange={(event) => onChange({ ...value, unlimited: event.target.checked })} />
+          Kein Tageslimit (unbegrenzt)
         </label>
+        {!value.unlimited && (
+          <label>Tägliche Spielzeit: <strong>{value.dailyMinutes} Minuten</strong>
+            <input type="range" min={30} max={240} step={15} value={value.dailyMinutes} onChange={(e) => onChange({ ...value, dailyMinutes: Number(e.target.value) })} />
+          </label>
+        )}
         <div className="grid-2">
           <label>Erlaubt ab<input type="time" value={value.start} onChange={(e) => onChange({ ...value, start: e.target.value })} /></label>
           <label>Erlaubt bis<input type="time" value={value.end} onChange={(e) => onChange({ ...value, end: e.target.value })} /></label>

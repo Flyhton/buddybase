@@ -110,7 +110,7 @@ export function App() {
   const [emailSkipped, setEmailSkipped] = useState(false);
   const [childDraft, setChildDraft] = useState<ChildProfileDraft>({ displayName: '', username: '', pin: '', grade: 4, avatar: '🦊' });
   const [setupChild, setSetupChild] = useState<PublicAccount | null>(null);
-  const [rulesDraft, setRulesDraft] = useState<OnboardingRulesDraft>({ dailyMinutes: 120, start: '07:00', end: '20:30', blockStrangers: true, pttRequired: false });
+  const [rulesDraft, setRulesDraft] = useState<OnboardingRulesDraft>({ dailyMinutes: 120, unlimited: false, start: '07:00', end: '20:30', blockStrangers: true, pttRequired: false });
   type SetupChild = { id: string; displayName: string; username: string; grade: number; avatar: string; online: boolean };
   const [setupFamily, setSetupFamily] = useState<SetupChild[]>([]);
   const [setupSelectedChild, setSetupSelectedChild] = useState<SetupChild | null>(null);
@@ -605,6 +605,7 @@ export function App() {
           method: 'PUT',
           body: JSON.stringify({
             dailyMinutes: rulesDraft.dailyMinutes,
+            unlimited: rulesDraft.unlimited,
             windows: [{ days: [0, 1, 2, 3, 4, 5, 6], start: rulesDraft.start, end: rulesDraft.end }],
             blockStrangers: rulesDraft.blockStrangers,
             pttRequired: rulesDraft.pttRequired,
@@ -1068,7 +1069,7 @@ export function App() {
     if (list.length > 0) void openRoom(list[0].id);
     else { setActiveRoom(null); setMessages([]); }
   };
-  const remainingMinutes = usageInfo ? Math.max(0, Math.ceil((usageInfo.limitSeconds - usageInfo.usedSeconds) / 60)) : null;
+  const remainingMinutes = usageInfo && !usageInfo.unlimited ? Math.max(0, Math.ceil((usageInfo.limitSeconds - usageInfo.usedSeconds) / 60)) : null;
   const incomingOccupants = incomingCall ? (voiceOccupancy[incomingCall.roomId] ?? []) : [];
   return (
     <div className={`app kid-shell ${sidebarOpen ? 'nav-open' : ''}`}>
@@ -1120,9 +1121,9 @@ export function App() {
         </div>
         {usageInfo && (
           <div className="usage-badge">
-            <div className="usage-head"><strong>Zeit heute</strong><span className="muted">{Math.round(usageInfo.limitSeconds / 60)} Min</span></div>
-            <div className="progress"><div style={{ width: `${Math.min(100, Math.round((usageInfo.usedSeconds / Math.max(1, usageInfo.limitSeconds)) * 100))}%` }} /></div>
-            <div className="muted">{remainingMinutes} Min übrig{usageInfo.bonusSeconds > 0 ? ` · ${Math.round(usageInfo.bonusSeconds / 60)} Min Bonus` : ''}</div>
+            <div className="usage-head"><strong>Zeit heute</strong><span className="muted">{usageInfo.unlimited ? 'Unbegrenzt' : `${Math.round(usageInfo.limitSeconds / 60)} Min`}</span></div>
+            <div className="progress"><div style={{ width: `${usageInfo.unlimited ? 0 : Math.min(100, Math.round((usageInfo.usedSeconds / Math.max(1, usageInfo.limitSeconds)) * 100))}%` }} /></div>
+            <div className="muted">{usageInfo.unlimited ? 'Kein Tageslimit' : `${remainingMinutes} Min übrig`}{usageInfo.bonusSeconds > 0 ? ` · ${Math.round(usageInfo.bonusSeconds / 60)} Min Bonus` : ''}</div>
           </div>
         )}
         <button className="bonus-rail-btn" onClick={() => { setBonusOpen(true); setBonusTask(null); setBonusResult(null); }}>🎓 Lern-Bonus</button>

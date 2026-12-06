@@ -733,7 +733,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       if (!child || child.parentAccountId !== parent.id) throw new Error('NOT_YOUR_CHILD');
       const input = screenTimeSchema.parse(request.body);
       const rules = await setRules(child.id, input);
-      await audit(parent.id, 'rules.updated', `child:${child.displayName} (${input.dailyMinutes} Min/Fenster)`);
+      await audit(parent.id, 'rules.updated', `child:${child.displayName} (${input.unlimited ? 'unbegrenzt' : `${input.dailyMinutes} Min/Fenster`})`);
       await reply.send({ rules, usage: await getUsageStatus(child.id) });
     } catch (error) { fail(reply, error); }
   });
