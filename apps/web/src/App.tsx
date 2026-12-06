@@ -1455,6 +1455,24 @@ export function App() {
   );
 }
 
+function RuleTile({ icon, label, value, onClick }: { icon: string; label: string; value: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={`${label} anpassen`}
+      className="group p-2.5 rounded-lg bg-surface-container-low flex items-center gap-2 text-left transition-all hover:bg-surface-container hover:shadow-sm active:translate-y-[1px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      <span className="material-symbols-outlined text-primary text-[18px]">{icon}</span>
+      <span className="flex flex-col min-w-0">
+        <span className="font-label-sm text-label-sm text-on-surface leading-tight">{label}</span>
+        <span className="font-mono-sm text-mono-sm text-primary truncate">{value}</span>
+      </span>
+      <span className="material-symbols-outlined ml-auto text-[16px] text-outline transition-colors group-hover:text-primary">tune</span>
+    </button>
+  );
+}
+
 function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile; run: (action: () => Promise<unknown>) => Promise<void>; busy: boolean; parentPinHeaders: () => Promise<Record<string, string>> }) {
   const [minutes, setMinutes] = useState(child.rules.dailyMinutes);
   const [unlimited, setUnlimited] = useState(child.rules.unlimited);
@@ -1473,6 +1491,21 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
   const [chatFilter, setChatFilter] = useState(child.rules.chatFilter);
   const [newPin, setNewPin] = useState('');
   const [open, setOpen] = useState(false);
+  const [ruleFocus, setRuleFocus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !ruleFocus) return;
+    const element = document.getElementById(ruleFocus);
+    if (!element) return;
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    let target: HTMLElement | null = element;
+    if (!(element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement)) {
+      target = element.querySelector<HTMLElement>('input, select, textarea, button');
+    }
+    target?.focus({ preventScroll: true });
+    setRuleFocus(null);
+  }, [open, ruleFocus]);
+
   const [devices, setDevices] = useState<TrustedDeviceView[]>([]);
   const [sessions, setSessions] = useState<ParentSessionView[]>([]);
   const [pairing, setPairing] = useState<PairingCodeView | null>(null);
@@ -1638,62 +1671,14 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
         <div className="mb-space-md">
           <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline block mb-space-xs">Aktive Sicherheitsregeln</span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div className="p-2.5 rounded-lg bg-surface-container-low flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-[18px]">schedule</span>
-              <div className="flex flex-col">
-                <span className="font-label-sm text-label-sm text-on-surface leading-tight">App-Fenster</span>
-                <span className="font-mono-sm text-mono-sm text-primary">{windowText}</span>
-              </div>
-            </div>
-            <div className="p-2.5 rounded-lg bg-surface-container-low flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-[18px]">mic</span>
-              <div className="flex flex-col">
-                <span className="font-label-sm text-label-sm text-on-surface leading-tight">PTT-Pflicht</span>
-                <span className="font-mono-sm text-mono-sm text-primary">{pttRequired ? 'Aktiv' : 'Aus'}</span>
-              </div>
-            </div>
-            <div className="p-2.5 rounded-lg bg-surface-container-low flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-[18px]">person_off</span>
-              <div className="flex flex-col">
-                <span className="font-label-sm text-label-sm text-on-surface leading-tight">Fremde Anfragen</span>
-                <span className="font-mono-sm text-mono-sm text-primary">{blockStrangers ? 'Blockiert' : 'Erlaubt'}</span>
-              </div>
-            </div>
-            <div className="p-2.5 rounded-lg bg-surface-container-low flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-[18px]">meeting_room</span>
-              <div className="flex flex-col">
-                <span className="font-label-sm text-label-sm text-on-surface leading-tight">Voice</span>
-                <span className="font-mono-sm text-mono-sm text-primary">{dmVoiceOnly ? 'Nur 1:1' : 'Räume erlaubt'}</span>
-              </div>
-            </div>
-            <div className="p-2.5 rounded-lg bg-surface-container-low flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-[18px]">visibility</span>
-              <div className="flex flex-col">
-                <span className="font-label-sm text-label-sm text-on-surface leading-tight">Chat-Filter</span>
-                <span className="font-mono-sm text-mono-sm text-primary">{chatFilter === 'aus' ? 'Aus' : chatFilter === 'normal' ? 'Normal' : 'Streng'}</span>
-              </div>
-            </div>
-            <div className="p-2.5 rounded-lg bg-surface-container-low flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-[18px]">lock_clock</span>
-              <div className="flex flex-col">
-                <span className="font-label-sm text-label-sm text-on-surface leading-tight">Chat/Voice-Fenster</span>
-                <span className="font-mono-sm text-mono-sm text-primary">{chatOverride || voiceOverride ? 'Eigene' : 'Wie App'}</span>
-              </div>
-            </div>
-            <div className="p-2.5 rounded-lg bg-surface-container-low flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-[18px]">notifications_active</span>
-              <div className="flex flex-col">
-                <span className="font-label-sm text-label-sm text-on-surface leading-tight">Vorwarnung</span>
-                <span className="font-mono-sm text-mono-sm text-primary">{warningMinutes} Min. vorher</span>
-              </div>
-            </div>
-            <div className="p-2.5 rounded-lg bg-surface-container-low flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-[18px]">phone_disabled</span>
-              <div className="flex flex-col">
-                <span className="font-label-sm text-label-sm text-on-surface leading-tight">Auto-Anrufe</span>
-                <span className="font-mono-sm text-mono-sm text-primary">{noAutoCalls ? 'Aus' : 'An'}</span>
-              </div>
-            </div>
+            <RuleTile icon="schedule" label="App-Fenster" value={windowText} onClick={() => setRuleFocus('rule-app-window')} />
+            <RuleTile icon="mic" label="PTT-Pflicht" value={pttRequired ? 'Aktiv' : 'Aus'} onClick={() => setRuleFocus('rule-ptt')} />
+            <RuleTile icon="person_off" label="Fremde Anfragen" value={blockStrangers ? 'Blockiert' : 'Erlaubt'} onClick={() => setRuleFocus('rule-strangers')} />
+            <RuleTile icon="meeting_room" label="Voice" value={dmVoiceOnly ? 'Nur 1:1' : 'Räume erlaubt'} onClick={() => setRuleFocus('rule-voice')} />
+            <RuleTile icon="visibility" label="Chat-Filter" value={chatFilter === 'aus' ? 'Aus' : chatFilter === 'normal' ? 'Normal' : 'Streng'} onClick={() => setRuleFocus('rule-chat-filter')} />
+            <RuleTile icon="lock_clock" label="Chat/Voice-Fenster" value={chatOverride || voiceOverride ? 'Eigene' : 'Wie App'} onClick={() => setRuleFocus('rule-windows')} />
+            <RuleTile icon="notifications_active" label="Vorwarnung" value={`${warningMinutes} Min. vorher`} onClick={() => setRuleFocus('rule-warning')} />
+            <RuleTile icon="phone_disabled" label="Auto-Anrufe" value={noAutoCalls ? 'Aus' : 'An'} onClick={() => setRuleFocus('rule-auto-calls')} />
           </div>
         </div>
 
@@ -1719,7 +1704,7 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
                 </select>
               </label>
             </div>
-            <div>
+            <div id="rule-app-window">
               <span className="bb-label">App-Fenster (gilt für alles)</span>
               {windowEditor(windows, setWindows)}
               <button
@@ -1736,7 +1721,7 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
             </div>
             <div>
               <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant mb-1.5">
-                <input type="checkbox" checked={chatOverride} onChange={(e) => setChatOverride(e.target.checked)} /> Eigene Chat-Fenster (sonst wie App)
+                <input id="rule-windows" type="checkbox" checked={chatOverride} onChange={(e) => setChatOverride(e.target.checked)} /> Eigene Chat-Fenster (sonst wie App)
               </label>
               {chatOverride && windowEditor(chatWindows, setChatWindows)}
             </div>
@@ -1747,17 +1732,17 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
               {voiceOverride && windowEditor(voiceWindows, setVoiceWindows)}
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant"><input type="checkbox" checked={pttRequired} onChange={(e) => setPttRequired(e.target.checked)} /> Push-to-Talk-Pflicht</label>
-              <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant"><input type="checkbox" checked={blockStrangers} onChange={(e) => setBlockStrangers(e.target.checked)} /> Fremde Anfragen blockieren</label>
-              <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant"><input type="checkbox" checked={dmVoiceOnly} onChange={(e) => setDmVoiceOnly(e.target.checked)} /> Nur 1:1 Voice</label>
-              <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant"><input type="checkbox" checked={noAutoCalls} onChange={(e) => setNoAutoCalls(e.target.checked)} /> Keine automatischen Raum-Anrufe</label>
+              <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant"><input id="rule-ptt" type="checkbox" checked={pttRequired} onChange={(e) => setPttRequired(e.target.checked)} /> Push-to-Talk-Pflicht</label>
+              <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant"><input id="rule-strangers" type="checkbox" checked={blockStrangers} onChange={(e) => setBlockStrangers(e.target.checked)} /> Fremde Anfragen blockieren</label>
+              <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant"><input id="rule-voice" type="checkbox" checked={dmVoiceOnly} onChange={(e) => setDmVoiceOnly(e.target.checked)} /> Nur 1:1 Voice</label>
+              <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant"><input id="rule-auto-calls" type="checkbox" checked={noAutoCalls} onChange={(e) => setNoAutoCalls(e.target.checked)} /> Keine automatischen Raum-Anrufe</label>
               <label className="bb-label max-w-xs">Vorwarnung vor Zeitlimit
-                <select className="bb-input" value={warningMinutes} onChange={(e) => setWarningMinutes(Number(e.target.value))}>
+                <select id="rule-warning" className="bb-input" value={warningMinutes} onChange={(e) => setWarningMinutes(Number(e.target.value))}>
                   {[1, 2, 3, 5, 10, 15].map((minutes) => <option key={minutes} value={minutes}>{minutes} Min. vorher</option>)}
                 </select>
               </label>
               <label className="bb-label max-w-xs">Chat-Filter
-                <select className="bb-input" value={chatFilter} onChange={(e) => setChatFilter(e.target.value as typeof chatFilter)}>
+                <select id="rule-chat-filter" className="bb-input" value={chatFilter} onChange={(e) => setChatFilter(e.target.value as typeof chatFilter)}>
                   <option value="aus">Aus</option>
                   <option value="normal">Normal (Wörter ersetzen)</option>
                   <option value="streng">Streng (blockieren)</option>

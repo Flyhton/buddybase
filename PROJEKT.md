@@ -1,232 +1,461 @@
-# BuddyBase – Projektdokumentation (fortlaufend)
-
-> **Zuletzt aktualisiert:** 2026-11-30 · **Stand:** Etappe 1, 2 und 3 implementiert
-> Dieses Dokument ist die laufende Wissensbasis. Neue Etappen, Entscheidungen und Abweichungen bitte hier ergänzen.
-
----
-
-## 1. Ziel und Rahmen
-
-BuddyBase ist ein zentral betriebener, Discord-ähnlicher Chat- und Voice-Dienst für Kinder, mit einem Eltern-Dashboard und einem installierbaren Windows-Client. Alle sicherheitsrelevanten Regeln werden **serverseitig** durchgesetzt. Der Client ist ausschließlich ein Zugangspunkt – er darf niemals Regeln lokal entscheiden.
-
-**Explizit ausgeschlossen (wie vorgegeben):** LAN-Betrieb, Offline-Modus, Dual-Server-Sync. Für v1 gab es keine Erwachsenen-Nutzung; in Etappe 3 wurde der `adult`-Modus nachgezogen.
-
-**Wichtig:** Die frühere Implementierung (`../`, „v1", Node/Express/SQLite, OpenAI-ähnliche Moderation, Electron-Überlegung) liegt unverändert daneben und ist **nicht** Teil von v2. Ihr Server wurde gestoppt (Port 3001 ist frei).
-
----
-
-## 2. Architektur und Tech-Stack
-
-| Ebene | Wahl | Begründung / Anmerkung |
-|---|---|---|
-| Monorepo | pnpm Workspaces | `apps/server`, `apps/web`, `apps/client`, `packages/shared` |
-| Package Manager | `corepack pnpm` (12.23.0) | Auf diesem System kein pnpm-Shim in `Program Files` installierbar → Corepack als Proxy verwendet |
-| Backend | **Fastify 5 + TypeScript + `@fastify/websocket`** | Ursprünglich waren Fastify *oder* Hono erlaubt; Fastify gewählt wegen stabilem WS-Plugin und Cookie-Handling |
-| Validierung | **Zod 4** in `packages/shared` | Geteilte Schemas für Server und Clients |
-| DB | **PostgreSQL 17 + Drizzle ORM** | Schema in `apps/server/src/db/schema.ts`, SQL-Migrationen in `apps/server/migrations/` |
-| Live-State | **Redis 7 + ioredis** | Sessions, Präsenz, Zeit-Tracking, Warteraum |
-| Voice | **LiveKit** (Docker Compose, Token-Service im Backend) | Opus/Echo-Cancellation/Noise-Suppression im Client |
-| Eltern-Dashboard | React 19 + Vite 7 | Eigene App auf Port 5173 (siehe Abweichungen) |
-| Client | React 19 + Vite 7 + **Tauri v2** | Ein Client-Codebasis für Windows (und perspektivisch Mobile) |
-| Update | `@tauri-apps/plugin-updater`, `plugin-process` | GitHub-Release-Manifest `latest.json` |
-| Windows | `plugin-autostart`, `plugin-global-shortcut`, Tauri-Tray | Autostart default aus |
-| Tests | Vitest 5 | Server: PGlite + ioredis-mock; Client: Updater-Fallback |
-
-### Datenbankmodell (Kurz)
-
-| Tabelle | Inhalt |
-|---|---|
-| `accounts` | `adult`/`child`, Anzeigename, eindeutiger Username, E-Mail/Passwort **oder** PIN, `parent_account_id`, Zeitzone |
-| `friendships` | `requester_id`, `addressee_id`, Status, vier Freigabe-Flags (Kind A, Kind B, Eltern A, Eltern B) |
-| `rooms` | `text`/`voice`/`dm`, `created_by`, `friendship_id` für DMs |
-| `room_members` | Mitgliedschaften (Composite PK) |
-| `messages` | `room_id`, `author_id`, `body`, `created_at`, `edited_at`, `deleted_at` |
-| `screen_time_rules` | `daily_minutes`, `windows` (JSONB), `timezone` |
-| `audit_log` | sicherheitsrelevante Aktionen |
-
----
-
-## 3. Domänenregeln (umgesetzt)
-
-### Freundschaft
-- `pending_child` → angefragtes Kind bestätigt → `pending_parents` → **beide** Eltern bestätigen → `approved`
-- Erst `approved` erzeugt den DM-Raum und erlaubt Nachrichten/Voice
-- Ablehnung setzt `rejected`
-- Erwachsene: direkt `approved`, keine Eltern nötig; Kind↔Erwachsener → `INVALID_TARGET`
-
-### Zeitlimits
-- Tagesbudget + Wochenzeitfenster + Zeitzone pro Kind
-- Redis-Tracking: `live:{connectionId}` mit `lastTick`, `usage:{accountId}:{YYYY-MM-DD}`, Index `liveidx:{accountId}`
-- Heartbeat alle 15 s schreibt Differenz in Redis
-- Prüfung beim Token-Start **und** zentrale Durchsetzung alle 10 s (`enforcement.ts`)
-- Warnung 5 Min vorher (einmalig), danach harte Trennung
-
-### Sicherheit
-- Alle Endpunkte (außer Health/Login/Register) verlangen Session-Cookie
-- Fremde Eltern können nicht freigeben (`NOT_YOUR_CHILD`)
-- DM-Raum: nur approved Mitglieder, auch `GET /messages` geprüft
-- Voice-Token nur nach Raum-, Mitgliedschafts-, Freundschafts- und Limit-Prüfung
-
----
-
-## 4. Implementierte Funktionen nach Etappen
-
-### Etappe 1 – Fundament
-- Monorepo, Docker Compose (Postgres/Redis/LiveKit), `.env.example`
-- Drizzle-Schema + `0000_init.sql`
-- Auth: Registrierung (adult), Login (adult/child), Session in Redis, Logout, `/auth/me`
-- Kindprofile anlegen, Zeitlimits setzen, Übersicht
-- Freundschaftsanfragen + Kind- und Elternfreigabe/Ablehnung
-- Räume, Warteräume, persistente Nachrichten, WebSocket-Verteilung
-- Tauri-v2-Grundgerüst inkl. `tauri.conf.template.json`, `prepare-tauri-config.mjs`, `create-latest-json.mjs`, `release-windows.yml`
-- **Tests:** 5 API-Tests (PGlite/ioredis-mock)
-
-### Etappe 2 – Voice & Windows
-- `POST/DELETE /api/voice/token`, `/voice/config`, `/voice/waiting/:roomId`
-- LiveKit-Token mit `AccessToken`, Rauschunterdrückung/Echo-Cancellation/Auto-Gain im Client
-- Warteraum in Redis (`voicewait:{roomId}`), WebSocket-Event `voice:waiting`
-- Client `VoiceSession`: Modi „Immer an", **Push-to-Talk** (Strg+Umschalt+M), **VAD** (RMS-Schwelle)
-- System-Tray (Fenster anzeigen/beenden), optionaler Autostart
-- Updater: Start-Check + manueller Button + Fortschritt + `relaunch()`
-- **Tests:** 4 Voice-Tests, 2 Updater-Tests
-
-### Etappe 3 – Live-Durchsetzung, Mobile, Erwachsenenmodus
-- `enforcement.ts`: Endpoint-sichtbare Prüfung aller Sitzungen; `usage:warning` / `usage:ended`; WS-Code 4403; LiveKit-`removeParticipant`
-- Client: Sperrbildschirm, Warnbanner, VoicePanel trennt sich bei `usage:ended`
-- Responsive Sidebar unter 820 px (☰-Menü)
-- Erwachsenenmodus: direkte Freundschaft Adult↔Adult, Chat/Voice, Badge im Client
-- **Tests:** 3 Enforcement-Tests, 1 Adult-Mode-Test
-
----
-
-## 5. Wichtige Dateien
-
-| Datei | Rolle |
-|---|---|
-| `apps/server/src/app.ts` | Alle REST-Routen, WebSocket-Setup, Enforcement-Timer |
-| `apps/server/src/{auth,friendships,rooms,usage,voice,enforcement}.ts` | Kernlogik |
-| `apps/server/src/db/{schema,client}.ts`, `apps/server/drizzle/` | Persistenz (Drizzle-Schema + generierte Migration + Journal) |
-| `apps/server/drizzle.config.ts` | Drizzle-Kit-Konfiguration |
-| `apps/server/tests/e2e.test.ts`, `apps/server/scripts/e2e-live.mjs` | E2E-Tests (in-process bzw. gegen laufende Services) |
-| `apps/server/src/config.ts`, `.env.example`, `docker-compose.yml` | Deployment-Konfiguration |
-| `apps/client/src-tauri/tauri.conf.template.json`, `scripts/{prepare-tauri-config,create-latest-json,generate-icons}.mjs` | Windows-Release-Bausteine |
-| `apps/web/src/App.tsx` | Eltern-Dashboard |
-| `apps/client/src/App.tsx`, `VoicePanel.tsx`, `voice.ts`, `hotkey.ts`, `updater.ts`, `autostart.ts` | Desktop-Client |
-| `apps/client/src-tauri/src/lib.rs` | Tray + Plugins |
-| `apps/client/src-tauri/tauri.conf.template.json` | Update-Endpoint-Template |
-| `.github/workflows/release-windows.yml` | Signierter Release |
-| `PROJEKT.md` | Dieses Dokument |
-
----
-
-## 6. Start und Tests
-
-```bash
-cd kidsplace-v2
-cp .env.example .env
-docker compose up -d
-corepack pnpm install --allow-build=esbuild
-corepack pnpm -r build
-corepack pnpm test
-corepack pnpm dev:server   # :3001
-corepack pnpm dev:web      # :5173
-corepack pnpm dev:client   # :5174
-corepack pnpm --filter @kidsplace/client tauri:dev
-corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/6379)
-```
-
-**Letzter verifizierter Stand:** `corepack pnpm test` → **16/16 grün** (14 Server-Tests inkl. HTTP+WS-E2E, 2 Client-Tests); `corepack pnpm -r build` → alle Pakete fehlerfrei. `drizzle-kit generate` → „No schema changes, nothing to migrate".
-
----
-
-## 7. Abweichungen vom vorgegebenen Plan (bitte abgleichen!)
-
-1. **Eltern-Dashboard Pfad:** Vorgabe war „z. B. unter `/parents`". Umgesetzt als **eigene App** auf `:5173`, nicht als Route im Server-Frontend. Beide teilen sich dieselbe API.
-2. **Migrationen – behoben:** `drizzle.config.ts` wurde ergänzt, das Drizzle-Schema um den Unique-Constraint `friendships_requester_addressee_unique` sowie die Indizes `idx_friendships_status` und `idx_messages_room` erweitert. `drizzle-kit generate` erzeugt `apps/server/drizzle/0000_petite_doctor_strange.sql`; ein zweiter Lauf meldet **„No schema changes, nothing to migrate"**. Die alte handgeschriebene `migrations/0000_init.sql` wurde entfernt. Der Server nutzt jetzt den Drizzle-Migrator (`drizzle.__drizzle_migrations`) für PGlite **und** PostgreSQL – idempotent bei jedem Start. `db:migrate` verweist auf `src/db/apply.ts` (existiert jetzt).
-3. **Tests – teilweise behoben:** In dieser Umgebung bleiben Docker/Rust/Postgres/Redis nicht installiert. Ergänzt wurden aber ein **E2E-Test über echtes HTTP + WebSocket** (`tests/e2e.test.ts`, in-process mit PGlite/ioredis-mock) und ein **Live-E2E-Skript** (`scripts/e2e-live.mjs`) für laufende echte Services (`corepack pnpm test:live`).
-4. **Kein Browser-GUI-E2E:** Nach wie vor kein Playwright-Lauf für Dashboard/Client-Oberfläche. Die GUI wurde nicht automatisiert durchgeklickt.
-5. **Fastify statt Hono:** erlaubt, aber explizit dokumentiert.
-6. **Migrationslauf – behoben:** generierte Migration + Journal vorhanden, idempotenter Start-Migrationslauf implementiert (siehe Punkt 2). Gegen **echtes PostgreSQL 17** noch nicht ausgeführt (kein Docker hier).
-7. **pnpm nur über `corepack pnpm`** nutzbar; Root-Scripts rufen daher explizit `corepack pnpm` auf.
-8. **Erwachsenenmodus:** Erwachsene können sich gegenseitig ohne E-Mail-Verifikation/Rate-Limit befreunden (`approved` sofort). Bewusst einfach gehalten.
-9. **CORS – behoben:** `CORS_ORIGINS` in `.env` konfigurierbar, Defaults für `:5173`, `:5174`, `tauri://localhost`, `http://tauri.localhost`; `apps/web` und `apps/client` lesen zusätzlich `VITE_API_URL`.
-10. **Windows-Release – vorbereitet:** `bundle.icon` zeigt jetzt auf ein generiertes `icons/icon.ico` (Generatorskript vorhanden); der Workflow-Pfadfehler (absoluter Pfad + `kidsplace-v2/`-Präfix) ist behoben; `prepare-tauri-config.mjs` prüft in CI die Signing-Variablen.
-
----
-
-## 8. Was fehlt / offene Punkte
-
-### Betrieb & Infrastruktur
-- [ ] Kein Hosting, keine Domain, kein Cloudflare-Tunnel (bewusst vertagt)
-- [ ] `docker compose up -d` hier lokal nie ausgeführt; auf **Proxmox-LXC VMID 203** ausgeführt ✓
-- [ ] Migrationen noch nicht gegen echtes PostgreSQL 17 auf Windows gelaufen; auf Proxmox gegen PG17 angewendet ✓
-- [ ] Keine Backups, kein Restore-Test, kein Monitoring/Logging-Setup
-
-### Release & Desktop
-- [ ] Tauri-Binary **nicht kompiliert** (kein Rust/Cargo hier); Icons sind aber vorhanden
-- [ ] Keine Signing-Keys hinterlegt; Workflow schreibt `latest.json`, wurde aber nie ausgeführt
-- [ ] Auto-Update nur im Browser-Fallback getestet; kein echter `latest.json`-Update-Lauf
-- [ ] Mobile-Tauri-Ziel nicht konfiguriert (nur responsives Web-Layout)
-
-### Laufzeitverifikation
-- [ ] Kein echter LiveKit-**Audio** (Browser-Mikrofon/WebRTC); Token-Ausgabe und LiveKit-Server-Erreichbarkeit gegen Proxmox geprüft ✓
-- [ ] Kein Browser-GUI-E2E (Eltern-Dashboard + Client)
-- [ ] Kein Belastungs-/Rate-Limit-Test
-- [ ] Zeitlimit-Trennung ist jetzt per HTTP+WS-E2E geprüft – aber noch nicht gegen echte Redis-/Postgres-Services
-
-### Feature-Lücken
-- [ ] Keine 2FA für Eltern (in v1 vorhanden, in v2 nicht übernommen)
-- [ ] Kein Datenexport / keine Kontolöschung (DSGVO)
-- [ ] Keine Threads, Umfragen, Server-Emojis oder Bots (v1-Features, nicht im v2-Spec)
-- [ ] Keine elterliche Benachrichtigung bei Zeitlimit-Ende (nur das Kind sieht es)
-- [ ] Keine harte Trennung auf exakte Sekunde (konfigurierbares Poll-Intervall, default 10 s)
-- [ ] Kein Audit-UI, obwohl `audit_log` gefüllt wird
-
-### Recht / Datenschutz
-- [ ] Keine rechtliche Prüfung (DSGVO Art. 8 / COPPA), kein Impressum, keine Datenschutzerklärung
-- [ ] Keine Auftragsverarbeitungs-Verträge mit Hosting/LiveKit geprüft
-
-### Windows-Release-Checkliste (exakte Schritte)
-1. **Rust installieren:** `https://rustup.rs` → `rustup default stable`.
-2. **Signing-Keys erzeugen** (auf einem Windows-Rechner): `npx @tauri-apps/cli signer generate -w .tauri/kidsplace.key`. Ausgabe: öffentlicher Key (`pubkey`) und Datei `kidsplace.key`.
-3. **GitHub Secrets** im Repo setzen: `TAURI_SIGNING_PRIVATE_KEY` = Inhalt von `kidsplace.key`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` = Passphrase (leer, falls keine), `TAURI_SIGNING_PUBLIC_KEY` = pubkey (ohne Anführungszeichen).
-4. **Version anheben:** `package.json` und `src-tauri/tauri.conf.template.json` auf `0.1.0` (oder höher) halten.
-5. **Tag pushen:** `git tag v0.1.0 && git push origin v0.1.0`.
-6. **Workflow prüfen:** `.github/workflows/release-windows.yml` baut NSIS, erzeugt `.sig` und `latest.json` und veröffentlicht beides im Release.
-7. **Client-Update testen:** installierte App starten → Startup-Check oder „Nach Updates prüfen" → Download/Install → `relaunch()`.
-
----
-
-## 9. Fortlaufendes Änderungsprotokoll
-
-| Datum | Etappe | Änderung |
-|---|---|---|
-| 2026-11-30 | 1 | Monorepo, Schema, Auth, Freundschaftsfreigaben, Chat, Dashboard, Tauri-Updater-Grundgerüst |
-| 2026-11-30 | 2 | LiveKit-Token/Service, Warteraum, PTT/VAD, Tray, Hotkey, Auto-Update-Logik |
-| 2026-11-30 | 3 | Harte Live-Trennung, Responsive Client, Erwachsenenmodus; altes v1-Server-Process gestoppt |
-| 2026-11-30 | Laufzeit | `drizzle.config.ts` + generierte Migration + idempotenter Drizzle-Migrator; Schema-Drift behoben; CORS konfigurierbar; `.env.example`/Compose konsistent; HTTP+WS-E2E + Live-E2E-Skript; Tauri-Icons und Release-Pfadfehler korrigiert; `PROJEKT.md` aktualisiert |
-| 2026-11-30 | Proxmox | Separater Test-LXC `kidsplace-test` (VMID 203, Debian 13, privileged+nesting, tag `kidsplace-test`) angelegt; Docker/Compose + Node 24 installiert; Postgres 17 + Redis 7 + LiveKit hochgezogen; App gebaut + migriert; **Live-E2E (`test:live`) erfolgreich**; dotenv-Pfad korrigiert; `@types/node` ergänzt |
-| 2026-11-30 | Vollinstallation | Auf LXC 203 zusätzlich Rust (cargo/rustc/rustup), build-essential, clang, libssl-dev, WebKit2GTK/Tauri-Deps, NSIS (`makensis`); Dashboard `:5173` und Client `:5174` produktiv gestartet |
-| 2026-11-30 | systemd | `deploy/systemd/` (`kidsplace.target`, `kidsplace-server`, `kidsplace-web`, `kidsplace-client`) auf LXC 203 installiert + `enable` + `start`, `Restart=always`; Docs `docs/windows-tauri-setup.md` |
-| 2026-11-30 | Einfache Weitergabe | `deploy/windows/BuddyBase.exe` (Windows-GUI-Launcher, `mingw-w64`, öffnet `http://192.168.2.162:5173`), `Start-BuddyBase.bat`, `README-START.txt`; **nicht** eigenständiges Offline-.exe |
-| 2026-11-30 | Aufräumen | Alte v1-Version aus dem Projektwurzelverzeichnis entfernt; Backup `kidsplace-v1-backup.tar.gz`; nur `kidsplace-v2` bleibt |
-
----
-
-## 10. Nächste sinnvolle Schritte (Vorschlag)
-
-1. **Lokal starten:** `cp .env.example .env`, `docker compose up -d`, `corepack pnpm install --allow-build=esbuild`, `corepack pnpm -r build`.
-2. **Server/Dienste:** `corepack pnpm db:migrate` (optional, der Server tut es beim Start), `corepack pnpm dev:server`, `corepack pnpm dev:web`, `corepack pnpm dev:client`.
-3. **E2E gegen echte Dienste:** `corepack pnpm test:live` (prüft Registrierung, Freigaben, Chat, WS, Warnung/4403, REST-/Voice-Sperre).
-4. **Manueller Voice-Test:** Im Dashboard einen Voice-Raum anlegen, im Client betreten, zweiten Browser/Client dazunehmen, PTT (Strg+Umschalt+M) bzw. VAD testen, Raum verlassen.
-5. **Windows:** Rust installieren, `tauri:dev`, danach Signing-Secrets setzen und `v0.1.0`-Tag pushen.
-6. **Betrieb:** Cloudflare Tunnel, TLS, Backups, Domain; danach Datenschutz/Impressum/Eltern-Einwilligung klären.
-
-| 2026-11-30 | BuddyBase + CI | App heißt **BuddyBase**; BuddyBase-Design-System auf pps/client (Kids Dark + Adult-Mode) und pps/web (Parent Light); data-theme=kids/parent; apps/client Open-Source MIT + GitHub-ready; PUBLISHING.md, pps/client/LICENSE, pps/client/README; Release-Workflow korrigiert |
-
-| 2026-11-30 | VPS | 1blu-VPS Ubuntu 24.04 178.254.25.168, root SSH; Docker/Compose + Node 24 + pnpm; BuddyBase /opt/buddybase; .env; systemd uddybase-*; :3001, :5173, :5174; API pp=BuddyBase; einfaches BuddyBase.exe |
-
-| 2026-11-30 | Realer Windows-Client | pps/client Tauri v2 echter Windows-Client; single-instance, close-to-tray, tray quit, global PTT Ctrl+Shift+M, own WebRTC voice; BuddyBase-WebLauncher.exe ist nur Web-Starter; Voice-Overlay offen; pps/client/WINDOWS-CLIENT.md |
+# BuddyBase – Projektdokumentation (fortlaufend)
+
+
+
+> **Zuletzt aktualisiert:** 2026-11-30 · **Stand:** Etappe 1, 2 und 3 implementiert
+
+> Dieses Dokument ist die laufende Wissensbasis. Neue Etappen, Entscheidungen und Abweichungen bitte hier ergänzen.
+
+
+
+---
+
+
+
+## 1. Ziel und Rahmen
+
+
+
+BuddyBase ist ein zentral betriebener, Discord-ähnlicher Chat- und Voice-Dienst für Kinder, mit einem Eltern-Dashboard und einem installierbaren Windows-Client. Alle sicherheitsrelevanten Regeln werden **serverseitig** durchgesetzt. Der Client ist ausschließlich ein Zugangspunkt – er darf niemals Regeln lokal entscheiden.
+
+
+
+**Explizit ausgeschlossen (wie vorgegeben):** LAN-Betrieb, Offline-Modus, Dual-Server-Sync. Für v1 gab es keine Erwachsenen-Nutzung; in Etappe 3 wurde der `adult`-Modus nachgezogen.
+
+
+
+**Wichtig:** Die frühere Implementierung (`../`, „v1", Node/Express/SQLite, OpenAI-ähnliche Moderation, Electron-Überlegung) liegt unverändert daneben und ist **nicht** Teil von v2. Ihr Server wurde gestoppt (Port 3001 ist frei).
+
+
+
+---
+
+
+
+## 2. Architektur und Tech-Stack
+
+
+
+| Ebene | Wahl | Begründung / Anmerkung |
+
+|---|---|---|
+
+| Monorepo | pnpm Workspaces | `apps/server`, `apps/web`, `apps/client`, `packages/shared` |
+
+| Package Manager | `corepack pnpm` (12.23.0) | Auf diesem System kein pnpm-Shim in `Program Files` installierbar → Corepack als Proxy verwendet |
+
+| Backend | **Fastify 5 + TypeScript + `@fastify/websocket`** | Ursprünglich waren Fastify *oder* Hono erlaubt; Fastify gewählt wegen stabilem WS-Plugin und Cookie-Handling |
+
+| Validierung | **Zod 4** in `packages/shared` | Geteilte Schemas für Server und Clients |
+
+| DB | **PostgreSQL 17 + Drizzle ORM** | Schema in `apps/server/src/db/schema.ts`, SQL-Migrationen in `apps/server/migrations/` |
+
+| Live-State | **Redis 7 + ioredis** | Sessions, Präsenz, Zeit-Tracking, Warteraum |
+
+| Voice | **LiveKit** (Docker Compose, Token-Service im Backend) | Opus/Echo-Cancellation/Noise-Suppression im Client |
+
+| Eltern-Dashboard | React 19 + Vite 7 | Eigene App auf Port 5173 (siehe Abweichungen) |
+
+| Client | React 19 + Vite 7 + **Tauri v2** | Ein Client-Codebasis für Windows (und perspektivisch Mobile) |
+
+| Update | `@tauri-apps/plugin-updater`, `plugin-process` | GitHub-Release-Manifest `latest.json` |
+
+| Windows | `plugin-autostart`, `plugin-global-shortcut`, Tauri-Tray | Autostart default aus |
+
+| Tests | Vitest 5 | Server: PGlite + ioredis-mock; Client: Updater-Fallback |
+
+
+
+### Datenbankmodell (Kurz)
+
+
+
+| Tabelle | Inhalt |
+
+|---|---|
+
+| `accounts` | `adult`/`child`, Anzeigename, eindeutiger Username, E-Mail/Passwort **oder** PIN, `parent_account_id`, Zeitzone |
+
+| `friendships` | `requester_id`, `addressee_id`, Status, vier Freigabe-Flags (Kind A, Kind B, Eltern A, Eltern B) |
+
+| `rooms` | `text`/`voice`/`dm`, `created_by`, `friendship_id` für DMs |
+
+| `room_members` | Mitgliedschaften (Composite PK) |
+
+| `messages` | `room_id`, `author_id`, `body`, `created_at`, `edited_at`, `deleted_at` |
+
+| `screen_time_rules` | `daily_minutes`, `windows` (JSONB), `timezone` |
+
+| `audit_log` | sicherheitsrelevante Aktionen |
+
+
+
+---
+
+
+
+## 3. Domänenregeln (umgesetzt)
+
+
+
+### Freundschaft
+
+- `pending_child` → angefragtes Kind bestätigt → `pending_parents` → **beide** Eltern bestätigen → `approved`
+
+- Erst `approved` erzeugt den DM-Raum und erlaubt Nachrichten/Voice
+
+- Ablehnung setzt `rejected`
+
+- Erwachsene: direkt `approved`, keine Eltern nötig; Kind↔Erwachsener → `INVALID_TARGET`
+
+
+
+### Zeitlimits
+
+- Tagesbudget + Wochenzeitfenster + Zeitzone pro Kind
+
+- Redis-Tracking: `live:{connectionId}` mit `lastTick`, `usage:{accountId}:{YYYY-MM-DD}`, Index `liveidx:{accountId}`
+
+- Heartbeat alle 15 s schreibt Differenz in Redis
+
+- Prüfung beim Token-Start **und** zentrale Durchsetzung alle 10 s (`enforcement.ts`)
+
+- Warnung 5 Min vorher (einmalig), danach harte Trennung
+
+
+
+### Sicherheit
+
+- Alle Endpunkte (außer Health/Login/Register) verlangen Session-Cookie
+
+- Fremde Eltern können nicht freigeben (`NOT_YOUR_CHILD`)
+
+- DM-Raum: nur approved Mitglieder, auch `GET /messages` geprüft
+
+- Voice-Token nur nach Raum-, Mitgliedschafts-, Freundschafts- und Limit-Prüfung
+
+
+
+---
+
+
+
+## 4. Implementierte Funktionen nach Etappen
+
+
+
+### Etappe 1 – Fundament
+
+- Monorepo, Docker Compose (Postgres/Redis/LiveKit), `.env.example`
+
+- Drizzle-Schema + `0000_init.sql`
+
+- Auth: Registrierung (adult), Login (adult/child), Session in Redis, Logout, `/auth/me`
+
+- Kindprofile anlegen, Zeitlimits setzen, Übersicht
+
+- Freundschaftsanfragen + Kind- und Elternfreigabe/Ablehnung
+
+- Räume, Warteräume, persistente Nachrichten, WebSocket-Verteilung
+
+- Tauri-v2-Grundgerüst inkl. `tauri.conf.template.json`, `prepare-tauri-config.mjs`, `create-latest-json.mjs`, `release-windows.yml`
+
+- **Tests:** 5 API-Tests (PGlite/ioredis-mock)
+
+
+
+### Etappe 2 – Voice & Windows
+
+- `POST/DELETE /api/voice/token`, `/voice/config`, `/voice/waiting/:roomId`
+
+- LiveKit-Token mit `AccessToken`, Rauschunterdrückung/Echo-Cancellation/Auto-Gain im Client
+
+- Warteraum in Redis (`voicewait:{roomId}`), WebSocket-Event `voice:waiting`
+
+- Client `VoiceSession`: Modi „Immer an", **Push-to-Talk** (Strg+Umschalt+M), **VAD** (RMS-Schwelle)
+
+- System-Tray (Fenster anzeigen/beenden), optionaler Autostart
+
+- Updater: Start-Check + manueller Button + Fortschritt + `relaunch()`
+
+- **Tests:** 4 Voice-Tests, 2 Updater-Tests
+
+
+
+### Etappe 3 – Live-Durchsetzung, Mobile, Erwachsenenmodus
+
+- `enforcement.ts`: Endpoint-sichtbare Prüfung aller Sitzungen; `usage:warning` / `usage:ended`; WS-Code 4403; LiveKit-`removeParticipant`
+
+- Client: Sperrbildschirm, Warnbanner, VoicePanel trennt sich bei `usage:ended`
+
+- Responsive Sidebar unter 820 px (☰-Menü)
+
+- Erwachsenenmodus: direkte Freundschaft Adult↔Adult, Chat/Voice, Badge im Client
+
+- **Tests:** 3 Enforcement-Tests, 1 Adult-Mode-Test
+
+
+
+---
+
+
+
+## 5. Wichtige Dateien
+
+
+
+| Datei | Rolle |
+
+|---|---|
+
+| `apps/server/src/app.ts` | Alle REST-Routen, WebSocket-Setup, Enforcement-Timer |
+
+| `apps/server/src/{auth,friendships,rooms,usage,voice,enforcement}.ts` | Kernlogik |
+
+| `apps/server/src/db/{schema,client}.ts`, `apps/server/drizzle/` | Persistenz (Drizzle-Schema + generierte Migration + Journal) |
+
+| `apps/server/drizzle.config.ts` | Drizzle-Kit-Konfiguration |
+
+| `apps/server/tests/e2e.test.ts`, `apps/server/scripts/e2e-live.mjs` | E2E-Tests (in-process bzw. gegen laufende Services) |
+
+| `apps/server/src/config.ts`, `.env.example`, `docker-compose.yml` | Deployment-Konfiguration |
+
+| `apps/client/src-tauri/tauri.conf.template.json`, `scripts/{prepare-tauri-config,create-latest-json,generate-icons}.mjs` | Windows-Release-Bausteine |
+
+| `apps/web/src/App.tsx` | Eltern-Dashboard |
+
+| `apps/client/src/App.tsx`, `VoicePanel.tsx`, `voice.ts`, `hotkey.ts`, `updater.ts`, `autostart.ts` | Desktop-Client |
+
+| `apps/client/src-tauri/src/lib.rs` | Tray + Plugins |
+
+| `apps/client/src-tauri/tauri.conf.template.json` | Update-Endpoint-Template |
+
+| `.github/workflows/release-windows.yml` | Signierter Release |
+
+| `PROJEKT.md` | Dieses Dokument |
+
+
+
+---
+
+
+
+## 6. Start und Tests
+
+
+
+```bash
+
+cd kidsplace-v2
+
+cp .env.example .env
+
+docker compose up -d
+
+corepack pnpm install --allow-build=esbuild
+
+corepack pnpm -r build
+
+corepack pnpm test
+
+corepack pnpm dev:server   # :3001
+
+corepack pnpm dev:web      # :5173
+
+corepack pnpm dev:client   # :5174
+
+corepack pnpm --filter @kidsplace/client tauri:dev
+
+corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/6379)
+
+```
+
+
+
+**Letzter verifizierter Stand:** `corepack pnpm test` → **16/16 grün** (14 Server-Tests inkl. HTTP+WS-E2E, 2 Client-Tests); `corepack pnpm -r build` → alle Pakete fehlerfrei. `drizzle-kit generate` → „No schema changes, nothing to migrate".
+
+
+
+---
+
+
+
+## 7. Abweichungen vom vorgegebenen Plan (bitte abgleichen!)
+
+
+
+1. **Eltern-Dashboard Pfad:** Vorgabe war „z. B. unter `/parents`". Umgesetzt als **eigene App** auf `:5173`, nicht als Route im Server-Frontend. Beide teilen sich dieselbe API.
+
+2. **Migrationen – behoben:** `drizzle.config.ts` wurde ergänzt, das Drizzle-Schema um den Unique-Constraint `friendships_requester_addressee_unique` sowie die Indizes `idx_friendships_status` und `idx_messages_room` erweitert. `drizzle-kit generate` erzeugt `apps/server/drizzle/0000_petite_doctor_strange.sql`; ein zweiter Lauf meldet **„No schema changes, nothing to migrate"**. Die alte handgeschriebene `migrations/0000_init.sql` wurde entfernt. Der Server nutzt jetzt den Drizzle-Migrator (`drizzle.__drizzle_migrations`) für PGlite **und** PostgreSQL – idempotent bei jedem Start. `db:migrate` verweist auf `src/db/apply.ts` (existiert jetzt).
+
+3. **Tests – teilweise behoben:** In dieser Umgebung bleiben Docker/Rust/Postgres/Redis nicht installiert. Ergänzt wurden aber ein **E2E-Test über echtes HTTP + WebSocket** (`tests/e2e.test.ts`, in-process mit PGlite/ioredis-mock) und ein **Live-E2E-Skript** (`scripts/e2e-live.mjs`) für laufende echte Services (`corepack pnpm test:live`).
+
+4. **Kein Browser-GUI-E2E:** Nach wie vor kein Playwright-Lauf für Dashboard/Client-Oberfläche. Die GUI wurde nicht automatisiert durchgeklickt.
+
+5. **Fastify statt Hono:** erlaubt, aber explizit dokumentiert.
+
+6. **Migrationslauf – behoben:** generierte Migration + Journal vorhanden, idempotenter Start-Migrationslauf implementiert (siehe Punkt 2). Gegen **echtes PostgreSQL 17** noch nicht ausgeführt (kein Docker hier).
+
+7. **pnpm nur über `corepack pnpm`** nutzbar; Root-Scripts rufen daher explizit `corepack pnpm` auf.
+
+8. **Erwachsenenmodus:** Erwachsene können sich gegenseitig ohne E-Mail-Verifikation/Rate-Limit befreunden (`approved` sofort). Bewusst einfach gehalten.
+
+9. **CORS – behoben:** `CORS_ORIGINS` in `.env` konfigurierbar, Defaults für `:5173`, `:5174`, `tauri://localhost`, `http://tauri.localhost`; `apps/web` und `apps/client` lesen zusätzlich `VITE_API_URL`.
+
+10. **Windows-Release – vorbereitet:** `bundle.icon` zeigt jetzt auf ein generiertes `icons/icon.ico` (Generatorskript vorhanden); der Workflow-Pfadfehler (absoluter Pfad + `kidsplace-v2/`-Präfix) ist behoben; `prepare-tauri-config.mjs` prüft in CI die Signing-Variablen.
+
+
+
+---
+
+
+
+## 8. Was fehlt / offene Punkte
+
+
+
+### Betrieb & Infrastruktur
+
+- [ ] Kein Hosting, keine Domain, kein Cloudflare-Tunnel (bewusst vertagt)
+
+- [ ] `docker compose up -d` hier lokal nie ausgeführt; auf **Proxmox-LXC VMID 203** ausgeführt ✓
+
+- [ ] Migrationen noch nicht gegen echtes PostgreSQL 17 auf Windows gelaufen; auf Proxmox gegen PG17 angewendet ✓
+
+- [ ] Keine Backups, kein Restore-Test, kein Monitoring/Logging-Setup
+
+
+
+### Release & Desktop
+
+- [ ] Tauri-Binary **nicht kompiliert** (kein Rust/Cargo hier); Icons sind aber vorhanden
+
+- [ ] Keine Signing-Keys hinterlegt; Workflow schreibt `latest.json`, wurde aber nie ausgeführt
+
+- [ ] Auto-Update nur im Browser-Fallback getestet; kein echter `latest.json`-Update-Lauf
+
+- [ ] Mobile-Tauri-Ziel nicht konfiguriert (nur responsives Web-Layout)
+
+
+
+### Laufzeitverifikation
+
+- [ ] Kein echter LiveKit-**Audio** (Browser-Mikrofon/WebRTC); Token-Ausgabe und LiveKit-Server-Erreichbarkeit gegen Proxmox geprüft ✓
+
+- [ ] Kein Browser-GUI-E2E (Eltern-Dashboard + Client)
+
+- [ ] Kein Belastungs-/Rate-Limit-Test
+
+- [ ] Zeitlimit-Trennung ist jetzt per HTTP+WS-E2E geprüft – aber noch nicht gegen echte Redis-/Postgres-Services
+
+
+
+### Feature-Lücken
+
+- [ ] Keine 2FA für Eltern (in v1 vorhanden, in v2 nicht übernommen)
+
+- [ ] Kein Datenexport / keine Kontolöschung (DSGVO)
+
+- [ ] Keine Threads, Umfragen, Server-Emojis oder Bots (v1-Features, nicht im v2-Spec)
+
+- [ ] Keine elterliche Benachrichtigung bei Zeitlimit-Ende (nur das Kind sieht es)
+
+- [ ] Keine harte Trennung auf exakte Sekunde (konfigurierbares Poll-Intervall, default 10 s)
+
+- [ ] Kein Audit-UI, obwohl `audit_log` gefüllt wird
+
+
+
+### Recht / Datenschutz
+
+- [ ] Keine rechtliche Prüfung (DSGVO Art. 8 / COPPA), kein Impressum, keine Datenschutzerklärung
+
+- [ ] Keine Auftragsverarbeitungs-Verträge mit Hosting/LiveKit geprüft
+
+
+
+### Windows-Release-Checkliste (exakte Schritte)
+
+1. **Rust installieren:** `https://rustup.rs` → `rustup default stable`.
+
+2. **Signing-Keys erzeugen** (auf einem Windows-Rechner): `npx @tauri-apps/cli signer generate -w .tauri/kidsplace.key`. Ausgabe: öffentlicher Key (`pubkey`) und Datei `kidsplace.key`.
+
+3. **GitHub Secrets** im Repo setzen: `TAURI_SIGNING_PRIVATE_KEY` = Inhalt von `kidsplace.key`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` = Passphrase (leer, falls keine), `TAURI_SIGNING_PUBLIC_KEY` = pubkey (ohne Anführungszeichen).
+
+4. **Version anheben:** `package.json` und `src-tauri/tauri.conf.template.json` auf `0.1.0` (oder höher) halten.
+
+5. **Tag pushen:** `git tag v0.1.0 && git push origin v0.1.0`.
+
+6. **Workflow prüfen:** `.github/workflows/release-windows.yml` baut NSIS, erzeugt `.sig` und `latest.json` und veröffentlicht beides im Release.
+
+7. **Client-Update testen:** installierte App starten → Startup-Check oder „Nach Updates prüfen" → Download/Install → `relaunch()`.
+
+
+
+---
+
+
+
+## 9. Fortlaufendes Änderungsprotokoll
+
+
+
+| Datum | Etappe | Änderung |
+
+|---|---|---|
+
+| 2026-11-30 | 1 | Monorepo, Schema, Auth, Freundschaftsfreigaben, Chat, Dashboard, Tauri-Updater-Grundgerüst |
+
+| 2026-11-30 | 2 | LiveKit-Token/Service, Warteraum, PTT/VAD, Tray, Hotkey, Auto-Update-Logik |
+
+| 2026-11-30 | 3 | Harte Live-Trennung, Responsive Client, Erwachsenenmodus; altes v1-Server-Process gestoppt |
+
+| 2026-11-30 | Laufzeit | `drizzle.config.ts` + generierte Migration + idempotenter Drizzle-Migrator; Schema-Drift behoben; CORS konfigurierbar; `.env.example`/Compose konsistent; HTTP+WS-E2E + Live-E2E-Skript; Tauri-Icons und Release-Pfadfehler korrigiert; `PROJEKT.md` aktualisiert |
+
+| 2026-11-30 | Proxmox | Separater Test-LXC `kidsplace-test` (VMID 203, Debian 13, privileged+nesting, tag `kidsplace-test`) angelegt; Docker/Compose + Node 24 installiert; Postgres 17 + Redis 7 + LiveKit hochgezogen; App gebaut + migriert; **Live-E2E (`test:live`) erfolgreich**; dotenv-Pfad korrigiert; `@types/node` ergänzt |
+
+| 2026-11-30 | Vollinstallation | Auf LXC 203 zusätzlich Rust (cargo/rustc/rustup), build-essential, clang, libssl-dev, WebKit2GTK/Tauri-Deps, NSIS (`makensis`); Dashboard `:5173` und Client `:5174` produktiv gestartet |
+
+| 2026-11-30 | systemd | `deploy/systemd/` (`kidsplace.target`, `kidsplace-server`, `kidsplace-web`, `kidsplace-client`) auf LXC 203 installiert + `enable` + `start`, `Restart=always`; Docs `docs/windows-tauri-setup.md` |
+
+| 2026-11-30 | Einfache Weitergabe | `deploy/windows/BuddyBase.exe` (Windows-GUI-Launcher, `mingw-w64`, öffnet `http://192.168.2.162:5173`), `Start-BuddyBase.bat`, `README-START.txt`; **nicht** eigenständiges Offline-.exe |
+
+| 2026-11-30 | Aufräumen | Alte v1-Version aus dem Projektwurzelverzeichnis entfernt; Backup `kidsplace-v1-backup.tar.gz`; nur `kidsplace-v2` bleibt |
+
+
+
+---
+
+
+
+## 10. Nächste sinnvolle Schritte (Vorschlag)
+
+
+
+1. **Lokal starten:** `cp .env.example .env`, `docker compose up -d`, `corepack pnpm install --allow-build=esbuild`, `corepack pnpm -r build`.
+
+2. **Server/Dienste:** `corepack pnpm db:migrate` (optional, der Server tut es beim Start), `corepack pnpm dev:server`, `corepack pnpm dev:web`, `corepack pnpm dev:client`.
+
+3. **E2E gegen echte Dienste:** `corepack pnpm test:live` (prüft Registrierung, Freigaben, Chat, WS, Warnung/4403, REST-/Voice-Sperre).
+
+4. **Manueller Voice-Test:** Im Dashboard einen Voice-Raum anlegen, im Client betreten, zweiten Browser/Client dazunehmen, PTT (Strg+Umschalt+M) bzw. VAD testen, Raum verlassen.
+
+5. **Windows:** Rust installieren, `tauri:dev`, danach Signing-Secrets setzen und `v0.1.0`-Tag pushen.
+
+6. **Betrieb:** Cloudflare Tunnel, TLS, Backups, Domain; danach Datenschutz/Impressum/Eltern-Einwilligung klären.
+
+
+
+| 2026-11-30 | BuddyBase + CI | App heißt **BuddyBase**; BuddyBase-Design-System auf pps/client (Kids Dark + Adult-Mode) und pps/web (Parent Light); data-theme=kids/parent; apps/client Open-Source MIT + GitHub-ready; PUBLISHING.md, pps/client/LICENSE, pps/client/README; Release-Workflow korrigiert |
+
+
+
+| 2026-11-30 | VPS | 1blu-VPS Ubuntu 24.04 178.254.25.168, root SSH; Docker/Compose + Node 24 + pnpm; BuddyBase /opt/buddybase; .env; systemd uddybase-*; :3001, :5173, :5174; API pp=BuddyBase; einfaches BuddyBase.exe |
+
+
+
+| 2026-11-30 | Realer Windows-Client | pps/client Tauri v2 echter Windows-Client; single-instance, close-to-tray, tray quit, global PTT Ctrl+Shift+M, own WebRTC voice; BuddyBase-WebLauncher.exe ist nur Web-Starter; Voice-Overlay offen; pps/client/WINDOWS-CLIENT.md |
+
 
 ---
 
@@ -234,7 +463,8 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 
 - **Release:** `apps/client` ist als echter Tauri-v2-Windows-**NSIS-Installer** ausgelegt; `.github/workflows/release-windows.yml`, `v*.*.*`, GitHub Release `latest.json`, signiertes Auto-Update; **keine Secrets im Repo**.
 - **Open Source:** Client `apps/client`, Server `apps/server`, Eltern-Dashboard `apps/web`, `packages/shared` unter **MIT**; die Webpage liegt in einem separaten privaten Repo; Server kann separat in **öffentliches** `https://github.com/Flyhton/buddybase-server` gepackt werden.
-- **Server-Adresse:** Standard **`https://buddy-base.de`**; NSIS-Seite **BuddyBase-Server** vor Finish lässt Eltern einen anderen Server hinzufügen (`http://`/`https://`); `server-url.txt`; später Einstellungen → Server-Adresse; `VITE_API_URL`; Tauri `get_server_url`/`set_server_url`.
+- **Server-Adresse:** Standard **`https://buddy-base.de`**; NSIS-Seite **BuddyBase-Server** vor Finish lässt Eltern einen anderen Server hinzufügen (`http://`/`https://`); `server-url.txt`; später Einstellungen → Server-Adresse; `VITE_API_URL`; Tauri `get_server_url`/`set_server_url`.
+
 
 ## 2026-12-04 — Phase 0: Sicherheits-Härtung (ohne E2EE)
 
@@ -303,7 +533,8 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 - **Tests:** 64 Server- + 2 Client-Tests grün.
 ## 2026-12-05 – Räume mit Chat + Voice und Admin-Härtung
 
-- **Raumtyp mixed:** Migration  018 erweitert oom_type; ein Raum kann Chat und Voice gleichzeitig. Server erlaubt Chat-Nachrichten und Voice-Token für denselben Raum; Dashboard kann Chat/Voice/Chat+Voice umstellen; der Client zeigt Chat plus aufklappbaren Voice-Bereich.
+- **Raumtyp mixed:** Migration  018 erweitert 
+oom_type; ein Raum kann Chat und Voice gleichzeitig. Server erlaubt Chat-Nachrichten und Voice-Token für denselben Raum; Dashboard kann Chat/Voice/Chat+Voice umstellen; der Client zeigt Chat plus aufklappbaren Voice-Bereich.
 - **Admin-2FA verpflichtend:** Admin-Konten ohne TOTP können nur /me und die 2FA-Setup-Endpunkte nutzen; alle anderen Admin-Aktionen liefern ADMIN_2FA_SETUP_REQUIRED.
 - **Admin-Passwortwechsel:** POST /api/admin/password mit aktuellem Passwort; UI-Formular unter Sicherheit.
 - **Netzwerk-Härtung:** TRUST_PROXY=true für echte Client-IPs hinter Apache, optionale ADMIN_ALLOWED_IPS-Allowlist (leer = alle), IP wird im Audit-Log gespeichert.
@@ -341,11 +572,15 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 - **Verifikation:** Login, Übersicht, Familien, Audit, Sicherheit und Mobile-Ansicht per Playwright mit gemockten API-Daten geprüft.
 ## 2026-12-06 – Raum-Archiv (Variante 2: ausgeblendet, Daten bleiben)
 
-- **Datenmodell:** ooms.archived_at + ooms.archived_by (Migration  019), rchived_by mit ON DELETE SET NULL.
+- **Datenmodell:** 
+ooms.archived_at + 
+ooms.archived_by (Migration  019), rchived_by mit ON DELETE SET NULL.
 - **API:** POST /api/rooms/:id/archive, POST /api/rooms/:id/restore; GET /api/rooms und /api/parent/overview liefern nur aktive Räume, rchivedRooms separat.
 - **Durchsetzung:** ensureCanUseRoom blockt archivierte Räume (ROOM_ARCHIVED) für Chat, Voice-Token, Calls und Join. Archivieren beendet laufende Voice-Teilnahmen und aktive Raum-Anrufe.
 - **Dashboard:** „Archivieren“ in der Raumverwaltung; Archivbereich mit „Wiederherstellen“ und „Endgültig löschen“ (PIN-geschützt). Verlauf/Envelopes bleiben bei Archivierung erhalten.
-- **Audit:** oom.archived, oom.restored.
+- **Audit:** 
+oom.archived, 
+oom.restored.
 - **Tests:** 73 Server- + 2 Client-Tests grün.
 ## 2026-12-06 – Mobile P2-Raum-Administration
 
@@ -360,7 +595,8 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 ## 2026-12-06 – Website-SEO/A11y und Dashboard-Deep-Links
 
 - **Website-Partials:** Header/Footer in uddybase-www/src/partials zentralisiert, Vite-Plugin ersetzt <!-- @include header|footer --> in Dev und Build.
-- **SEO:** OG-/Twitter-Tags, Canonical, og-buddybase.jpg (1200x630), sitemap.xml und obots.txt für alle öffentlichen Seiten.
+- **SEO:** OG-/Twitter-Tags, Canonical, og-buddybase.jpg (1200x630), sitemap.xml und 
+obots.txt für alle öffentlichen Seiten.
 - **A11y:** Skip-Link, globale :focus-visible-Ringe, prefers-reduced-motion, Tastatur-PTT und kontrastierendes on-primary-container auf Teal-Buttons.
 - **Assets:** Hero 3x-Upscale, 2x-WebP-Varianten mit srcset für Kids-/Content-Bilder.
 - **Release-Anzeige:** site.js liest das neueste GitHub-Release über die API und aktualisiert Versionslabels sowie Download-Links; statischer Fallback bleibt.
@@ -407,3 +643,9 @@ o_auto_calls).
 - **Dashboard:** Checkbox „Unbegrenztes Tagesbudget“ deaktiviert die Minuten-Eingabe; Anzeige „Unbegrenzt“ statt Restzeit/Balken.
 - **Client:** Usage-Badge und Freundes-/Kindansicht zeigen „Kein Tageslimit“; Onboarding bietet unbegrenztes Budget an.
 - **Tests:** 78 Server- + 2 Client-Tests grün, inkl. Enforcement-Test für unbegrenztes Budget.
+
+## 2026-12-06 – Klickbare Sicherheitsregeln
+
+- **Dashboard:** Die Statuskarten unter „Aktive Sicherheitsregeln“ sind jetzt Buttons. Ein Klick öffnet „Regeln anpassen“, scrollt zum passenden Feld und fokussiert es.
+- **Ziele:** App-Fenster, PTT-Pflicht, Fremde Anfragen, Voice, Chat-Filter, Chat/Voice-Fenster, Vorwarnung und Auto-Anrufe.
+- **A11y:** `type="button"`, `title`, sichtbarer Tune-Indikator, Tastaturfokus und `focus-visible`-Ring.
