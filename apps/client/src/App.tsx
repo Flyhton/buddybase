@@ -1058,6 +1058,7 @@ export function App() {
 
   // --- Child view ---
   const activeRoomObj = activeRoom ? rooms.find((room) => room.id === activeRoom) : undefined;
+  const activeFriendship = activeRoomObj?.type === 'dm' ? friendships.find((friendship) => friendship.roomId === activeRoom) : undefined;
   const textRooms = rooms.filter((room) => room.type !== 'voice');
   const voiceRooms = rooms.filter((room) => room.type === 'voice' || room.type === 'mixed');
   const railActive = settingsOpen ? 'settings' : !activeRoomObj ? 'friends' : activeRoomObj.type === 'voice' ? 'voice' : 'squads';
@@ -1189,8 +1190,11 @@ export function App() {
               )}
               {friendship.status === 'approved' && friendship.roomId && (
                 <>
-                  <button onClick={() => void openRoom(friendship.roomId!)}>Chat</button>
-                  <button onClick={() => void startCall(friendship.roomId!)}>Anrufen</button>
+                  {!friendship.pausedAt && <button onClick={() => void openRoom(friendship.roomId!)}>Chat</button>}
+                  {!friendship.pausedAt && friendship.voiceAllowed !== false && friendship.callsAllowed !== false && (
+                    <button onClick={() => void startCall(friendship.roomId!)}>Anrufen</button>
+                  )}
+                  {friendship.pausedAt && <small>pausiert</small>}
                 </>
               )}
               {!friendship.family && (
@@ -1624,7 +1628,7 @@ export function App() {
                 </div>
               </div>
               {(activeRoomObj?.type === 'dm' || activeRoomObj?.id.startsWith('fam_')) && (
-                <button type="button" className="ghost hero-action" onClick={() => void startCall(activeRoom!)}>
+                <button type="button" className="ghost hero-action" disabled={Boolean(activeFriendship?.pausedAt) || (activeRoomObj?.type === 'dm' && (activeFriendship?.voiceAllowed === false || activeFriendship?.callsAllowed === false))} onClick={() => void startCall(activeRoom!)}>
                   <span className="msr">call</span> {activeRoomObj?.type === 'dm' ? 'Anrufen' : 'Familie anrufen'}
                 </button>
               )}
@@ -1634,6 +1638,16 @@ export function App() {
                 </button>
               )}
             </header>
+            {activeFriendship?.pausedAt && (
+              <div className="muted" style={{ padding: '8px 12px' }}>
+                Diese Freundschaft ist von den Eltern pausiert. Chat und Voice sind gesperrt.
+              </div>
+            )}
+            {!activeFriendship?.pausedAt && activeFriendship?.voiceAllowed === false && (
+              <div className="muted" style={{ padding: '8px 12px' }}>
+                Voice und Anrufe sind für diese Freundschaft von den Eltern deaktiviert.
+              </div>
+            )}
             {(activeCallRoomId === activeRoom || (activeRoomObj?.type === 'mixed' && voicePaneOpen)) && (
               <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
                 <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)?.name ?? 'Anruf'} waitingCount={voiceWaiting} waitingRoomMin={rooms.find((room) => room.id === activeRoom)?.waitingRoomMin ?? 2} autoJoin={activeCallRoomId === activeRoom} startMuted={muteOnJoin} onStartMutedApplied={() => setMuteOnJoin(false)} accountId={account?.id ?? ''} />

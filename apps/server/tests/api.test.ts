@@ -129,6 +129,44 @@ describe('Etappe 1: Fundament, Auth, Freundschaften, Chat', () => {
     expect(blocked.statusCode).toBe(403);
   });
 
+  it('Eltern können Freundschaften pausieren und Voice/Anrufe getrennt sperren', async () => {
+    const friends = (await call('GET', '/api/friends', undefined, 'childA')).json();
+    const friendship = friends.friendships.find((item: any) => item.status === 'approved');
+    expect(friendship).toBeTruthy();
+    const friendshipId = friendship.id as string;
+    const roomId = friendship.roomId as string;
+
+    const paused = await call('PATCH', `/api/parent/friendships/${friendshipId}`, { paused: true }, 'parentA');
+    expect(paused.statusCode).toBe(200);
+    expect(paused.json().friendship.pausedAt).toBeGreaterThan(0);
+    const blockedChat = await call('POST', `/api/rooms/${roomId}/messages`, { body: 'Pausiert' }, 'childA');
+    expect(blockedChat.statusCode).toBe(403);
+    expect(blockedChat.json().code).toBe('FRIENDSHIP_PAUSED');
+
+    const resumed = await call('PATCH', `/api/parent/friendships/${friendshipId}`, { paused: false, voiceAllowed: false }, 'parentA');
+    expect(resumed.statusCode).toBe(200);
+    const chatStillAllowed = await call('POST', `/api/rooms/${roomId}/messages`, { body: 'Text bleibt' }, 'childA');
+    expect(chatStillAllowed.statusCode).toBe(201);
+    const voiceBlocked = await call('POST', '/api/voice/token', { roomId }, 'childA');
+    expect(voiceBlocked.statusCode).toBe(403);
+    expect(voiceBlocked.json().code).toBe('FRIENDSHIP_VOICE_DISABLED');
+    const callBlocked = await call('POST', '/api/calls/start', { roomId }, 'childA');
+    expect(callBlocked.statusCode).toBe(403);
+    expect(callBlocked.json().code).toBe('FRIENDSHIP_VOICE_DISABLED');
+
+    const callsOff = await call('PATCH', `/api/parent/friendships/${friendshipId}`, { voiceAllowed: true, callsAllowed: false }, 'parentA');
+    expect(callsOff.statusCode).toBe(200);
+    const callBlockedOnly = await call('POST', '/api/calls/start', { roomId }, 'childA');
+    expect(callBlockedOnly.statusCode).toBe(403);
+    expect(callBlockedOnly.json().code).toBe('FRIENDSHIP_CALLS_DISABLED');
+
+    const restored = await call('PATCH', `/api/parent/friendships/${friendshipId}`, { paused: false, voiceAllowed: true, callsAllowed: true }, 'parentA');
+    expect(restored.statusCode).toBe(200);
+    const audit = (await call('GET', '/api/parent/audit', undefined, 'parentA')).json();
+    expect(audit.entries.some((entry: any) => entry.action === 'friendship.paused')).toBe(true);
+    expect(audit.entries.some((entry: any) => entry.action === 'friendship.voice_restricted')).toBe(true);
+  });
+
   it('Warteräume und Zeitlimits', async () => {
     const created = await call('POST', '/api/rooms', { name: 'Warteraum', type: 'text' }, 'parentA');
     expect(created.statusCode).toBe(201);

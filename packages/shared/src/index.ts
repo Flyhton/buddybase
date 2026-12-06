@@ -38,6 +38,12 @@ export const pairingLoginSchema = z.object({
   code: z.string().regex(/^\d{6}$/),
 });
 
+export const friendshipRestrictionsSchema = z.object({
+  paused: z.boolean().optional(),
+  voiceAllowed: z.boolean().optional(),
+  callsAllowed: z.boolean().optional(),
+});
+
 export const pairingChildrenSchema = z.object({
   code: z.string().regex(/^\d{6}$/),
 });
@@ -332,6 +338,11 @@ export interface FriendshipView {
   family?: boolean;
   /** true, wenn der anfragende Elternteil (dieser Account) bereits freigegeben hat. */
   parentApprovedByMe?: boolean;
+  /** Eltern haben die Freundschaft pausiert (Text/Voice/Anrufe gesperrt). */
+  pausedAt?: number | null;
+  /** Voice im DM erlaubt; Anrufe separat. */
+  voiceAllowed?: boolean;
+  callsAllowed?: boolean;
 }
 
 export interface RoomView {

@@ -3,13 +3,13 @@ import { randomUUID } from 'node:crypto';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';
-import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, setRoomPauseSchema, setWaitingRoomSchema, familySettingsSchema, parentPinSchema, totpCodeSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
+import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, friendshipRestrictionsSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, setRoomPauseSchema, setWaitingRoomSchema, familySettingsSchema, parentPinSchema, totpCodeSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
 import { accountById, accountFromRequest, currentAuth, COOKIE_NAME, createChild, createSession, currentAccount, destroySession, login, publicAccount, registerAdult, requireAccount, requireAdult, updateAvatar, type AccountRow } from './auth.js';
 import { id } from './crypto.js';
 import { hashSecret, verifySecret } from './crypto.js';
 import { config, isTest } from './config.js';
 import { cache, presenceKey } from './cache.js';
-import { blockFriendship, childApprove, getFriendship, listFriendships, parentDecision, removeFriendship, requestFriendship } from './friendships.js';
+import { blockFriendship, childApprove, getFriendship, listFriendships, parentDecision, removeFriendship, requestFriendship, setFriendshipRestrictions } from './friendships.js';
 import { events } from './events.js';
 import { now } from './crypto.js';
 import { db } from './db/client.js';
@@ -48,6 +48,7 @@ const errorCodes: Record<string, number> = {
   USER_NOT_FOUND: 404, CHILDREN_ONLY: 403, ADULT_ONLY: 403, NOT_ALLOWED: 403,
   NOT_YOUR_CHILD: 403, REJECTED: 409, ROOM_NOT_FOUND: 404, ROOM_NOT_EMPTY: 409, ROOM_NOT_MANAGEABLE: 403, ROOM_PAUSED: 403, ROOM_ARCHIVED: 409, PARENT_PIN_REQUIRED: 403,
   FRIENDSHIP_NOT_APPROVED: 403, NOT_A_MEMBER: 403, INVALID_TARGET: 403,
+  FRIENDSHIP_PAUSED: 403, FRIENDSHIP_VOICE_DISABLED: 403, FRIENDSHIP_CALLS_DISABLED: 403, NOT_APPROVED: 409,
   VOICE_NOT_CONFIGURED: 503, VOICE_LIMIT: 403, USAGE_LIMIT: 403, USAGE_PAUSED: 403,
   CHAT_WINDOW: 403, VOICE_WINDOW: 403, CHAT_FILTERED: 403, PTT_REQUIRED: 403,
   BONUS_TASK_EXPIRED: 410, BONUS_CAP: 429,
@@ -1074,6 +1075,30 @@ export async function buildApp(): Promise<FastifyInstance> {
     } catch (error) { fail(reply, error); }
   });
 
+  app.patch('/api/parent/friendships/:id', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const { id: friendshipId } = request.params as { id: string };
+      const parent = currentAccount(request);
+      const friendship = await getFriendship(friendshipId);
+      if (!friendship) throw new Error('ROOM_NOT_FOUND');
+      const input = friendshipRestrictionsSchema.parse(request.body);
+      const updated = await setFriendshipRestrictions(friendship, parent, input);
+      const actions: string[] = [];
+      if (input.paused !== undefined) actions.push(input.paused ? 'friendship.paused' : 'friendship.resumed');
+      if (input.voiceAllowed !== undefined) actions.push(input.voiceAllowed ? 'friendship.voice_allowed' : 'friendship.voice_restricted');
+      if (input.callsAllowed !== undefined) actions.push(input.callsAllowed ? 'friendship.calls_allowed' : 'friendship.calls_restricted');
+      for (const action of actions) await audit(parent.id, action, `friendship:${friendshipId}`);
+      await reply.send({
+        friendship: {
+          id: updated.id,
+          pausedAt: updated.pausedAt ?? null,
+          voiceAllowed: updated.voiceAllowed,
+          callsAllowed: updated.callsAllowed,
+        },
+      });
+    } catch (error) { fail(reply, error); }
+  });
+
   app.delete('/api/parent/friendships/:id', { preHandler: requireAdult }, async (request, reply) => {
     try {
       await requireParentPin(request);
@@ -1437,7 +1462,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       const account = currentAccount(request);
       const room = await getRoom(body.roomId);
       if (!room || (room.type !== 'voice' && room.type !== 'mixed' && room.type !== 'dm')) throw new Error('ROOM_NOT_FOUND');
-      await ensureCanUseRoom(account, room.id);
+      await ensureCanUseRoom(account, room.id, 'voice');
       if (account.accountType === 'child') {
         const usage = await getUsageStatus(account.id);
         if (!usage.allowed) throw new Error('VOICE_LIMIT');
@@ -1504,7 +1529,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       await assertFeatureAllowed(account, 'voice');
       const { roomId } = (request.body ?? {}) as { roomId?: string };
       if (!roomId) throw new Error('ROOM_NOT_FOUND');
-      await ensureCanUseRoom(account, roomId);
+      await ensureCanUseRoom(account, roomId, 'call');
       const room = await getRoom(roomId);
       if (!room) throw new Error('ROOM_NOT_FOUND');
       // Familienräume sind auch als Textraum anrufbar (Geschwister-Call).
@@ -1554,6 +1579,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       const call = activeCalls.get(callId);
       if (!call) throw new Error('ROOM_NOT_FOUND');
       if (!call.targets.includes(account.id)) throw new Error('NOT_ALLOWED');
+      await ensureCanUseRoom(account, call.roomId, 'call');
       call.accepted.add(account.id);
       sendToAccount(call.from.id, { type: WS_EVENTS.callAccepted, callId, roomId: call.roomId, accountId: account.id });
       sendToAccount(account.id, { type: WS_EVENTS.callAccepted, callId, roomId: call.roomId, accountId: account.id });

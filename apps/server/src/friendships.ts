@@ -75,6 +75,9 @@ export async function requestFriendship(requester: AccountRow, targetUsername: s
     requesterParentApproved: adults,
     addresseeParentApproved: adults,
     rejectionReason: null,
+    pausedAt: null,
+    voiceAllowed: true,
+    callsAllowed: true,
     createdAt: now(),
     updatedAt: now(),
   };
@@ -198,6 +201,9 @@ export async function listFriendships(account: AccountRow): Promise<FriendshipVi
         : undefined,
       roomId: roomByFriendship.get(row.id) ?? null,
       createdAt: row.createdAt,
+      pausedAt: row.pausedAt ?? null,
+      voiceAllowed: row.voiceAllowed,
+      callsAllowed: row.callsAllowed,
     };
   });
 
@@ -222,6 +228,9 @@ export async function listFriendships(account: AccountRow): Promise<FriendshipVi
           roomId: familyRoomId,
           createdAt: sibling.createdAt,
           family: true,
+          pausedAt: null,
+          voiceAllowed: true,
+          callsAllowed: true,
         });
       }
     }
@@ -279,6 +288,31 @@ async function canManageFriendship(friendship: FriendshipRow, actor: AccountRow)
     return childIds.has(friendship.requesterId) || childIds.has(friendship.addresseeId);
   }
   return false;
+}
+
+export async function setFriendshipRestrictions(
+  friendship: FriendshipRow,
+  actor: AccountRow,
+  input: { paused?: boolean; voiceAllowed?: boolean; callsAllowed?: boolean },
+): Promise<FriendshipRow> {
+  if (actor.accountType !== 'adult') throw new Error('ADULT_ONLY');
+  const children = await db.select().from(accounts).where(eq(accounts.parentAccountId, actor.id));
+  const childIds = new Set(children.map((child) => child.id));
+  if (!childIds.has(friendship.requesterId) && !childIds.has(friendship.addresseeId)) {
+    throw new Error('NOT_YOUR_CHILD');
+  }
+  if (computeStatus(friendship) !== 'approved') throw new Error('NOT_APPROVED');
+  const [updated] = await db.update(friendships)
+    .set({
+      pausedAt: input.paused === undefined ? friendship.pausedAt : input.paused ? now() : null,
+      voiceAllowed: input.voiceAllowed ?? friendship.voiceAllowed,
+      callsAllowed: input.callsAllowed ?? friendship.callsAllowed,
+      updatedAt: now(),
+    })
+    .where(eq(friendships.id, friendship.id))
+    .returning();
+  emitFriendship(friendship.id, computeStatus(updated!));
+  return updated!;
 }
 
 export async function removeFriendship(friendship: FriendshipRow, actor: AccountRow): Promise<void> {

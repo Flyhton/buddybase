@@ -104,6 +104,9 @@ export function FriendsScreen({
 
   const renderFriend = (friendship: FriendshipView) => {
     const activeVoiceRoom = voiceRoomFor(friendship.peer, voiceOccupancy);
+    const paused = Boolean(friendship.pausedAt);
+    const voiceAllowed = friendship.voiceAllowed !== false;
+    const callsAllowed = friendship.callsAllowed !== false;
     return (
       <article className="friend-card" key={friendship.id}>
         <div className="friend-card-main">
@@ -115,36 +118,40 @@ export function FriendsScreen({
             <div className="friend-name-row">
               <strong>{friendship.peer.displayName}</strong>
               {friendship.family && <span className="friend-tag">Familie</span>}
-              {activeVoiceRoom && <span className="friend-tag teal">Im Voice</span>}
+              {paused && <span className="friend-tag">Pausiert</span>}
+              {!paused && !voiceAllowed && <span className="friend-tag">Voice aus</span>}
+              {activeVoiceRoom && voiceAllowed && <span className="friend-tag teal">Im Voice</span>}
             </div>
             <span className="friend-sub">
-              {activeVoiceRoom
-                ? `Im Sprachraum: ${roomName(activeVoiceRoom)}`
-                : friendship.peerOnline
-                  ? 'Online'
-                  : 'Offline'}
+              {paused
+                ? 'Von den Eltern pausiert'
+                : activeVoiceRoom && voiceAllowed
+                  ? `Im Sprachraum: ${roomName(activeVoiceRoom)}`
+                  : friendship.peerOnline
+                    ? 'Online'
+                    : 'Offline'}
             </span>
           </div>
         </div>
         <div className="friend-actions">
-          {activeVoiceRoom && (
+          {!paused && voiceAllowed && activeVoiceRoom && (
             <button type="button" onClick={() => onJoinVoice(activeVoiceRoom)}>
               <span className="msr">login</span> Beitreten
             </button>
           )}
-          {friendship.roomId && (
-            <>
-              <button type="button" className="ghost" onClick={() => onOpenRoom(friendship.roomId!)}>
-                <span className="msr">forum</span> Chat
-              </button>
-              <button type="button" className="ghost" onClick={() => onStartCall(friendship.roomId!)}>
-                <span className="msr">call</span> Anrufen
-              </button>
-            </>
+          {!paused && friendship.roomId && (
+            <button type="button" className="ghost" onClick={() => onOpenRoom(friendship.roomId!)}>
+              <span className="msr">forum</span> Chat
+            </button>
           )}
-          {!friendship.roomId && !activeVoiceRoom && (
-            <span className="muted">Chat nach Eltern-Freigabe</span>
+          {!paused && voiceAllowed && callsAllowed && friendship.roomId && (
+            <button type="button" className="ghost" onClick={() => onStartCall(friendship.roomId!)}>
+              <span className="msr">call</span> Anrufen
+            </button>
           )}
+          {!paused && !voiceAllowed && <span className="muted">Voice von Eltern deaktiviert</span>}
+          {!paused && voiceAllowed && !callsAllowed && <span className="muted">Anrufe von Eltern deaktiviert</span>}
+          {!friendship.roomId && !activeVoiceRoom && <span className="muted">Chat nach Eltern-Freigabe</span>}
         </div>
       </article>
     );

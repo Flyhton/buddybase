@@ -76,6 +76,11 @@ export const friendships = pgTable('friendships', {
   requesterParentApproved: boolean('requester_parent_approved').notNull().default(false),
   addresseeParentApproved: boolean('addressee_parent_approved').notNull().default(false),
   rejectionReason: text('rejection_reason'),
+  /** Eltern können eine bestehende Freundschaft pausieren, ohne sie zu widerrufen. */
+  pausedAt: bigint('paused_at', { mode: 'number' }),
+  /** Voice im DM erlaubt; Anrufe separat. Text bleibt bei Voice-Sperre erlaubt. */
+  voiceAllowed: boolean('voice_allowed').notNull().default(true),
+  callsAllowed: boolean('calls_allowed').notNull().default(true),
   createdAt: bigint('created_at', { mode: 'number' }).notNull(),
   updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
 }, (table) => [

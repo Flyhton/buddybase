@@ -237,7 +237,7 @@ export async function getRoom(roomId: string): Promise<RoomRow | undefined> {
   return (await db.select().from(rooms).where(eq(rooms.id, roomId)))[0];
 }
 
-export async function ensureCanUseRoom(account: AccountRow, roomId: string): Promise<RoomRow> {
+export async function ensureCanUseRoom(account: AccountRow, roomId: string, feature: 'chat' | 'voice' | 'call' = 'chat'): Promise<RoomRow> {
   const room = await getRoom(roomId);
   if (!room) throw new Error('ROOM_NOT_FOUND');
   if (room.archivedAt !== null) throw new Error('ROOM_ARCHIVED');
@@ -247,6 +247,11 @@ export async function ensureCanUseRoom(account: AccountRow, roomId: string): Pro
     if (!room.friendshipId) throw new Error('NOT_ALLOWED');
     const friendship = await getFriendship(room.friendshipId);
     if (!friendship || friendship.status !== 'approved') throw new Error('FRIENDSHIP_NOT_APPROVED');
+    if (friendship.pausedAt !== null) throw new Error('FRIENDSHIP_PAUSED');
+    if (feature === 'voice' && !friendship.voiceAllowed) throw new Error('FRIENDSHIP_VOICE_DISABLED');
+    if (feature === 'call' && (!friendship.voiceAllowed || !friendship.callsAllowed)) {
+      throw new Error(friendship.voiceAllowed ? 'FRIENDSHIP_CALLS_DISABLED' : 'FRIENDSHIP_VOICE_DISABLED');
+    }
     const member = await db.select().from(roomMembers)
       .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.accountId, account.id)));
     if (!member.length) throw new Error('NOT_A_MEMBER');

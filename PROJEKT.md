@@ -390,3 +390,11 @@ oAutoCalls pro Kind; Raum-Anrufe laden dieses Kind nicht mehr automatisch ein.
 - **Migration:**  020 (warning_minutes, 
 o_auto_calls).
 - **Tests:** 76 Server- + 2 Client-Tests grün.
+## 2026-12-06 – Per-Freundschafts-Restriktionen
+
+- **Datenmodell:** riendships.paused_at, oice_allowed, calls_allowed (Migration  021).
+- **API:** PATCH /api/parent/friendships/:id mit paused, oiceAllowed, callsAllowed; Audit riendship.paused/resumed, riendship.voice_restricted/allowed, riendship.calls_restricted/allowed.
+- **Durchsetzung:** ensureCanUseRoom prüft DM-Freundschaften je Feature; pausiert sperrt Text/Voice/Anrufe, Voice-Sperre lässt Text zu, Anruf-Sperre blockt nur Calls.
+- **Dashboard:** Pro Freundschaft Badges (Text/Voice/Anrufe), Pausieren/Fortsetzen, Voice- und Anruf-Toggle.
+- **Client:** Freundesliste und DM-Ansicht blenden Chat/Anrufen bei Pause bzw. Voice-/Anruf-Sperre aus; Hinweisbanner im DM. Der installierte v0.3.0-Client benötigt dafür ein neues Release; serverseitig ist die Sperre bereits aktiv.
+- **Tests:** 77 Server- + 2 Client-Tests grün (u. a. Pause, Text-bleibt, Voice-Sperre, Anruf-Sperre).

@@ -300,6 +300,9 @@ export function App() {
         ROOM_NOT_FOUND: 'Raum nicht gefunden.',
         ROOM_PAUSED: 'Dieser Raum ist von den Eltern pausiert.',
         ROOM_ARCHIVED: 'Dieser Raum ist archiviert. Bitte zuerst wiederherstellen.',
+        FRIENDSHIP_PAUSED: 'Diese Freundschaft ist von den Eltern pausiert.',
+        FRIENDSHIP_VOICE_DISABLED: 'Voice ist für diese Freundschaft von den Eltern deaktiviert.',
+        FRIENDSHIP_CALLS_DISABLED: 'Anrufe sind für diese Freundschaft von den Eltern deaktiviert.',
         NOT_ALLOWED: 'Diese Aktion ist für dieses Konto nicht erlaubt.',
         TOTP_REQUIRED: 'Bitte gib deinen 2FA-Code ein.',
         TOTP_INVALID: 'Der 2FA-Code ist ungültig.',
@@ -865,31 +868,50 @@ export function App() {
                 </div>
                 {friendFilter === 'approved' ? (
                   <>
-                    {visibleApproved.map((friendship) => (
-                      <div key={friendship.id} className="mb-2 flex items-center justify-between gap-space-sm rounded-xl bg-surface-container-low p-space-sm">
-                        <div className="min-w-0">
-                          <p className="font-label-md text-label-md text-on-surface">{friendship.peer.displayName}</p>
-                          <p className="font-body-sm text-body-sm text-on-surface-variant">Aktive Freundschaft · E2EE-Kanal freigegeben</p>
+                    {visibleApproved.map((friendship) => {
+                      const paused = Boolean(friendship.pausedAt);
+                      const voice = friendship.voiceAllowed !== false;
+                      const calls = friendship.callsAllowed !== false;
+                      return (
+                        <div key={friendship.id} className="mb-2 flex flex-col gap-2 rounded-xl bg-surface-container-low p-space-sm">
+                          <div className="flex items-center justify-between gap-space-sm">
+                            <div className="min-w-0">
+                              <p className="font-label-md text-label-md text-on-surface">{friendship.peer.displayName}</p>
+                              <div className="mt-1 flex flex-wrap gap-1.5">
+                                <span className={`rounded-full px-2 py-0.5 font-label-sm text-label-sm ${paused ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant' : 'bg-primary-container/15 text-primary'}`}>{paused ? 'Pausiert' : 'Text aktiv'}</span>
+                                <span className={`rounded-full px-2 py-0.5 font-label-sm text-label-sm ${voice ? 'bg-primary-container/15 text-primary' : 'bg-surface-container text-on-surface-variant'}`}>{voice ? 'Voice' : 'Voice aus'}</span>
+                                <span className={`rounded-full px-2 py-0.5 font-label-sm text-label-sm ${calls ? 'bg-primary-container/15 text-primary' : 'bg-surface-container text-on-surface-variant'}`}>{calls ? 'Anrufe' : 'Anrufe aus'}</span>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              className="shrink-0 rounded-xl bg-surface-container px-3 py-2 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50"
+                              onClick={() => {
+                                if (!window.confirm(`Freundschaft mit ${friendship.peer.displayName} wirklich widerrufen? Der DM-Raum wird dabei geschlossen.`)) return;
+                                void run(async () => {
+                                  const headers = await parentPinHeaders();
+                                  await api(`/parent/friendships/${friendship.id}`, { method: 'DELETE', headers });
+                                });
+                              }}
+                            >
+                              Widerrufen
+                            </button>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <button type="button" disabled={busy} className="rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 font-label-sm text-label-sm text-on-surface hover:bg-surface-container disabled:opacity-50" onClick={() => void run(() => patch(`/parent/friendships/${friendship.id}`, { paused: !paused }))}>
+                              {paused ? 'Fortsetzen' : 'Pausieren'}
+                            </button>
+                            <button type="button" disabled={busy} className="rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 font-label-sm text-label-sm text-on-surface hover:bg-surface-container disabled:opacity-50" onClick={() => void run(() => patch(`/parent/friendships/${friendship.id}`, voice ? { voiceAllowed: false, callsAllowed: false } : { voiceAllowed: true }))}>
+                              {voice ? 'Voice aus' : 'Voice an'}
+                            </button>
+                            <button type="button" disabled={busy || !voice} className="rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 font-label-sm text-label-sm text-on-surface hover:bg-surface-container disabled:opacity-50" onClick={() => void run(() => patch(`/parent/friendships/${friendship.id}`, { callsAllowed: !calls }))}>
+                              {calls ? 'Anrufe aus' : 'Anrufe an'}
+                            </button>
+                          </div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <span className="rounded-full bg-primary-container/15 px-3 py-1 font-label-sm text-label-sm text-primary">Aktiv</span>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            className="rounded-xl bg-surface-container px-3 py-2 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50"
-                            onClick={() => {
-                              if (!window.confirm(`Freundschaft mit ${friendship.peer.displayName} wirklich widerrufen? Der DM-Raum wird dabei geschlossen.`)) return;
-                              void run(async () => {
-                                const headers = await parentPinHeaders();
-                                await api(`/parent/friendships/${friendship.id}`, { method: 'DELETE', headers });
-                              });
-                            }}
-                          >
-                            Widerrufen
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                     {approvedFriendships.length === 0 && (
                       <div className="rounded-xl border border-outline-variant bg-surface-container-low px-5 py-8 text-center">
                         <span className="material-symbols-outlined text-[32px] text-primary">group_add</span>

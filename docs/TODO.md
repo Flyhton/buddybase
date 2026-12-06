@@ -92,7 +92,7 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 - [x] Eltern-PIN-Gate für destruktive Aktionen
 - [x] Self-Service-Passwort-Reset per E-Mail-Link (30 Min, Einmal-Token, beendet alle Sessions)
 - [x] Support-Aktion „2FA für Eltern zurücksetzen“ im Admin-Panel (inkl. Session-Widerruf und Audit)
-- [ ] Pro-Freundschaft Chat-/Voice-Rechte
+- [x] Pro-Freundschaft Chat-/Voice-Rechte: Eltern können eine freigegebene Freundschaft pausieren sowie Voice und Anrufe getrennt sperren; Text bleibt bei Voice-Sperre erlaubt.
 - [x] Elternseitiges Freundschafts-Widerrufen inkl. Audit
 - [x] Kind-Sitzungsübersicht (Gerät, Client-Typ, letzte Aktivität, E2EE-Schlüssel)
 - [x] Session-Kill pro Kindgerät und „alle Sitzungen beenden“
@@ -112,6 +112,7 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 - [ ] **Rechtsprüfung:** Impressum, Datenschutzerklärung, Auftragsverarbeitung und Kinder-/Jugendschutz-Vorgaben rechtlich prüfen.
 - [x] **coturn/TURN produktiv:** `turn.buddy-base.de` mit Let's-Encrypt-Zertifikat, Ports 3478/tcp+udp und 5349/tcp+udp, `TURN_HOST`/`TURN_SHARED_SECRET` gesetzt; UDP-, TCP- und TLS-TURN-Allocation sowie `certbot renew --dry-run` erfolgreich getestet. Setup: `deploy/coturn/setup-turn-prod.sh`.
 - [ ] **Manuelle Windows-Abnahme v0.3.0:** 2er-DM, Trust-Blockade, 3er-Familienraum-Rotation, Voice-E2EE mit Late-Joiner/Leave-Epoch/15-min-Rotation, TURN-Fallback bei blockiertem UDP, Refresh-Rotation/Reuse-Kill, Geräte-Widerruf, neue Freunde-/Anruf-/Avatar-Ansicht. Checkliste: `docs/WINDOWS_ACCEPTANCE_v0.3.0.md`.
+- [ ] **Windows-Client-Release für Freundschafts-Restriktionen:** Server blockt bereits; der installierte v0.3.0-Client zeigt die neuen Badges/Buttons noch nicht. Neuen Client bauen und veröffentlichen.
 - [x] **TOTP-Secret at rest:** AES-256-GCM mit `TOTP_ENCRYPTION_KEY` (Fallback: Ableitung aus `SESSION_PEPPER`); alte Klartext-Secrets werden weiter gelesen.
 - [x] **2FA-/PIN-Brute-Force-Schutz:** 5 Fehlversuche pro 15 Minuten, danach `TOTP_LOCKED` bzw. `PARENT_PIN_LOCKED`.
 - [ ] **Windows-Authenticode-Signatur:** Der Installer ist Tauri-Updater-signiert, aber nicht Authenticode-signiert; SmartScreen kann warnen. Für vertrauenswürdige Verteilung ist ein Windows-Code-Signing-Zertifikat nötig.
