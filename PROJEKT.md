@@ -378,3 +378,15 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 - **Remote:** git@github.com:Flyhton/buddybase-www.git, Branch main trackt origin/main.
 - **Commit:** 8fb3905 (SEO, Partials, A11y, Release-Sync) gepusht; Arbeitsbaum sauber.
 - **Zugang:** separater Deploy-Key mit Schreibrecht, da der bestehende Key an das Monorepo gebunden war.
+## 2026-12-06 – Quick Wins: CPU/Disk, Live-Voice und Zeitlimit-Regeln
+
+- **Admin:** Host-CPU aus /proc/stat und Disk-Belegung aus df -Pk / in der Übersicht „Server & Datenbank“; Fallbacks auf 
+/a unter Windows/ohne Rechte.
+- **Eltern-Dashboard:** Räume liefern oiceParticipants aus LiveKit und zeigen zusätzlich zur Mitgliederzahl die aktuell im Voice aktiven Personen.
+- **Zeitlimits:** warningMinutes (1–15, Default 5) pro Kind konfigurierbar; Enforcement nutzt die kinderspezifische Vorwarnzeit statt fest 5 Minuten.
+- **Anrufe:** 
+oAutoCalls pro Kind; Raum-Anrufe laden dieses Kind nicht mehr automatisch ein.
+- **Medienfilter:** bewusst offen – unter E2EE keine serverseitige Klartextprüfung möglich; eigenes Client-/Scan-Design nötig.
+- **Migration:**  020 (warning_minutes, 
+o_auto_calls).
+- **Tests:** 76 Server- + 2 Client-Tests grün.

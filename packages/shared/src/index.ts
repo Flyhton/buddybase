@@ -136,6 +136,8 @@ export const screenTimeSchema = z.object({
   pttRequired: z.boolean().optional(),
   blockStrangers: z.boolean().optional(),
   dmVoiceOnly: z.boolean().optional(),
+  warningMinutes: z.number().int().min(1).max(15).optional(),
+  noAutoCalls: z.boolean().optional(),
   chatFilter: z.enum(['aus', 'normal', 'streng']).optional(),
   timezone: z.string().min(1).max(64).optional(),
 });
@@ -263,6 +265,10 @@ export interface ScreenTimeRules {
   pttRequired: boolean;
   blockStrangers: boolean;
   dmVoiceOnly: boolean;
+  /** Vorwarnung vor dem Tageslimit in Minuten. */
+  warningMinutes: number;
+  /** Keine automatische Aufnahme in Raum-Anrufe. */
+  noAutoCalls: boolean;
   chatFilter: 'aus' | 'normal' | 'streng';
   pausedUntil: number | null;
   timezone: string;
@@ -341,6 +347,8 @@ export interface RoomView {
   waitingRoomMin: number;
   /** Archiviert = aus dem aktiven Betrieb ausgeblendet, Daten bleiben erhalten. */
   archivedAt?: number | null;
+  /** Aktuelle Voice-Teilnehmer (LiveKit), nur in der Eltern-Übersicht gesetzt. */
+  voiceParticipants?: number;
   /** Globaler, schreibgeschuetzter Info-Kanal (z. B. BuddyBase Info). */
   system?: boolean;
 }
@@ -403,6 +411,7 @@ export interface UsageStatus {
   usedSeconds: number;
   limitSeconds: number;
   bonusSeconds: number;
+  warningSeconds: number;
   reason: 'ok' | 'limit' | 'window' | 'paused';
 }
 

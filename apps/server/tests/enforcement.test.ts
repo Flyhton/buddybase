@@ -19,7 +19,7 @@ function session(overrides: Partial<EnforcedSession> = {}): EnforcedSession & { 
 describe('Harte Live-Durchsetzung', () => {
   it('beendet WebSocket und Voice bei Limit-Ablauf', async () => {
     const status: UsageStatus = {
-      allowed: false, usedSeconds: 3600, limitSeconds: 3600, bonusSeconds: 0, reason: 'limit',
+      allowed: false, usedSeconds: 3600, limitSeconds: 3600, bonusSeconds: 0, warningSeconds: 300, reason: 'limit',
     };
     const active = session();
     const ended: string[] = [];
@@ -41,7 +41,7 @@ describe('Harte Live-Durchsetzung', () => {
 
   it('warnt einmalig vor Ablauf', async () => {
     const status: UsageStatus = {
-      allowed: true, usedSeconds: 3300, limitSeconds: 3600, bonusSeconds: 0, reason: 'ok',
+      allowed: true, usedSeconds: 3300, limitSeconds: 3600, bonusSeconds: 0, warningSeconds: 300, reason: 'ok',
     };
     const active = session();
     const warningSent = new Set<string>();
@@ -60,10 +60,31 @@ describe('Harte Live-Durchsetzung', () => {
     expect(active.closed).toBeNull();
   });
 
+  it('nutzt die konfigurierte Vorwarnzeit pro Kind', async () => {
+    let warningSeconds = 60;
+    const active = session();
+    const warningSent = new Set<string>();
+    const deps = {
+      getStatus: async () => ({ allowed: true, usedSeconds: 3300, limitSeconds: 3600, bonusSeconds: 0, warningSeconds, reason: 'ok' as const }),
+      endSession: async () => undefined,
+      removeVoice: async () => undefined,
+      voiceRoomOf: () => undefined,
+      onEnded: () => undefined,
+      warningSent,
+    };
+
+    await enforceLimits([active], deps);
+    expect(active.sent.filter((item) => item.type === 'usage:warning')).toHaveLength(0);
+
+    warningSeconds = 360;
+    await enforceLimits([active], deps);
+    expect(active.sent.filter((item) => item.type === 'usage:warning')).toHaveLength(1);
+  });
+
   it('lässt Erwachsene unangetastet', async () => {
     const active = session({ accountType: 'adult', accountId: 'adult_1' });
     await enforceLimits([active], {
-      getStatus: async () => ({ allowed: false, usedSeconds: 10, limitSeconds: 10, bonusSeconds: 0, reason: 'limit' }),
+      getStatus: async () => ({ allowed: false, usedSeconds: 10, limitSeconds: 10, bonusSeconds: 0, warningSeconds: 300, reason: 'limit' }),
       endSession: async () => undefined,
       removeVoice: async () => undefined,
       voiceRoomOf: () => undefined,

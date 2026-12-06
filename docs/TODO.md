@@ -54,7 +54,7 @@ setzt die Rechte in einem Schritt.
 - [x] **Eigenständiger Admin-Bereich** (`/admin`) mit separaten Betreiber-Konten, nicht Teil der Familien-/Elternkonten.
 - [x] **Zugangsschutz:** eigene Admin-Rolle, 2FA/TOTP, Audit-Log für jede Admin-Aktion. IP-Allowlist bleibt optional.
 - [x] **Server-Statistiken:** aktive Familien/Kinder/Sessions, Voice-Teilnehmer, Raumzahl, Nachrichten-/DB-Größe, RAM, Uptime, Traffic, Fehler-/Limit-Zähler, Mailversand-Status, LiveKit-Status.
-- [ ] **Host-CPU-/Disk-Auslastung:** im Admin-Panel noch nicht erfasst (nur RAM, DB-Größe, Uptime und Netzwerk).
+- [x] **Host-CPU-/Disk-Auslastung:** CPU aus `/proc/stat`, Disk-Belegung aus `df -Pk /`; im Admin-Panel unter „Server & Datenbank“ sichtbar.
 - [x] **Traffic-Monitoring:** Host-RX/TX live aus `/proc/net/dev`, optionale Tages-/Monatssummen über `vnstat --json`, API-/WS-Zähler, 429-/`QUEUE_FULL`-Zähler, Envelope-Queue (Chat/Voice) und TURN-/LiveKit-Status – ausschließlich aggregiert.
 - [x] **Support-Werkzeuge für Familien:** Login entsperren, E-Mail-Verifikation erneut senden, Kopplungscode neu erzeugen, Geräte widerrufen, Familie pausieren/entsperren, Bonuszeit setzen. Konto-Reset/Löschung bleibt offen.
 - [x] **Support ohne Chat-Einsicht:** keine Nachrichteninhalte, keine Voice-Mitschnitte, keine Impersonation in Kinder-Chats – nur administrative Metadaten.
@@ -98,9 +98,10 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 - [x] Session-Kill pro Kindgerät und „alle Sitzungen beenden“
 - [x] Raum-Pause und Warteraum-Regeln pro Raum
 - [x] Standard-Warteraum-Regeln pro Familie
-- [ ] Live-Mitgliederzahlen pro Raum (Voice): Mitgliederzahlen werden angezeigt, live Voice-Teilnehmer pro Raum nur im Client, nicht im Eltern-Dashboard.
+- [x] Live-Mitgliederzahlen pro Raum (Voice): Mitgliederzahl plus Live-Teilnehmer aus LiveKit (`voiceParticipants`) im Eltern-Dashboard.
 - [x] Vollständiger DSGVO-Datenexport (JSON, ohne E2EE-Klartexte)
-- [ ] Konfigurierbare Vorwarnung / „keine Auto-Anrufe“ / Medienfilter
+- [x] Konfigurierbare Vorwarnung (1–15 Min.) und „keine automatischen Raum-Anrufe“ pro Kind.
+- [ ] Medienfilter: Unter E2EE kann der Server keine Klartext-Medien prüfen; dafür braucht es ein eigenes Client-/Scan-Design. Bewusst noch nicht gebaut.
 - [x] Erweiterte Audit-Filter (Zeitraum/Kind/Typ)
 - [ ] Offline-Retry-Dashboard
 

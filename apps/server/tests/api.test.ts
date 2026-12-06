@@ -690,6 +690,7 @@ describe('Raum-Archiv (ausgeblendet, Daten bleiben erhalten)', () => {
 
     const overview = await call('GET', '/api/parent/overview', undefined, 'archiveParent');
     expect(overview.json().archivedRooms.some((room: any) => room.id === roomId)).toBe(true);
+    expect(overview.json().rooms.every((room: any) => typeof room.voiceParticipants === 'number')).toBe(true);
 
     const sendArchived = await call('POST', `/api/rooms/${roomId}/messages`, { body: 'Nach dem Archiv' }, 'archiveParent');
     expect(sendArchived.statusCode).toBe(409);

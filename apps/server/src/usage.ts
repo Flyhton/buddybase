@@ -15,6 +15,8 @@ export interface Rules {
   pttRequired: boolean;
   blockStrangers: boolean;
   dmVoiceOnly: boolean;
+  warningMinutes: number;
+  noAutoCalls: boolean;
   chatFilter: 'aus' | 'normal' | 'streng';
   pausedUntil: number | null;
   timezone: string;
@@ -22,8 +24,9 @@ export interface Rules {
 
 const DEFAULT_RULES: Rules = {
   dailyMinutes: 120, windows: [], chatWindows: null, voiceWindows: null,
-  pttRequired: false, blockStrangers: false, dmVoiceOnly: false, chatFilter: 'aus',
-  pausedUntil: null, timezone: 'Europe/Berlin',
+  pttRequired: false, blockStrangers: false, dmVoiceOnly: false,
+  warningMinutes: 5, noAutoCalls: false,
+  chatFilter: 'aus', pausedUntil: null, timezone: 'Europe/Berlin',
 };
 
 export async function getRules(accountId: string): Promise<Rules> {
@@ -38,6 +41,8 @@ export async function getRules(accountId: string): Promise<Rules> {
     pttRequired: row.pttRequired,
     blockStrangers: row.blockStrangers,
     dmVoiceOnly: row.dmVoiceOnly,
+    warningMinutes: row.warningMinutes,
+    noAutoCalls: row.noAutoCalls,
     chatFilter: (row.chatFilter as Rules['chatFilter']) ?? 'aus',
     pausedUntil: row.pausedUntil ?? null,
     timezone: row.timezone,
@@ -50,6 +55,7 @@ export async function setRules(
     dailyMinutes: number; windows: TimeWindow[];
     chatWindows?: TimeWindow[] | null; voiceWindows?: TimeWindow[] | null;
     pttRequired?: boolean; blockStrangers?: boolean; dmVoiceOnly?: boolean;
+    warningMinutes?: number; noAutoCalls?: boolean;
     chatFilter?: 'aus' | 'normal' | 'streng';
     timezone?: string;
   },
@@ -67,6 +73,8 @@ export async function setRules(
     pttRequired: input.pttRequired ?? current.pttRequired,
     blockStrangers: input.blockStrangers ?? current.blockStrangers,
     dmVoiceOnly: input.dmVoiceOnly ?? current.dmVoiceOnly,
+    warningMinutes: input.warningMinutes ?? current.warningMinutes,
+    noAutoCalls: input.noAutoCalls ?? current.noAutoCalls,
     chatFilter: input.chatFilter ?? current.chatFilter,
     timezone,
   };
@@ -196,6 +204,7 @@ export async function getUsageStatus(accountId: string, timestamp = now()): Prom
     usedSeconds,
     limitSeconds,
     bonusSeconds,
+    warningSeconds: rules.warningMinutes * 60,
     reason,
   };
 }

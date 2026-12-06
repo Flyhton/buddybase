@@ -611,12 +611,14 @@ export async function buildApp(): Promise<FastifyInstance> {
         })(),
       });
     }
+    const occupancy = await listVoiceOccupancy();
+    const activeRooms = await listRooms(parent);
     await reply.send({
       parent: publicAccount(parent),
       children: childViews,
       friendships: await listFriendships(parent),
-      rooms: await listRooms(parent),
-    archivedRooms: await listArchivedRooms(parent),
+      rooms: activeRooms.map((room) => ({ ...room, voiceParticipants: occupancy[room.id]?.length ?? 0 })),
+      archivedRooms: await listArchivedRooms(parent),
     });
   });
 
@@ -1514,7 +1516,19 @@ export async function buildApp(): Promise<FastifyInstance> {
       }
 
       const members = await roomMemberIds(roomId);
-      const targets = members.filter((m) => m !== account.id);
+      const candidateTargets = members.filter((m) => m !== account.id);
+      const targetAccounts = candidateTargets.length
+        ? await db.select().from(accounts).where(inArray(accounts.id, candidateTargets))
+        : [];
+      const targets: string[] = [];
+      for (const target of candidateTargets) {
+        const targetAccount = targetAccounts.find((entry) => entry.id === target);
+        if (targetAccount?.accountType === 'child') {
+          const rules = await getRules(target);
+          if (rules.noAutoCalls) continue;
+        }
+        targets.push(target);
+      }
       if (targets.length === 0) throw new Error('NOT_ALLOWED');
 
       for (const call of activeCalls.values()) {

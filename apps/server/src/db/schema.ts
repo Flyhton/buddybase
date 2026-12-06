@@ -132,6 +132,10 @@ export const screenTimeRules = pgTable('screen_time_rules', {
   pttRequired: boolean('ptt_required').notNull().default(false),
   blockStrangers: boolean('block_strangers').notNull().default(false),
   dmVoiceOnly: boolean('dm_voice_only').notNull().default(false),
+  /** Vorwarnung vor dem Tageslimit in Minuten. */
+  warningMinutes: integer('warning_minutes').notNull().default(5),
+  /** Kind wird nicht automatisch in Raum-Anrufe aufgenommen. */
+  noAutoCalls: boolean('no_auto_calls').notNull().default(false),
   chatFilter: text('chat_filter').notNull().default('aus'),
   timezone: text('timezone').notNull().default('Europe/Berlin'),
 });

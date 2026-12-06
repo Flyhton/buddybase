@@ -6,7 +6,7 @@ import { adminAccounts, accounts } from '../src/db/schema.js';
 import { hashSecret, id, now } from '../src/crypto.js';
 import { eq } from 'drizzle-orm';
 import { totpCode } from '../src/totp.js';
-import { parseProcNetDev, parseVnstatJson } from '../src/traffic.js';
+import { parseProcNetDev, parseVnstatJson, parseProcStat, parseDfOutput } from '../src/traffic.js';
 
 let app: FastifyInstance;
 const cookies: Record<string, string> = {};
@@ -166,6 +166,8 @@ describe('Server-Admin-Panel', () => {
     expect(typeof body.app.voice.rooms).toBe('number');
     expect(typeof body.app.turn.configured).toBe('boolean');
     expect(typeof body.app.process.rssBytes).toBe('number');
+    expect(typeof body.host.cpu.available).toBe('boolean');
+    expect(typeof body.host.disk.available).toBe('boolean');
     // vnstat ist in der Test-/Windows-Umgebung nicht installiert.
     if (!body.host.vnstat.available) {
       expect(['not-installed', 'unavailable', 'no-data']).toContain(body.host.vnstat.reason);
@@ -216,6 +218,24 @@ describe('Server-Admin-Panel', () => {
     expect(parsed.interfaces).toEqual(['venet0']);
     expect(parsed.day).toEqual({ rxBytes: 1000, txBytes: 2000 });
     expect(parsed.month).toEqual({ rxBytes: 3000, txBytes: 4000 });
+  });
+
+  it('parst CPU- und Disk-Auslastung', () => {
+    const cpu = parseProcStat([
+      'cpu  100 0 50 850 0 0 0 0 0 0',
+      'cpu0 50 0 25 425 0 0 0 0 0 0',
+    ].join('\n'));
+    expect(cpu).toEqual({ total: 1000, idle: 850 });
+
+    const disk = parseDfOutput([
+      'Filesystem     1024-blocks    Used Available Capacity Mounted on',
+      '/dev/sda1         10485760 5242880   5242880      50% /',
+    ].join('\n'));
+    expect(disk.available).toBe(true);
+    expect(disk.totalBytes).toBe(10485760 * 1024);
+    expect(disk.usedBytes).toBe(5242880 * 1024);
+    expect(disk.usagePercent).toBe(50);
+    expect(disk.mount).toBe('/');
   });
 
   it('Ohne Admin-Session sind Admin-Endpunkte gesperrt', async () => {

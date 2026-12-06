@@ -24,8 +24,6 @@ export interface EnforcementDeps {
  * serverseitig beendet – nicht erst beim nächsten Client-Request.
  */
 export async function enforceLimits(sessions: EnforcedSession[], deps: EnforcementDeps): Promise<void> {
-  const warningThreshold = deps.warningSeconds ?? 300;
-
   for (const session of sessions) {
     if (session.accountType !== 'child') continue;
     let status = await deps.getStatus(session.accountId);
@@ -34,6 +32,7 @@ export async function enforceLimits(sessions: EnforcedSession[], deps: Enforceme
       if (!voice.allowed) status = { ...status, allowed: false, reason: voice.reason };
     }
     const remaining = status.limitSeconds - status.usedSeconds;
+    const warningThreshold = status.warningSeconds ?? deps.warningSeconds ?? 300;
 
     if (!status.allowed) {
       session.send({ type: 'usage:ended', status });

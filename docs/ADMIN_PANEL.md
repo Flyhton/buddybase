@@ -339,6 +339,8 @@ Alle Pfade unter `/api/admin`. „2FA“ bedeutet: ohne aktives Admin-2FA gesper
 | Quelle | Daten | Fallback |
 |---|---|---|
 | `/proc/net/dev` | RX/TX-Bytes pro Interface, Live-Rate aus zwei Messpunkten | `host.available=false` |
+| `/proc/stat` | CPU-Auslastung aus der `cpu`-Zeile (Delta) | `host.cpu.available=false` |
+| `df -Pk /` | Disk-Belegung (Gesamt/Belegt/Frei, Prozent) | `host.disk.available=false` |
 | `vnstat --json` | Tages-/Monatssummen pro Interface | `vnstat.available=false` + Grund |
 | In-Memory (Fastify-Hooks) | HTTP-Requests/Minute, HTTP-Bytes (Content-Length), Status-Codes | – |
 | In-Memory (WS-Wrapper) | eingehende/ausgehende WS-Frames und Bytes | – |

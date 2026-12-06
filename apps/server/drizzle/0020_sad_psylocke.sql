@@ -1,0 +1,2 @@
+ALTER TABLE "screen_time_rules" ADD COLUMN "warning_minutes" integer DEFAULT 5 NOT NULL;--> statement-breakpoint
+ALTER TABLE "screen_time_rules" ADD COLUMN "no_auto_calls" boolean DEFAULT false NOT NULL;

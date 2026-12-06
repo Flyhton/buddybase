@@ -1113,6 +1113,12 @@ export function App() {
                                 </span>
                                 {room.paused && <span className="rounded-full bg-error-container/60 px-2.5 py-1 font-label-sm text-label-sm text-on-error-container">pausiert</span>}
                                 <span className="font-label-sm text-label-sm text-on-surface-variant">{room.memberCount} Mitglieder</span>
+                                {Boolean(room.voiceParticipants) && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-primary-fixed px-2.5 py-1 font-label-sm text-label-sm text-on-primary-fixed-variant">
+                                    <span className="material-symbols-outlined text-[14px]">graphic_eq</span>
+                                    {room.voiceParticipants} live
+                                  </span>
+                                )}
                               </div>
                             </div>
                             {selected && <span className="shrink-0 rounded-full bg-primary-fixed px-2.5 py-1 font-label-sm text-label-sm text-on-primary-fixed-variant">Ausgewählt</span>}
@@ -1439,6 +1445,8 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
   const [pttRequired, setPttRequired] = useState(child.rules.pttRequired);
   const [blockStrangers, setBlockStrangers] = useState(child.rules.blockStrangers);
   const [dmVoiceOnly, setDmVoiceOnly] = useState(child.rules.dmVoiceOnly);
+  const [warningMinutes, setWarningMinutes] = useState(child.rules.warningMinutes);
+  const [noAutoCalls, setNoAutoCalls] = useState(child.rules.noAutoCalls);
   const [chatFilter, setChatFilter] = useState(child.rules.chatFilter);
   const [newPin, setNewPin] = useState('');
   const [open, setOpen] = useState(false);
@@ -1500,6 +1508,8 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
       pttRequired,
       blockStrangers,
       dmVoiceOnly,
+      warningMinutes,
+      noAutoCalls,
       chatFilter,
       timezone: child.rules.timezone,
     });
@@ -1646,6 +1656,20 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
                 <span className="font-mono-sm text-mono-sm text-primary">{chatOverride || voiceOverride ? 'Eigene' : 'Wie App'}</span>
               </div>
             </div>
+            <div className="p-2.5 rounded-lg bg-surface-container-low flex items-center gap-2">
+              <span className="material-symbols-outlined text-primary text-[18px]">notifications_active</span>
+              <div className="flex flex-col">
+                <span className="font-label-sm text-label-sm text-on-surface leading-tight">Vorwarnung</span>
+                <span className="font-mono-sm text-mono-sm text-primary">{warningMinutes} Min. vorher</span>
+              </div>
+            </div>
+            <div className="p-2.5 rounded-lg bg-surface-container-low flex items-center gap-2">
+              <span className="material-symbols-outlined text-primary text-[18px]">phone_disabled</span>
+              <div className="flex flex-col">
+                <span className="font-label-sm text-label-sm text-on-surface leading-tight">Auto-Anrufe</span>
+                <span className="font-mono-sm text-mono-sm text-primary">{noAutoCalls ? 'Aus' : 'An'}</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1694,6 +1718,12 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
               <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant"><input type="checkbox" checked={pttRequired} onChange={(e) => setPttRequired(e.target.checked)} /> Push-to-Talk-Pflicht</label>
               <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant"><input type="checkbox" checked={blockStrangers} onChange={(e) => setBlockStrangers(e.target.checked)} /> Fremde Anfragen blockieren</label>
               <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant"><input type="checkbox" checked={dmVoiceOnly} onChange={(e) => setDmVoiceOnly(e.target.checked)} /> Nur 1:1 Voice</label>
+              <label className="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant"><input type="checkbox" checked={noAutoCalls} onChange={(e) => setNoAutoCalls(e.target.checked)} /> Keine automatischen Raum-Anrufe</label>
+              <label className="bb-label max-w-xs">Vorwarnung vor Zeitlimit
+                <select className="bb-input" value={warningMinutes} onChange={(e) => setWarningMinutes(Number(e.target.value))}>
+                  {[1, 2, 3, 5, 10, 15].map((minutes) => <option key={minutes} value={minutes}>{minutes} Min. vorher</option>)}
+                </select>
+              </label>
               <label className="bb-label max-w-xs">Chat-Filter
                 <select className="bb-input" value={chatFilter} onChange={(e) => setChatFilter(e.target.value as typeof chatFilter)}>
                   <option value="aus">Aus</option>

@@ -35,6 +35,8 @@ interface Traffic {
     sampleIntervalMs: number;
     interfaces: Array<{ name: string; rxBytes: number; txBytes: number; rxBytesPerSec: number; txBytesPerSec: number; virtual: boolean }>;
     total: { rxBytes: number; txBytes: number; rxBytesPerSec: number; txBytesPerSec: number };
+    cpu: { available: boolean; usagePercent: number | null; reason?: string };
+    disk: { available: boolean; totalBytes: number; usedBytes: number; availableBytes: number; usagePercent: number | null; mount: string; reason?: string };
     vnstat: {
       available: boolean;
       reason?: string;
@@ -613,6 +615,8 @@ export function App() {
                     <div className="flex justify-between gap-3"><dt className="text-ink-muted">RAM (RSS)</dt><dd className="font-semibold">{formatBytes(stats?.rssBytes ?? 0)}</dd></div>
                     <div className="flex justify-between gap-3"><dt className="text-ink-muted">Heap</dt><dd className="font-semibold">{formatBytes(traffic?.app.process.heapUsedBytes ?? 0)}</dd></div>
                     <div className="flex justify-between gap-3"><dt className="text-ink-muted">DB-Größe</dt><dd className="font-semibold">{formatBytes(stats?.dbSizeBytes ?? 0)}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="text-ink-muted">CPU</dt><dd className="font-semibold">{traffic?.host.cpu.usagePercent == null ? 'n/a' : `${traffic.host.cpu.usagePercent.toFixed(1)} %`}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="text-ink-muted">Disk</dt><dd className="text-right font-semibold">{traffic?.host.disk.available ? `${traffic.host.disk.usagePercent ?? 0} % · ${formatBytes(traffic.host.disk.usedBytes)} / ${formatBytes(traffic.host.disk.totalBytes)}` : 'n/a'}</dd></div>
                   </dl>
                 </Card>
                 <Card className="p-4">

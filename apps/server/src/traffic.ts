@@ -110,7 +110,91 @@ export interface HostTraffic {
   sampleIntervalMs: number;
   interfaces: Array<ProcNetDevEntry & { rxBytesPerSec: number; txBytesPerSec: number; virtual: boolean }>;
   total: { rxBytes: number; txBytes: number; rxBytesPerSec: number; txBytesPerSec: number };
+  cpu: CpuUsage;
+  disk: DiskUsage;
   vnstat: VnstatTraffic;
+}
+
+export interface CpuUsage {
+  available: boolean;
+  usagePercent: number | null;
+  reason?: string;
+}
+
+export interface DiskUsage {
+  available: boolean;
+  totalBytes: number;
+  usedBytes: number;
+  availableBytes: number;
+  usagePercent: number | null;
+  mount: string;
+  reason?: string;
+}
+
+/** Parst die erste `cpu`-Zeile aus `/proc/stat`. */
+export function parseProcStat(content: string): { total: number; idle: number } | null {
+  const line = content.split('\n').find((entry) => entry.startsWith('cpu '));
+  if (!line) return null;
+  const values = line.trim().split(/\s+/).slice(1).map(Number);
+  if (values.length < 4 || values.some((value) => !Number.isFinite(value))) return null;
+  const total = values.reduce((sum, value) => sum + value, 0);
+  const idle = (values[3] ?? 0) + (values[4] ?? 0); // idle + iowait
+  return { total, idle };
+}
+
+/** Parst `df -Pk /` (POSIX-Ausgabe, 1K-Blöcke). */
+export function parseDfOutput(content: string): DiskUsage {
+  const lines = content.trim().split('\n').filter(Boolean);
+  if (lines.length < 2) return { available: false, totalBytes: 0, usedBytes: 0, availableBytes: 0, usagePercent: null, mount: '/', reason: 'no-data' };
+  const fields = lines[lines.length - 1]!.trim().split(/\s+/);
+  if (fields.length < 6) return { available: false, totalBytes: 0, usedBytes: 0, availableBytes: 0, usagePercent: null, mount: '/', reason: 'no-data' };
+  const total = Number(fields[1]);
+  const used = Number(fields[2]);
+  const free = Number(fields[3]);
+  if (![total, used, free].every((value) => Number.isFinite(value))) {
+    return { available: false, totalBytes: 0, usedBytes: 0, availableBytes: 0, usagePercent: null, mount: fields[5] ?? '/', reason: 'no-data' };
+  }
+  return {
+    available: true,
+    totalBytes: total * 1024,
+    usedBytes: used * 1024,
+    availableBytes: free * 1024,
+    usagePercent: total > 0 ? Math.round((used / total) * 1000) / 10 : null,
+    mount: fields[5] ?? '/',
+  };
+}
+
+let lastCpuSample: { at: number; total: number; idle: number } | null = null;
+let diskCache: { at: number; value: DiskUsage } | null = null;
+
+async function cpuUsage(): Promise<CpuUsage> {
+  try {
+    const parsed = parseProcStat(await readFile('/proc/stat', 'utf8'));
+    if (!parsed) return { available: false, usagePercent: null, reason: 'no-data' };
+    const previous = lastCpuSample;
+    lastCpuSample = { at: Date.now(), ...parsed };
+    if (!previous) return { available: true, usagePercent: null };
+    const totalDelta = parsed.total - previous.total;
+    const idleDelta = parsed.idle - previous.idle;
+    if (totalDelta <= 0) return { available: true, usagePercent: 0 };
+    const usage = 100 * (1 - idleDelta / totalDelta);
+    return { available: true, usagePercent: Math.max(0, Math.min(100, Math.round(usage * 10) / 10)) };
+  } catch {
+    return { available: false, usagePercent: null, reason: 'unavailable' };
+  }
+}
+
+async function diskUsage(): Promise<DiskUsage> {
+  if (diskCache && Date.now() - diskCache.at < 30_000) return diskCache.value;
+  let value: DiskUsage;
+  try {
+    const { stdout } = await execFileAsync('df', ['-Pk', '/'], { timeout: 2000, maxBuffer: 64 * 1024 });
+    value = parseDfOutput(stdout);
+  } catch {
+    value = { available: false, totalBytes: 0, usedBytes: 0, availableBytes: 0, usagePercent: null, mount: '/', reason: 'unavailable' };
+  }
+  diskCache = { at: Date.now(), value };
+  return value;
 }
 
 async function readHostCounter(): Promise<{ at: number; entries: ProcNetDevEntry[] } | null> {
@@ -323,11 +407,13 @@ export interface TrafficSnapshot {
 }
 
 export async function trafficSnapshot(): Promise<TrafficSnapshot> {
-  const [hostCounters, vnstat, envelopes, voice] = await Promise.all([
+  const [hostCounters, vnstat, envelopes, voice, cpu, disk] = await Promise.all([
     readHostCounter(),
     vnstatTraffic(),
     envelopeStats(),
     voiceStats(),
+    cpuUsage(),
+    diskUsage(),
   ]);
 
   const nowMs = Date.now();
@@ -368,6 +454,8 @@ export async function trafficSnapshot(): Promise<TrafficSnapshot> {
       sampleIntervalMs: elapsedMs,
       interfaces: interfaces.filter((entry) => entry.name !== 'lo'),
       total,
+      cpu,
+      disk,
       vnstat,
     },
     app: {
