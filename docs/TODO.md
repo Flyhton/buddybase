@@ -58,7 +58,8 @@ setzt die Rechte in einem Schritt.
 - [x] **Sicherheit:** Admin-Panel getrennt deployt (`/admin`, eigene Session-Cookies), Rate-Limits und Session-Handling wie beim Hauptlogin. Eigene Subdomain bleibt optional.
 - [x] **Admin-Härtung:** 2FA für Admin-Konten verpflichtend, Passwortwechsel nur mit aktuellem Passwort, optionale IP-Allowlist (`ADMIN_ALLOWED_IPS`), `TRUST_PROXY` für echte Client-IPs, CLI-Notfallreset (`admin:reset-2fa`).
 - [x] **Tactile-Trust-Redesign:** Light-Mode-Shell mit Top-/Sidebar, lokale Fonts (Fredoka/Nunito/JetBrains Mono/Material Symbols), 6 Views (Login, 2FA-Pflicht, Übersicht/Traffic, Familien, Audit, Sicherheit), mobiles Layout.
-- [x] **Eltern-Dashboard Raum-Archiv (P2, Variante 2):** `rooms.archived_at`/`archived_by`; archivierte Räume sind für alle ausgeblendet, Chat/Voice gesperrt, Verlauf bleibt erhalten. Wiederherstellen und endgültiges Löschen im Dashboard. Die mobile P2-Komplettansicht aus dem Design bleibt offen.
+- [x] **Eltern-Dashboard Raum-Archiv (P2, Variante 2):** `rooms.archived_at`/`archived_by`; archivierte Räume sind für alle ausgeblendet, Chat/Voice gesperrt, Verlauf bleibt erhalten. Wiederherstellen und endgültiges Löschen im Dashboard.
+- [x] **Mobile P2-Raum-Administration:** Karten-Layout, Typ-Radiokarten (Nur Text / Nur Voice / Text + Voice), eingebettetes Bearbeitungs-Panel, Archivbereich und „Räume“-Tab in der mobilen Navigation. „Zwei verknüpfte Räume“ bleibt bewusst außen vor (kein Backend).
 
 ## SEO, Accessibility, Wartbarkeit
 

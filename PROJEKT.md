@@ -347,3 +347,13 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 - **Dashboard:** „Archivieren“ in der Raumverwaltung; Archivbereich mit „Wiederherstellen“ und „Endgültig löschen“ (PIN-geschützt). Verlauf/Envelopes bleiben bei Archivierung erhalten.
 - **Audit:** oom.archived, oom.restored.
 - **Tests:** 73 Server- + 2 Client-Tests grün.
+## 2026-12-06 – Mobile P2-Raum-Administration
+
+- **Dashboard-View:** Räume & Warteräume wurde zur mobilen Raum-Administration umgebaut; Titel/Description im View-Meta angepasst.
+- **Aktive Räume:** Karten mit Typ-Badge (Nur Text / Nur Voice / Text + Voice), Mitgliederzahl, Pausiert-Status und Aktionsgrid (Umbenennen, Typ ändern, Archivieren, Löschen).
+- **Bearbeitungs-Panel:** Raumname, Typ als Radiokarten, Warteraum-Auswahl, Speichern und Gefahrenzone (Archivieren / Endgültig löschen).
+- **Neuer Raum:** aufklappbares Formular mit denselben Typ-Radiokarten.
+- **Archiv:** separater Bereich mit Wiederherstellen und endgültigem Löschen.
+- **Mobile Navigation:** eigener „Räume“-Tab; Familienraum/DMs bleiben fix.
+- **Bewusst weggelassen:** „Text + Voice (zwei verknüpfte Räume)“ aus dem Mockup – dafür fehlt das Backend.
+- **Verifikation:** Mobile- und Desktop-Ansicht per Playwright mit gemockten Daten geprüft; 73 Server- + 2 Client-Tests grün.

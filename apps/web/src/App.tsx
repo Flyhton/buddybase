@@ -20,6 +20,19 @@ interface Overview {
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const DAY_MS = 86_400_000;
 
+const ROOM_TYPE_OPTIONS = [
+  { value: 'text' as const, label: 'Nur Text', description: 'Ruhiger Textaustausch ohne Sprachkanal', icon: 'chat' },
+  { value: 'voice' as const, label: 'Nur Voice', description: 'Sprachraum mit optionalem Warteraum', icon: 'mic' },
+  { value: 'mixed' as const, label: 'Text + Voice', description: 'Chat und Sprachkanal in einem Raum', icon: 'forum' },
+];
+
+function roomTypeLabel(type: RoomView['type']): string {
+  if (type === 'mixed') return 'Text + Voice';
+  if (type === 'voice') return 'Nur Voice';
+  if (type === 'dm') return 'Direktnachricht';
+  return 'Nur Text';
+}
+
 type AuditType = 'Freigabe' | 'Zeitlimit' | 'Gerät' | 'Sicherheit';
 
 function auditTypeOf(action: string): AuditType {
@@ -98,7 +111,7 @@ const VIEW_META: Record<DashboardView, { title: string; description: string }> =
   freigaben: { title: 'Freundschafts-Freigaben', description: 'Neue Kontakte entstehen nur mit Zustimmung des Kindes und beider Elternhäuser.' },
   zeit: { title: 'Zeitlimits & Regeln', description: 'Legen Sie fest, wann und wie lange Ihre Kinder BuddyBase nutzen dürfen.' },
   geraete: { title: 'Geräte & Sicherheit', description: 'Verwalten Sie gekoppelte Geräte, Kopplungscodes und Sitzungen.' },
-  raeume: { title: 'Räume & Warteräume', description: 'Familienräume und Warteraum-Regeln im Überblick – ohne Einsicht in Inhalte.' },
+  raeume: { title: 'Raum-Administration', description: 'Räume verwalten, Typen festlegen und Text + Voice konfigurieren – ohne Einsicht in Chat-Inhalte.' },
   audit: { title: 'Aktivitäten & Audit-Log', description: 'Sicherheits-, Freigabe- und Geräteereignisse revisionssicher nachvollziehen.' },
   konto: { title: 'Konto-Einstellungen', description: 'Familienname, Datenschutz, Abmeldung und Kontolöschung.' },
 };
@@ -127,6 +140,9 @@ export function App() {
   const [newRoomType, setNewRoomType] = useState<'text' | 'voice' | 'mixed'>('text');
   const [roomEditId, setRoomEditId] = useState<string | null>(null);
   const [roomEditName, setRoomEditName] = useState('');
+  const [roomEditType, setRoomEditType] = useState<'text' | 'voice' | 'mixed'>('text');
+  const [roomEditWaiting, setRoomEditWaiting] = useState(2);
+  const [roomCreateOpen, setRoomCreateOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [deviceCounts, setDeviceCounts] = useState<Record<string, number>>({});
   const [auditEntries, setAuditEntries] = useState<AuditEntryView[]>([]);
@@ -359,6 +375,8 @@ export function App() {
   const visibleChildren = query ? children.filter((child) => child.displayName.toLowerCase().includes(query) || child.username.toLowerCase().includes(query)) : children;
   const visiblePending = query ? pending.filter((friendship) => friendship.peer.displayName.toLowerCase().includes(query)) : pending;
   const visibleApproved = query ? approvedFriendships.filter((friendship) => friendship.peer.displayName.toLowerCase().includes(query)) : approvedFriendships;
+  const managedRooms = (overview?.rooms ?? []).filter((room) => room.type !== 'dm' && !room.id.startsWith('fam_') && !room.system);
+  const selectedManagedRoom = roomEditId ? managedRooms.find((room) => room.id === roomEditId) ?? null : null;
   const visibleAudit = auditEntries.filter((entry) => {
     const cutoff = auditPeriod === 'all' ? 0 : Date.now() - (auditPeriod === '7d' ? 7 : 30) * DAY_MS;
     if (entry.createdAt < cutoff) return false;
@@ -374,6 +392,33 @@ export function App() {
     void run(async () => {
       await post('/parent/family-pause', { paused: !familyPaused });
       setFamilyPaused(!familyPaused);
+    });
+  };
+
+  const selectRoomForEdit = (room: RoomView) => {
+    setRoomEditId(room.id);
+    setRoomEditName(room.name);
+    setRoomEditType(room.type === 'dm' ? 'text' : room.type);
+    setRoomEditWaiting(room.waitingRoomMin);
+  };
+
+  const saveRoomEdits = async (room: RoomView) => {
+    await patch(`/rooms/${room.id}`, { name: roomEditName });
+    if (roomEditType !== room.type) await patch(`/rooms/${room.id}/type`, { type: roomEditType });
+    if (roomEditWaiting !== room.waitingRoomMin) await patch(`/rooms/${room.id}/waiting-room`, { min: roomEditWaiting });
+    setRoomEditId(null);
+  };
+
+  const archiveManagedRoom = (room: RoomView) => {
+    if (!window.confirm(`Raum „${room.name}" archivieren? Der Raum wird ausgeblendet, Nachrichten und Verlauf bleiben erhalten.`)) return;
+    void run(() => post(`/rooms/${room.id}/archive`));
+  };
+
+  const deleteManagedRoom = (room: RoomView) => {
+    if (!window.confirm(`Raum „${room.name}" endgültig löschen? Mitglieder, Nachrichten und Verlauf werden entfernt.`)) return;
+    void run(async () => {
+      const headers = await parentPinHeaders();
+      await api(`/rooms/${room.id}`, { method: 'DELETE', headers });
     });
   };
 
@@ -936,11 +981,29 @@ export function App() {
 
               <div className={`${view === 'audit' ? 'lg:col-span-5' : 'lg:col-span-12'} flex flex-col gap-space-lg`}>
                 <div className={`${view === 'raeume' ? 'flex' : 'hidden'} bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-audit flex-col`} id="raeume">
-                  <div className="flex items-center gap-1.5 mb-space-md text-primary">
-                    <span className="material-symbols-outlined text-[24px]">forum</span>
-                    <h3 className="font-headline-sm text-headline-sm text-on-surface">Räume &amp; Warteräume</h3>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="max-w-xl font-body-md text-body-md text-on-surface-variant">
+                      Familienraum und DMs sind fix. Neue Räume gelten nur für deine Familie.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary shadow-[0_4px_0_#00897b] transition-all hover:bg-primary active:translate-y-[3px] active:shadow-[0_1px_0_#00897b] disabled:opacity-50"
+                      onClick={() => setRoomCreateOpen((open) => !open)}
+                    >
+                      <span className="material-symbols-outlined text-[20px]">{roomCreateOpen ? 'close' : 'add'}</span>
+                      <span>{roomCreateOpen ? 'Schließen' : 'Neuen Raum anlegen'}</span>
+                    </button>
                   </div>
-                  <label className="mb-space-md flex flex-wrap items-center justify-between gap-2 rounded-xl border border-surface-container-high bg-surface-container-low px-3 py-2">
+
+                  <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-tertiary-container/40 bg-tertiary-fixed/50 px-3.5 py-3">
+                    <span className="material-symbols-outlined mt-0.5 shrink-0 text-[20px] text-tertiary">info</span>
+                    <p className="font-body-md text-body-md text-on-tertiary-fixed-variant">
+                      <strong>Archivierung:</strong> Archivierte Räume werden ausgeblendet, der Verlauf bleibt erhalten. Wiederherstellen ist jederzeit möglich.
+                    </p>
+                  </div>
+
+                  <label className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-container-low px-3 py-2">
                     <span className="font-label-sm text-label-sm text-on-surface-variant">Standard-Warteraum für neue Räume</span>
                     <span className="flex items-center gap-1.5 font-label-sm text-label-sm text-on-surface-variant">
                       ab
@@ -958,101 +1021,157 @@ export function App() {
                       Teilnehmern
                     </span>
                   </label>
-                  {(overview?.rooms ?? []).filter((room) => !room.system).map((room) => {
-                    const manageable = room.type !== 'dm' && !room.id.startsWith('fam_');
-                    return (
-                      <div key={room.id} className="mb-2 flex flex-col gap-2 rounded-xl bg-surface-container-low p-space-sm">
-                        {roomEditId === room.id ? (
-                          <form
-                            className="flex flex-wrap items-center gap-2"
-                            onSubmit={(event: FormEvent) => {
-                              event.preventDefault();
-                              void run(async () => {
-                                await patch(`/rooms/${room.id}`, { name: roomEditName });
-                                setRoomEditId(null);
-                              });
-                            }}
-                          >
-                            <input className="bb-input min-w-0 flex-1" value={roomEditName} onChange={(e) => setRoomEditName(e.target.value)} required minLength={2} maxLength={60} />
-                            <button type="submit" disabled={busy} className="rounded-xl bg-primary-container px-3 py-2 font-label-sm text-label-sm text-on-primary shadow-[0_3px_0_#005048] transition-all hover:bg-primary active:translate-y-[2px] disabled:opacity-50">Speichern</button>
-                            <button type="button" className="rounded-xl bg-surface-container px-3 py-2 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high" onClick={() => setRoomEditId(null)}>Abbrechen</button>
-                          </form>
-                        ) : (
-                          <>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-label-md text-label-md text-on-surface">{room.type === 'voice' ? '🔊' : room.type === 'mixed' ? '💬🔊' : '#'} {room.name}</span>
-                              <span className="flex flex-wrap items-center gap-2 font-mono-sm text-mono-sm text-outline">
-                                {room.paused && <span className="rounded-full bg-error-container/40 px-2 py-0.5 text-on-error-container">pausiert</span>}
-                                <span>{room.type} · {room.memberCount} Mitglieder · Warteraum ab {room.waitingRoomMin}</span>
-                              </span>
-                            </div>
-                            {manageable && (
-                              <div className="flex flex-wrap items-center gap-2">
-                                <button type="button" disabled={busy} className="rounded-lg bg-surface-container px-3 py-1.5 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => { setRoomEditId(room.id); setRoomEditName(room.name); }}>Umbenennen</button>
-                                <button type="button" disabled={busy} className={`rounded-lg px-3 py-1.5 font-label-sm text-label-sm transition-all disabled:opacity-50 ${room.paused ? 'bg-primary-container text-on-primary hover:bg-primary' : 'bg-tertiary-fixed text-on-tertiary-fixed hover:bg-tertiary-fixed-dim'}`} onClick={() => void run(() => patch(`/rooms/${room.id}/pause`, { paused: !room.paused }))}>{room.paused ? 'Fortsetzen' : 'Pausieren'}</button>
-                                <label className="inline-flex items-center gap-1.5 rounded-lg bg-surface-container px-2 py-1 font-label-sm text-label-sm text-on-surface-variant">
-                                  Typ
-                                  <select
-                                    className="rounded-md border border-outline-variant bg-surface-container-lowest px-1.5 py-0.5 font-mono-sm text-mono-sm text-on-surface"
-                                    value={room.type}
-                                    disabled={busy}
-                                    title="Typwechsel nur bei leerem Raum möglich"
-                                    onChange={(event) => {
-                                      const next = event.target.value as 'text' | 'voice' | 'mixed';
-                                      if (next === room.type) return;
-                                      if (!window.confirm(`Raum „${room.name}" zu ${next === 'text' ? 'Chat' : next === 'voice' ? 'Voice' : 'Chat + Voice'} umschalten? Das geht nur bei leerem Raum.`)) return;
-                                      void run(() => patch(`/rooms/${room.id}/type`, { type: next }));
-                                    }}
-                                  >
-                                    <option value="text">Chat</option>
-                                    <option value="voice">Voice</option>
-                                    <option value="mixed">Chat + Voice</option>
-                                  </select>
-                                </label>
-                                <label className="inline-flex items-center gap-1.5 rounded-lg bg-surface-container px-2 py-1 font-label-sm text-label-sm text-on-surface-variant">
-                                  Warteraum ab
-                                  <select
-                                    className="rounded-md border border-outline-variant bg-surface-container-lowest px-1.5 py-0.5 font-mono-sm text-mono-sm text-on-surface"
-                                    value={room.waitingRoomMin}
-                                    disabled={busy}
-                                    onChange={(event) => void run(() => patch(`/rooms/${room.id}/waiting-room`, { min: Number(event.target.value) }))}
-                                  >
-                                    {[2, 3, 4, 5, 6].map((min) => <option key={min} value={min}>{min}</option>)}
-                                  </select>
-                                </label>
-                                <button type="button" disabled={busy} className="rounded-lg bg-surface-container px-3 py-1.5 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => {
-                                  if (!window.confirm(`Raum „${room.name}" archivieren? Der Raum wird ausgeblendet, Nachrichten und Verlauf bleiben erhalten.`)) return;
-                                  void run(() => post(`/rooms/${room.id}/archive`));
-                                }}>Archivieren</button>
-                                <button type="button" disabled={busy} className="rounded-lg bg-error-container/40 px-3 py-1.5 font-label-sm text-label-sm text-on-error-container transition-all hover:bg-error-container disabled:opacity-50" onClick={() => {
-                                  if (!window.confirm(`Raum „${room.name}" wirklich löschen? Mitglieder, Nachrichten und Verlauf werden entfernt.`)) return;
-                                  void run(async () => {
-                                    const headers = await parentPinHeaders();
-                                    await api(`/rooms/${room.id}`, { method: 'DELETE', headers });
-                                  });
-                                }}>Löschen</button>
-                              </div>
-                            )}
-                          </>
-                        )}
+
+                  {roomCreateOpen && (
+                    <form
+                      className="mt-3 space-y-3 rounded-xl border border-outline-variant p-3.5"
+                      onSubmit={(event: FormEvent) => {
+                        event.preventDefault();
+                        void run(async () => {
+                          await post('/rooms', { name: newRoom, type: newRoomType });
+                          setNewRoom('');
+                          setRoomCreateOpen(false);
+                        });
+                      }}
+                    >
+                      <p className="font-title-md text-title-md text-on-surface">Neuen Raum anlegen</p>
+                      <input className="bb-input" placeholder="Raumname" value={newRoom} onChange={(e) => setNewRoom(e.target.value)} required minLength={2} maxLength={60} />
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        {ROOM_TYPE_OPTIONS.map((option) => (
+                          <label key={option.value} className={`flex cursor-pointer items-start gap-2.5 rounded-xl p-3 transition ${newRoomType === option.value ? 'border-2 border-primary-container bg-surface-container-low' : 'border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low'}`}>
+                            <input type="radio" name="new-room-type" className="mt-0.5" checked={newRoomType === option.value} onChange={() => setNewRoomType(option.value)} />
+                            <span>
+                              <span className="block font-label-md text-label-md text-on-surface">{option.label}</span>
+                              <span className="block font-body-sm text-body-sm text-on-surface-variant">{option.description}</span>
+                            </span>
+                          </label>
+                        ))}
                       </div>
-                    );
-                  })}
-                  <form className="flex flex-col gap-2 mt-2" onSubmit={(event: FormEvent) => {
-                    event.preventDefault();
-                    void run(() => post('/rooms', { name: newRoom, type: newRoomType }));
-                    setNewRoom('');
-                  }}>
-                    <input className="bb-input" placeholder="Neuer Raum" value={newRoom} onChange={(e) => setNewRoom(e.target.value)} required />
-                    <div className="flex gap-2">
-                      <select className="bb-input flex-1" value={newRoomType} onChange={(e) => setNewRoomType(e.target.value as 'text' | 'voice' | 'mixed')}>
-                        <option value="text">Chat</option>
-                        <option value="voice">Voice</option>
-                        <option value="mixed">Chat + Voice</option>
-                      </select>
-                      <button type="submit" disabled={busy} className="px-4 rounded-xl bg-primary-container text-on-primary font-label-sm text-label-sm shadow-[0_3px_0_#005048] hover:bg-primary transition-all active:translate-y-[2px]">Erstellen</button>
+                      <button type="submit" disabled={busy} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary-container px-4 py-2.5 font-label-lg text-label-lg text-on-primary shadow-[0_4px_0_#00897b] transition-all hover:bg-primary active:translate-y-[3px] active:shadow-[0_1px_0_#00897b] disabled:opacity-50">
+                        <span className="material-symbols-outlined text-[20px]">add_circle</span>
+                        Raum erstellen
+                      </button>
+                    </form>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="font-title-lg text-title-lg text-on-surface">Aktive Räume ({managedRooms.length})</h4>
+                  </div>
+
+                  <div className="mt-2 grid gap-3 lg:grid-cols-2">
+                    {managedRooms.map((room) => {
+                      const selected = roomEditId === room.id;
+                      return (
+                        <article key={room.id} className={`rounded-2xl border-2 p-4 transition-all ${selected ? 'border-primary-container bg-surface-container-low' : 'border-outline-variant bg-surface-container-lowest'}`}>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h5 className="truncate font-title-lg text-title-lg text-on-surface">{room.name}</h5>
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-label-sm text-label-sm ${room.type === 'voice' ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant' : room.type === 'mixed' ? 'bg-primary-fixed text-on-primary-fixed-variant' : 'bg-surface-container text-on-surface-variant'}`}>
+                                  <span className="material-symbols-outlined text-[14px]">{room.type === 'voice' ? 'mic' : room.type === 'mixed' ? 'forum' : 'chat'}</span>
+                                  {roomTypeLabel(room.type)}{room.type !== 'text' ? ' · Warteraum aktiv' : ''}
+                                </span>
+                                {room.paused && <span className="rounded-full bg-error-container/60 px-2.5 py-1 font-label-sm text-label-sm text-on-error-container">pausiert</span>}
+                                <span className="font-label-sm text-label-sm text-on-surface-variant">{room.memberCount} Mitglieder</span>
+                              </div>
+                            </div>
+                            {selected && <span className="shrink-0 rounded-full bg-primary-fixed px-2.5 py-1 font-label-sm text-label-sm text-on-primary-fixed-variant">Ausgewählt</span>}
+                          </div>
+                          <div className="mt-3 grid grid-cols-2 gap-2">
+                            <button type="button" disabled={busy} className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2 font-label-sm text-label-sm text-on-surface transition-all hover:bg-surface-container-low disabled:opacity-50" onClick={() => selectRoomForEdit(room)}>
+                              <span className="material-symbols-outlined text-[16px]">edit</span> Umbenennen
+                            </button>
+                            <button type="button" disabled={busy} className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2 font-label-sm text-label-sm text-on-surface transition-all hover:bg-surface-container-low disabled:opacity-50" onClick={() => selectRoomForEdit(room)}>
+                              <span className="material-symbols-outlined text-[16px]">swap_horiz</span> Typ ändern
+                            </button>
+                            <button type="button" disabled={busy} className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-low disabled:opacity-50" onClick={() => archiveManagedRoom(room)}>
+                              <span className="material-symbols-outlined text-[16px]">archive</span> Archivieren
+                            </button>
+                            <button type="button" disabled={busy} className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-secondary-fixed-dim bg-secondary-fixed px-3 py-2 font-label-sm text-label-sm text-on-secondary-fixed-variant transition-all hover:bg-secondary-container hover:text-on-secondary disabled:opacity-50" onClick={() => deleteManagedRoom(room)}>
+                              <span className="material-symbols-outlined text-[16px]">delete</span> Löschen
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                    {managedRooms.length === 0 && (
+                      <p className="rounded-xl bg-surface-container-low p-4 font-body-md text-body-md text-on-surface-variant">
+                        Noch keine verwaltbaren Räume. Lege oben einen neuen Raum an.
+                      </p>
+                    )}
+                  </div>
+
+                  {selectedManagedRoom && (
+                    <div className="mt-4 space-y-4 rounded-2xl border border-outline-variant p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3">
+                        <div className="flex items-center gap-2">
+                          <span className="material-symbols-outlined text-primary">tune</span>
+                          <h4 className="font-title-lg text-title-lg text-on-surface">Raum bearbeiten: {selectedManagedRoom.name}</h4>
+                        </div>
+                        <button type="button" className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1.5 font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-low" onClick={() => setRoomEditId(null)}>
+                          <span className="material-symbols-outlined text-[16px]">close</span> Schließen
+                        </button>
+                      </div>
+
+                      <label className="block font-label-lg text-label-lg text-on-surface">
+                        Raumname
+                        <input className="mt-1.5 min-h-[48px] w-full rounded-xl border border-outline-variant bg-surface px-3.5 font-body-lg text-body-lg text-on-surface focus:border-primary-container focus:ring-2 focus:ring-primary-fixed focus:outline-none" value={roomEditName} onChange={(e) => setRoomEditName(e.target.value)} required minLength={2} maxLength={60} />
+                      </label>
+
+                      <fieldset className="space-y-2.5">
+                        <legend className="mb-1 font-label-lg text-label-lg text-on-surface">Raum-Typ</legend>
+                        {ROOM_TYPE_OPTIONS.map((option) => (
+                          <label key={option.value} className={`flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl p-3.5 transition-all ${roomEditType === option.value ? 'border-2 border-primary-container bg-surface-container-low' : 'border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low'}`}>
+                            <input type="radio" name="edit-room-type" className="mt-1 h-5 w-5" checked={roomEditType === option.value} onChange={() => setRoomEditType(option.value)} />
+                            <span>
+                              <span className="block font-title-md text-title-md text-on-surface">{option.label}</span>
+                              <span className="block font-body-md text-body-md text-on-surface-variant">{option.description}</span>
+                            </span>
+                          </label>
+                        ))}
+                      </fieldset>
+
+                      <label className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-container-low px-3 py-2">
+                        <span className="font-label-sm text-label-sm text-on-surface-variant">Warteraum ab</span>
+                        <span className="flex items-center gap-1.5 font-label-sm text-label-sm text-on-surface-variant">
+                          <select
+                            className="rounded-md border border-outline-variant bg-surface-container-lowest px-2 py-1 font-mono-sm text-mono-sm text-on-surface"
+                            value={roomEditWaiting}
+                            disabled={busy}
+                            onChange={(event) => setRoomEditWaiting(Number(event.target.value))}
+                          >
+                            {[2, 3, 4, 5, 6].map((min) => <option key={min} value={min}>{min}</option>)}
+                          </select>
+                          Teilnehmern
+                        </span>
+                      </label>
+
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-primary-container px-4 py-3 font-label-lg text-label-lg text-on-primary shadow-[0_4px_0_#00897b] transition-all hover:bg-primary active:translate-y-[3px] active:shadow-[0_1px_0_#00897b] disabled:opacity-50"
+                        onClick={() => void run(() => saveRoomEdits(selectedManagedRoom))}
+                      >
+                        <span className="material-symbols-outlined text-[20px]">save</span>
+                        Änderungen speichern
+                      </button>
+
+                      <div className="space-y-3 border-t border-outline-variant pt-3">
+                        <h5 className="font-title-md text-title-md text-secondary">Gefahrenzone</h5>
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" disabled={busy} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label-sm text-label-sm text-on-surface transition-all hover:bg-surface-container-low disabled:opacity-50" onClick={() => archiveManagedRoom(selectedManagedRoom)}>
+                            <span className="material-symbols-outlined text-[18px]">archive</span>
+                            Raum archivieren
+                          </button>
+                          <button type="button" disabled={busy} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-secondary-container px-4 py-2.5 font-label-sm text-label-sm text-on-secondary transition-all hover:bg-secondary disabled:opacity-50" onClick={() => deleteManagedRoom(selectedManagedRoom)}>
+                            <span className="material-symbols-outlined text-[18px]">delete_forever</span>
+                            Endgültig löschen
+                          </button>
+                        </div>
+                        <p className="text-center font-label-sm text-label-sm text-on-surface-variant">Löschen erfordert die Eltern-PIN.</p>
+                      </div>
                     </div>
-                  </form>
+                  )}
 
                   {(overview?.archivedRooms ?? []).length > 0 && (
                     <div className="mt-4 rounded-xl border border-outline-variant bg-surface-container-low p-3">
@@ -1072,19 +1191,13 @@ export function App() {
                                 <span className="truncate">{room.name}</span>
                               </p>
                               <p className="font-body-sm text-body-sm text-on-surface-variant">
-                                {room.type === 'mixed' ? 'Chat + Voice' : room.type === 'voice' ? 'Nur Voice' : 'Nur Text'} · {room.memberCount} Mitglieder
+                                {roomTypeLabel(room.type)} · {room.memberCount} Mitglieder
                                 {room.archivedAt ? ` · archiviert ${new Date(room.archivedAt).toLocaleDateString('de-DE')}` : ''}
                               </p>
                             </div>
                             <div className="flex flex-wrap gap-2">
                               <button type="button" disabled={busy} className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary transition-all hover:bg-primary disabled:opacity-50" onClick={() => void run(() => post(`/rooms/${room.id}/restore`))}>Wiederherstellen</button>
-                              <button type="button" disabled={busy} className="rounded-lg bg-error-container/40 px-3 py-1.5 font-label-sm text-label-sm text-on-error-container transition-all hover:bg-error-container disabled:opacity-50" onClick={() => {
-                                if (!window.confirm(`Raum „${room.name}" endgültig löschen? Mitglieder, Nachrichten und Verlauf werden entfernt.`)) return;
-                                void run(async () => {
-                                  const headers = await parentPinHeaders();
-                                  await api(`/rooms/${room.id}`, { method: 'DELETE', headers });
-                                });
-                              }}>Endgültig löschen</button>
+                              <button type="button" disabled={busy} className="rounded-lg bg-error-container/40 px-3 py-1.5 font-label-sm text-label-sm text-on-error-container transition-all hover:bg-error-container disabled:opacity-50" onClick={() => deleteManagedRoom(room)}>Endgültig löschen</button>
                             </div>
                           </div>
                         ))}
@@ -1092,7 +1205,6 @@ export function App() {
                     </div>
                   )}
                 </div>
-
                 <div className={`${view === 'konto' ? 'flex' : 'hidden'} bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-audit flex-col`} id="trust">
                   <div className="flex items-center gap-1.5 mb-space-sm text-primary">
                     <span className="material-symbols-outlined text-[24px]">verified_user</span>
@@ -1261,6 +1373,7 @@ export function App() {
             ['freigaben', 'verified_user', 'Freigaben'],
             ['zeit', 'schedule', 'Zeitlimits'],
             ['geraete', 'devices', 'Geräte'],
+            ['raeume', 'forum', 'Räume'],
             ['konto', 'menu', 'Mehr'],
           ] as const).map(([target, icon, label]) => (
             <button key={target} type="button" onClick={() => changeView(target)} className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 font-label-sm text-label-sm transition-all active:translate-y-0.5 ${view === target ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'}`}>
