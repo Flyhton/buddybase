@@ -667,3 +667,57 @@ describe('Raeume mit Chat und Voice gleichzeitig', () => {
     expect(changed.json().room.type).toBe('mixed');
   });
 });
+
+describe('Raum-Archiv (ausgeblendet, Daten bleiben erhalten)', () => {
+  it('blendet den Raum aus, sperrt Chat/Voice und laesst sich wiederherstellen', async () => {
+    await call('POST', '/api/auth/register-adult', {
+      email: 'archive@example.com', password: 'passwort123', displayName: 'Archive Parent',
+    }, 'archiveParent');
+
+    const created = await call('POST', '/api/rooms', { name: 'Archiv-Test', type: 'mixed' }, 'archiveParent');
+    expect(created.statusCode).toBe(201);
+    const roomId = created.json().room.id as string;
+
+    const message = await call('POST', `/api/rooms/${roomId}/messages`, { body: 'Vor dem Archiv' }, 'archiveParent');
+    expect(message.statusCode).toBe(201);
+
+    const archived = await call('POST', `/api/rooms/${roomId}/archive`, {}, 'archiveParent');
+    expect(archived.statusCode).toBe(200);
+    expect(archived.json().room.archivedAt).toBeGreaterThan(0);
+
+    const list = await call('GET', '/api/rooms', undefined, 'archiveParent');
+    expect(list.json().rooms.some((room: any) => room.id === roomId)).toBe(false);
+
+    const overview = await call('GET', '/api/parent/overview', undefined, 'archiveParent');
+    expect(overview.json().archivedRooms.some((room: any) => room.id === roomId)).toBe(true);
+
+    const sendArchived = await call('POST', `/api/rooms/${roomId}/messages`, { body: 'Nach dem Archiv' }, 'archiveParent');
+    expect(sendArchived.statusCode).toBe(409);
+    expect(sendArchived.json().code).toBe('ROOM_ARCHIVED');
+
+    const voiceArchived = await call('POST', '/api/voice/token', { roomId }, 'archiveParent');
+    expect(voiceArchived.statusCode).toBe(409);
+    expect(voiceArchived.json().code).toBe('ROOM_ARCHIVED');
+
+    const restored = await call('POST', `/api/rooms/${roomId}/restore`, {}, 'archiveParent');
+    expect(restored.statusCode).toBe(200);
+    expect(restored.json().room.archivedAt).toBeNull();
+
+    const listAfter = await call('GET', '/api/rooms', undefined, 'archiveParent');
+    expect(listAfter.json().rooms.some((room: any) => room.id === roomId)).toBe(true);
+
+    const sendAfter = await call('POST', `/api/rooms/${roomId}/messages`, { body: 'Nach Wiederherstellung' }, 'archiveParent');
+    expect(sendAfter.statusCode).toBe(201);
+  });
+
+  it('archiviert keine Familienraeume oder DMs', async () => {
+    const created = await call('POST', '/api/rooms', { name: 'Nicht archivierbar', type: 'text' }, 'archiveParent');
+    const roomId = created.json().room.id as string;
+    // Ein fremdes Elternkonto darf den Raum nicht archivieren.
+    await call('POST', '/api/auth/register-adult', {
+      email: 'archive-other@example.com', password: 'passwort123', displayName: 'Other Parent',
+    }, 'archiveOther');
+    const foreign = await call('POST', `/api/rooms/${roomId}/archive`, {}, 'archiveOther');
+    expect(foreign.statusCode).toBe(403);
+  });
+});

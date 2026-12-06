@@ -95,6 +95,9 @@ export const rooms = pgTable('rooms', {
   paused: boolean('paused').notNull().default(false),
   /** Mindestzahl Teilnehmer, bevor Voice aus dem Warteraum startet. */
   waitingRoomMin: integer('waiting_room_min').notNull().default(2),
+  /** Aus dem aktiven Betrieb genommen; Daten bleiben erhalten, Raum ist ausgeblendet. */
+  archivedAt: bigint('archived_at', { mode: 'number' }),
+  archivedBy: text('archived_by').references(() => accounts.id, { onDelete: 'set null' }),
   createdAt: bigint('created_at', { mode: 'number' }).notNull(),
 });
 

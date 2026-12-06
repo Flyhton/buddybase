@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, lt } from 'drizzle-orm';
 import type { MessageAuthorView, MessageReplyView, MessageView, RoomView } from '@kidsplace/shared';
 import type { AccountRow } from './auth.js';
 import { getFriendship } from './friendships.js';
@@ -20,6 +20,7 @@ export function toRoomView(room: RoomRow, memberCount: number): RoomView {
     memberCount,
     paused: room.paused,
     waitingRoomMin: room.waitingRoomMin,
+    archivedAt: room.archivedAt ?? null,
   };
 }
 
@@ -71,6 +72,8 @@ export async function createRoom(account: AccountRow, input: { name: string; typ
       friendshipId: null,
       paused: false,
       waitingRoomMin: settings?.waitingRoomMin ?? 2,
+      archivedAt: null,
+      archivedBy: null,
       createdAt: now(),
     });
     await tx.insert(roomMembers).values({ roomId, accountId: account.id, joinedAt: now() });
@@ -82,6 +85,10 @@ function assertManageableRoom(account: AccountRow, room: RoomRow): void {
   if (account.accountType !== 'adult') throw new Error('ADULT_ONLY');
   if (room.type === 'dm' || room.id.startsWith('fam_')) throw new Error('ROOM_NOT_MANAGEABLE');
   if (!room.familyId || room.familyId !== account.id) throw new Error('NOT_ALLOWED');
+}
+
+function assertNotArchived(room: RoomRow): void {
+  if (room.archivedAt !== null) throw new Error('ROOM_ARCHIVED');
 }
 
 async function roomHasHistory(roomId: string): Promise<boolean> {
@@ -97,6 +104,7 @@ export async function renameRoom(account: AccountRow, roomId: string, name: stri
   const room = await getRoom(roomId);
   if (!room) throw new Error('ROOM_NOT_FOUND');
   assertManageableRoom(account, room);
+  assertNotArchived(room);
   const [updated] = await db.update(rooms).set({ name }).where(eq(rooms.id, roomId)).returning();
   return toRoomView(updated!, await memberCount(roomId));
 }
@@ -105,10 +113,48 @@ export async function changeRoomType(account: AccountRow, roomId: string, type: 
   const room = await getRoom(roomId);
   if (!room) throw new Error('ROOM_NOT_FOUND');
   assertManageableRoom(account, room);
+  assertNotArchived(room);
   if (room.type === type) return toRoomView(room, await memberCount(roomId));
   if (await roomHasHistory(roomId)) throw new Error('ROOM_NOT_EMPTY');
   const [updated] = await db.update(rooms).set({ type }).where(eq(rooms.id, roomId)).returning();
   return toRoomView(updated!, await memberCount(roomId));
+}
+
+export async function archiveRoom(account: AccountRow, roomId: string): Promise<RoomView> {
+  const room = await getRoom(roomId);
+  if (!room) throw new Error('ROOM_NOT_FOUND');
+  assertManageableRoom(account, room);
+  if (room.archivedAt !== null) return toRoomView(room, await memberCount(roomId));
+  const [updated] = await db.update(rooms)
+    .set({ archivedAt: now(), archivedBy: account.id })
+    .where(eq(rooms.id, roomId))
+    .returning();
+  return toRoomView(updated!, await memberCount(roomId));
+}
+
+export async function restoreRoom(account: AccountRow, roomId: string): Promise<RoomView> {
+  const room = await getRoom(roomId);
+  if (!room) throw new Error('ROOM_NOT_FOUND');
+  assertManageableRoom(account, room);
+  if (room.archivedAt === null) return toRoomView(room, await memberCount(roomId));
+  const [updated] = await db.update(rooms)
+    .set({ archivedAt: null, archivedBy: null })
+    .where(eq(rooms.id, roomId))
+    .returning();
+  return toRoomView(updated!, await memberCount(roomId));
+}
+
+export async function listArchivedRooms(account: AccountRow): Promise<RoomView[]> {
+  if (account.accountType !== 'adult') throw new Error('ADULT_ONLY');
+  const rows = await db.select().from(rooms)
+    .where(and(eq(rooms.familyId, account.id), isNotNull(rooms.archivedAt)))
+    .orderBy(desc(rooms.archivedAt));
+  const memberRows = await db.select().from(roomMembers);
+  const counts = new Map<string, number>();
+  for (const member of memberRows) counts.set(member.roomId, (counts.get(member.roomId) ?? 0) + 1);
+  return rows
+    .filter((room) => room.type !== 'dm' && !room.id.startsWith('fam_'))
+    .map((room) => toRoomView(room, counts.get(room.id) ?? 0));
 }
 
 export async function deleteManagedRoom(account: AccountRow, roomId: string): Promise<void> {
@@ -122,6 +168,7 @@ export async function setRoomPaused(account: AccountRow, roomId: string, paused:
   const room = await getRoom(roomId);
   if (!room) throw new Error('ROOM_NOT_FOUND');
   assertManageableRoom(account, room);
+  assertNotArchived(room);
   const [updated] = await db.update(rooms).set({ paused }).where(eq(rooms.id, roomId)).returning();
   return toRoomView(updated!, await memberCount(roomId));
 }
@@ -130,6 +177,7 @@ export async function setWaitingRoomMin(account: AccountRow, roomId: string, min
   const room = await getRoom(roomId);
   if (!room) throw new Error('ROOM_NOT_FOUND');
   assertManageableRoom(account, room);
+  assertNotArchived(room);
   const [updated] = await db.update(rooms).set({ waitingRoomMin: min }).where(eq(rooms.id, roomId)).returning();
   return toRoomView(updated!, await memberCount(roomId));
 }
@@ -167,10 +215,12 @@ export async function listRooms(account: AccountRow): Promise<RoomView[]> {
     memberCount: 0,
     paused: false,
     waitingRoomMin: 2,
+    archivedAt: null,
     system: true,
   };
   return [infoRoom, ...rows
     .filter((room) => {
+      if (room.archivedAt !== null) return false;
       if (room.type === 'dm') return myRooms.has(room.id);
       if (room.id.startsWith('fam_')) return myRooms.has(room.id);
       // Normale Text-/Voice-Räume gehören genau einer Familie.
@@ -190,6 +240,7 @@ export async function getRoom(roomId: string): Promise<RoomRow | undefined> {
 export async function ensureCanUseRoom(account: AccountRow, roomId: string): Promise<RoomRow> {
   const room = await getRoom(roomId);
   if (!room) throw new Error('ROOM_NOT_FOUND');
+  if (room.archivedAt !== null) throw new Error('ROOM_ARCHIVED');
   if (room.paused && account.accountType === 'child') throw new Error('ROOM_PAUSED');
 
   if (room.type === 'dm') {

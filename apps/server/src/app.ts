@@ -14,7 +14,7 @@ import { now } from './crypto.js';
 import { db } from './db/client.js';
 import { accountType, accountDevices, accounts, auditLog, authSessions, encryptedEnvelopes, friendships, messages, rooms, screenTimeRules, timeBonuses, trustedDevices } from './db/schema.js';
 import { updateChildPin } from './auth.js';
-import { addMessage, changeRoomType, createRoom, deleteManagedRoom, ensureCanUseRoom, getFamilyWaitingRoomMin, getRoom, joinRoom, listMessages, listRooms, renameRoom, roomMemberIds, setFamilyWaitingRoomMin, setRoomPaused, setWaitingRoomMin } from './rooms.js';
+import { addMessage, changeRoomType, createRoom, deleteManagedRoom, ensureCanUseRoom, getFamilyWaitingRoomMin, getRoom, joinRoom, listArchivedRooms, listMessages, listRooms, renameRoom, roomMemberIds, setFamilyWaitingRoomMin, setRoomPaused, setWaitingRoomMin, archiveRoom, restoreRoom } from './rooms.js';
 import { createVoiceToken, joinWaiting, leaveWaiting, listVoiceOccupancy, livekitConfigured, removeVoiceParticipant, waitingCount, claimVoiceKey, releaseVoiceKey } from './voice.js';
 import { emitVoiceWaiting } from './events.js';
 import { enforceLimits, type EnforcedSession } from './enforcement.js';
@@ -45,7 +45,7 @@ import { issueSession, listAuthSessions, revokeSession, revokeSessionsForDevice,
 const errorCodes: Record<string, number> = {
   EMAIL_TAKEN: 409, USERNAME_TAKEN: 409, ALREADY_EXISTS: 409, SELF_REQUEST: 400,
   USER_NOT_FOUND: 404, CHILDREN_ONLY: 403, ADULT_ONLY: 403, NOT_ALLOWED: 403,
-  NOT_YOUR_CHILD: 403, REJECTED: 409, ROOM_NOT_FOUND: 404, ROOM_NOT_EMPTY: 409, ROOM_NOT_MANAGEABLE: 403, ROOM_PAUSED: 403, PARENT_PIN_REQUIRED: 403,
+  NOT_YOUR_CHILD: 403, REJECTED: 409, ROOM_NOT_FOUND: 404, ROOM_NOT_EMPTY: 409, ROOM_NOT_MANAGEABLE: 403, ROOM_PAUSED: 403, ROOM_ARCHIVED: 409, PARENT_PIN_REQUIRED: 403,
   FRIENDSHIP_NOT_APPROVED: 403, NOT_A_MEMBER: 403, INVALID_TARGET: 403,
   VOICE_NOT_CONFIGURED: 503, VOICE_LIMIT: 403, USAGE_LIMIT: 403, USAGE_PAUSED: 403,
   CHAT_WINDOW: 403, VOICE_WINDOW: 403, CHAT_FILTERED: 403, PTT_REQUIRED: 403,
@@ -615,6 +615,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       children: childViews,
       friendships: await listFriendships(parent),
       rooms: await listRooms(parent),
+    archivedRooms: await listArchivedRooms(parent),
     });
   });
 
@@ -1192,6 +1193,34 @@ export async function buildApp(): Promise<FastifyInstance> {
       await deleteManagedRoom(parent, roomId);
       await audit(parent.id, 'room.deleted', `room:${room.name}`);
       await reply.send({ ok: true });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.post('/api/rooms/:id/archive', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const { id: roomId } = request.params as { id: string };
+      const parent = currentAccount(request);
+      const room = await archiveRoom(parent, roomId);
+      const occupancy = (await listVoiceOccupancy())[roomId] ?? [];
+      for (const person of occupancy) {
+        await removeVoiceParticipant(roomId, person.identity).catch(() => undefined);
+        voiceSessions.delete(person.identity);
+      }
+      for (const call of [...activeCalls.values()]) {
+        if (call.roomId === roomId) endCall(call.id, 'archived');
+      }
+      await audit(parent.id, 'room.archived', `room:${room.name}`);
+      await reply.send({ room });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.post('/api/rooms/:id/restore', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const { id: roomId } = request.params as { id: string };
+      const parent = currentAccount(request);
+      const room = await restoreRoom(parent, roomId);
+      await audit(parent.id, 'room.restored', `room:${room.name}`);
+      await reply.send({ room });
     } catch (error) { fail(reply, error); }
   });
 

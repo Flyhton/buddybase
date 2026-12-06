@@ -339,6 +339,8 @@ export interface RoomView {
   paused: boolean;
   /** Mindestzahl Teilnehmer, bevor Voice startet. */
   waitingRoomMin: number;
+  /** Archiviert = aus dem aktiven Betrieb ausgeblendet, Daten bleiben erhalten. */
+  archivedAt?: number | null;
   /** Globaler, schreibgeschuetzter Info-Kanal (z. B. BuddyBase Info). */
   system?: boolean;
 }

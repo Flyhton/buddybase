@@ -339,3 +339,11 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 - **Ehrliche Labels:** Audit bleibt „Append-Only (Anwendungslog)“; IP-Allowlist wird als optional bzw. realer Serverstatus angezeigt; keine Behauptung einer DB-Unveränderlichkeit.
 - **Nicht umgesetzt:** Die mitgelieferte Mobile-P2-„Raum-Administration“ des Eltern-Dashboards inkl. „Archivieren“ bleibt Konzept – dafür fehlt ein Backend für Raum-Archivierung.
 - **Verifikation:** Login, Übersicht, Familien, Audit, Sicherheit und Mobile-Ansicht per Playwright mit gemockten API-Daten geprüft.
+## 2026-12-06 – Raum-Archiv (Variante 2: ausgeblendet, Daten bleiben)
+
+- **Datenmodell:** ooms.archived_at + ooms.archived_by (Migration  019), rchived_by mit ON DELETE SET NULL.
+- **API:** POST /api/rooms/:id/archive, POST /api/rooms/:id/restore; GET /api/rooms und /api/parent/overview liefern nur aktive Räume, rchivedRooms separat.
+- **Durchsetzung:** ensureCanUseRoom blockt archivierte Räume (ROOM_ARCHIVED) für Chat, Voice-Token, Calls und Join. Archivieren beendet laufende Voice-Teilnahmen und aktive Raum-Anrufe.
+- **Dashboard:** „Archivieren“ in der Raumverwaltung; Archivbereich mit „Wiederherstellen“ und „Endgültig löschen“ (PIN-geschützt). Verlauf/Envelopes bleiben bei Archivierung erhalten.
+- **Audit:** oom.archived, oom.restored.
+- **Tests:** 73 Server- + 2 Client-Tests grün.

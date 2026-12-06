@@ -14,6 +14,7 @@ interface Overview {
   children: ChildProfile[];
   friendships: FriendshipView[];
   rooms: RoomView[];
+  archivedRooms?: RoomView[];
 }
 
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -250,6 +251,7 @@ export function App() {
         ROOM_NOT_MANAGEABLE: 'Dieser Raum kann nicht verwaltet werden.',
         ROOM_NOT_FOUND: 'Raum nicht gefunden.',
         ROOM_PAUSED: 'Dieser Raum ist von den Eltern pausiert.',
+        ROOM_ARCHIVED: 'Dieser Raum ist archiviert. Bitte zuerst wiederherstellen.',
         NOT_ALLOWED: 'Diese Aktion ist für dieses Konto nicht erlaubt.',
         TOTP_REQUIRED: 'Bitte gib deinen 2FA-Code ein.',
         TOTP_INVALID: 'Der 2FA-Code ist ungültig.',
@@ -1018,6 +1020,10 @@ export function App() {
                                     {[2, 3, 4, 5, 6].map((min) => <option key={min} value={min}>{min}</option>)}
                                   </select>
                                 </label>
+                                <button type="button" disabled={busy} className="rounded-lg bg-surface-container px-3 py-1.5 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => {
+                                  if (!window.confirm(`Raum „${room.name}" archivieren? Der Raum wird ausgeblendet, Nachrichten und Verlauf bleiben erhalten.`)) return;
+                                  void run(() => post(`/rooms/${room.id}/archive`));
+                                }}>Archivieren</button>
                                 <button type="button" disabled={busy} className="rounded-lg bg-error-container/40 px-3 py-1.5 font-label-sm text-label-sm text-on-error-container transition-all hover:bg-error-container disabled:opacity-50" onClick={() => {
                                   if (!window.confirm(`Raum „${room.name}" wirklich löschen? Mitglieder, Nachrichten und Verlauf werden entfernt.`)) return;
                                   void run(async () => {
@@ -1047,6 +1053,44 @@ export function App() {
                       <button type="submit" disabled={busy} className="px-4 rounded-xl bg-primary-container text-on-primary font-label-sm text-label-sm shadow-[0_3px_0_#005048] hover:bg-primary transition-all active:translate-y-[2px]">Erstellen</button>
                     </div>
                   </form>
+
+                  {(overview?.archivedRooms ?? []).length > 0 && (
+                    <div className="mt-4 rounded-xl border border-outline-variant bg-surface-container-low p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="font-label-md text-label-md text-on-surface">Archiv</p>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">Ausgeblendet, aber nicht gelöscht – Verlauf bleibt erhalten.</p>
+                        </div>
+                        <span className="rounded-full bg-surface-container px-2 py-0.5 font-mono-sm text-mono-sm text-on-surface-variant">{overview?.archivedRooms?.length ?? 0} Räume</span>
+                      </div>
+                      <div className="mt-2 space-y-2">
+                        {(overview?.archivedRooms ?? []).map((room) => (
+                          <div key={room.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container-lowest px-3 py-2">
+                            <div className="min-w-0">
+                              <p className="flex items-center gap-1.5 font-label-md text-label-md text-on-surface">
+                                <span className="material-symbols-outlined text-[18px] text-outline">archive</span>
+                                <span className="truncate">{room.name}</span>
+                              </p>
+                              <p className="font-body-sm text-body-sm text-on-surface-variant">
+                                {room.type === 'mixed' ? 'Chat + Voice' : room.type === 'voice' ? 'Nur Voice' : 'Nur Text'} · {room.memberCount} Mitglieder
+                                {room.archivedAt ? ` · archiviert ${new Date(room.archivedAt).toLocaleDateString('de-DE')}` : ''}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                              <button type="button" disabled={busy} className="rounded-lg bg-primary-container px-3 py-1.5 font-label-sm text-label-sm text-on-primary transition-all hover:bg-primary disabled:opacity-50" onClick={() => void run(() => post(`/rooms/${room.id}/restore`))}>Wiederherstellen</button>
+                              <button type="button" disabled={busy} className="rounded-lg bg-error-container/40 px-3 py-1.5 font-label-sm text-label-sm text-on-error-container transition-all hover:bg-error-container disabled:opacity-50" onClick={() => {
+                                if (!window.confirm(`Raum „${room.name}" endgültig löschen? Mitglieder, Nachrichten und Verlauf werden entfernt.`)) return;
+                                void run(async () => {
+                                  const headers = await parentPinHeaders();
+                                  await api(`/rooms/${room.id}`, { method: 'DELETE', headers });
+                                });
+                              }}>Endgültig löschen</button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className={`${view === 'konto' ? 'flex' : 'hidden'} bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-audit flex-col`} id="trust">
