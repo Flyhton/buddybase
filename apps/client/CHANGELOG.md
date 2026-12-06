@@ -2,6 +2,17 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.4.0 - 2026-12-06
+
+### Hinzugefügt
+- Räume mit Chat + Voice gleichzeitig (`mixed`): Chat sichtbar, Voice-Bereich per Button ein-/ausblendbar.
+- Freundschafts-Restriktionen: pausierte Freundschaften sowie getrennte Voice-/Anruf-Sperren werden in der Freundesliste und im DM angezeigt; Chat/Anrufen sind entsprechend deaktiviert.
+- Hinweisbanner im DM bei pausierter oder Voice-/Anruf-gesperrter Freundschaft.
+
+### Geändert
+- Freundesliste zeigt Badges für „Pausiert“, „Voice aus“ und den aktuellen Voice-Status.
+- DM-Ansicht blendet den Anruf-Button bei Sperren aus.
+
 ## 0.3.0 - 2026-12-05
 
 ### Hinzugefügt
