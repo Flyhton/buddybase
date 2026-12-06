@@ -333,6 +333,7 @@ export function App() {
         }
         if (payload.type === 'usage:resumed') {
           setUsageBlocked(null);
+          setUsageRemaining(null);
           void load();
         }
         if (payload.type === 'envelope:new' && activeRoom) {
