@@ -2,11 +2,12 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
-import { cache } from './cache.js';
+import { cache, presenceKey } from './cache.js';
 import { publicAccount, revokeCookieSessionsForAccount } from './auth.js';
 import { createAdminSession, destroyAdminSession, findAdminByEmail, requireAdmin, adminIpAllowed, type AdminRow } from './admin-auth.js';
 import { grantBonus } from './bonus.js';
 import { hashSecret, id, now, verifySecret } from './crypto.js';
+import { config } from './config.js';
 import { db } from './db/client.js';
 import {
   accountDevices,
@@ -116,6 +117,17 @@ async function requireAdminAndAudit(request: FastifyRequest): Promise<AdminRow> 
   return requireAdmin(request);
 }
 
+function adminView(admin: AdminRow): Record<string, unknown> {
+  return {
+    id: admin.id,
+    email: admin.email,
+    role: admin.role,
+    totpEnabled: admin.totpEnabled,
+    ipAllowlistEnabled: config.adminAllowedIps.length > 0,
+    trustProxy: config.trustProxy,
+  };
+}
+
 async function parentById(familyId: string): Promise<typeof accounts.$inferSelect> {
   const [parent] = await db.select().from(accounts)
     .where(and(eq(accounts.id, familyId), eq(accounts.accountType, 'adult')));
@@ -173,7 +185,7 @@ export function registerAdminRoutes(app: FastifyInstance): void {
       await createAdminSession(reply, admin);
       await adminAudit(admin, 'admin.login', `admin:${admin.email}`, undefined, request);
       await reply.send({
-        admin: { id: admin.id, email: admin.email, role: admin.role, totpEnabled: admin.totpEnabled },
+        admin: adminView(admin),
       });
     } catch (error) { adminFail(reply, error); }
   });
@@ -186,7 +198,7 @@ export function registerAdminRoutes(app: FastifyInstance): void {
   app.get('/api/admin/me', async (request, reply) => {
     try {
       const admin = await requireAdmin(request);
-      await reply.send({ admin: { id: admin.id, email: admin.email, role: admin.role, totpEnabled: admin.totpEnabled } });
+      await reply.send({ admin: adminView(admin) });
     } catch (error) { adminFail(reply, error); }
   });
 
@@ -295,10 +307,27 @@ export function registerAdminRoutes(app: FastifyInstance): void {
       const query = String((request.query as { q?: string } | undefined)?.q ?? '').trim().toLowerCase();
       const adults = await db.select().from(accounts).where(eq(accounts.accountType, 'adult')).orderBy(desc(accounts.createdAt));
       const children = await db.select().from(accounts).where(eq(accounts.accountType, 'child'));
+      const childIds = children.map((child) => child.id);
+      const rules = childIds.length
+        ? await db.select().from(screenTimeRules).where(inArray(screenTimeRules.accountId, childIds))
+        : [];
       const counts = new Map<string, number>();
+      const childIdsByParent = new Map<string, string[]>();
       for (const child of children) {
-        if (child.parentAccountId) counts.set(child.parentAccountId, (counts.get(child.parentAccountId) ?? 0) + 1);
+        if (!child.parentAccountId) continue;
+        counts.set(child.parentAccountId, (counts.get(child.parentAccountId) ?? 0) + 1);
+        const list = childIdsByParent.get(child.parentAccountId) ?? [];
+        list.push(child.id);
+        childIdsByParent.set(child.parentAccountId, list);
       }
+      const pausedFor = (parentId: string): boolean => {
+        const ids = childIdsByParent.get(parentId) ?? [];
+        if (ids.length === 0) return false;
+        return ids.every((childId) => {
+          const rule = rules.find((entry) => entry.accountId === childId);
+          return Boolean(rule && rule.pausedUntil !== null);
+        });
+      };
       const families = adults
         .filter((adult) => !query
           || adult.displayName.toLowerCase().includes(query)
@@ -312,6 +341,7 @@ export function registerAdminRoutes(app: FastifyInstance): void {
           email: adult.email,
           emailVerified: adult.emailVerified,
           childrenCount: counts.get(adult.id) ?? 0,
+          paused: pausedFor(adult.id),
           createdAt: adult.createdAt,
         }));
       await reply.send({ families });
@@ -337,6 +367,8 @@ export function registerAdminRoutes(app: FastifyInstance): void {
         : [];
       const sessionsByChild = new Map<string, Awaited<ReturnType<typeof listAuthSessions>>>();
       for (const childId of childIds) sessionsByChild.set(childId, await listAuthSessions(childId, null));
+      const onlineByChild = new Map<string, boolean>();
+      for (const childId of childIds) onlineByChild.set(childId, Boolean(await cache.get(presenceKey(childId))));
       const familyRooms = await db.select().from(rooms).where(eq(rooms.familyId, familyId));
       const familyAudit = await db.select().from(adminAuditLog)
         .where(or(eq(adminAuditLog.target, `family:${familyId}`), eq(adminAuditLog.target, `family:${parent.email}`)))
@@ -347,6 +379,7 @@ export function registerAdminRoutes(app: FastifyInstance): void {
         parentPinEnabled: Boolean(parent.pinHash),
         children: children.map((child) => ({
           account: publicAccount(child),
+          online: onlineByChild.get(child.id) ?? false,
           rules: rules.find((rule) => rule.accountId === child.id) ?? null,
           trustedDevices: trusted.filter((device) => device.accountId === child.id).map((device) => ({
             id: device.id, label: device.label, createdAt: device.createdAt, lastSeenAt: device.lastSeenAt,
@@ -498,10 +531,14 @@ export function registerAdminRoutes(app: FastifyInstance): void {
     try {
       await requireAdmin(request);
       const limit = Math.min(200, Math.max(1, Number((request.query as { limit?: string } | undefined)?.limit ?? 100)));
-      const rows = await db.select().from(adminAuditLog).orderBy(desc(adminAuditLog.createdAt)).limit(limit);
+      const [rows, totalRow] = await Promise.all([
+        db.select().from(adminAuditLog).orderBy(desc(adminAuditLog.createdAt)).limit(limit),
+        db.select({ count: sql<number>`count(*)::int` }).from(adminAuditLog),
+      ]);
       const admins = await db.select({ id: adminAccounts.id, email: adminAccounts.email }).from(adminAccounts);
       const emails = new Map(admins.map((admin) => [admin.id, admin.email]));
       await reply.send({
+        total: totalRow[0]?.count ?? 0,
         entries: rows.map((row) => ({
           id: row.id,
           admin: row.adminId ? emails.get(row.adminId) ?? 'unbekannt' : 'System',

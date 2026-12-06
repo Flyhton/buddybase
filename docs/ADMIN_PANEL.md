@@ -319,7 +319,14 @@ Alle Pfade unter `/api/admin`. „2FA“ bedeutet: ohne aktives Admin-2FA gesper
 | Methode | Pfad | Body | Zweck |
 |---|---|---|---|
 | `DELETE` | `/sessions/:sessionId` | `{ reason? }` | Einzelne Session widerrufen |
-| `GET` | `/audit?limit=` | – | Audit-Log (max. 200) |
+| `GET` | `/audit?limit=` | – | Audit-Log (max. 200), inkl. `total` |
+
+**Zusatzfelder für die UI:**
+
+- `/login` und `/me`: `ipAllowlistEnabled`, `trustProxy` (reale Serverkonfiguration)
+- `/families`: `paused` (alle Kinder pausiert)
+- `/families/:id`: `children[].online` (Redis-Presence)
+- `/audit`: `total` (Gesamtzahl der Audit-Einträge)
 
 ---
 
@@ -514,6 +521,10 @@ session.revoked
 
 Lesende Endpunkte (`/stats`, `/families`, `/audit`) werden bewusst nicht geloggt, um das Audit nicht zu fluten. Schreibende Aktionen immer.
 
+Das Audit ist **Append-Only auf Anwendungsebene**: Es gibt keinen Update-/Delete-Endpunkt. Eine DB-seitige Unveränderlichkeit (Trigger/Rechte) ist nicht eingerichtet; die UI bezeichnet es deshalb als „Append-Only (Anwendungslog)“, nicht als DB-unveränderlich.
+
+Die UI lädt maximal 200 Einträge und zeigt zusätzlich die Gesamtzahl (`total`) an.
+
 ---
 
 ## 13. Netzwerk & Zugriffsschutz
@@ -589,10 +600,20 @@ Ansichten:
 
 | View | Inhalt |
 |---|---|
-| `overview` | Kennzahlen, DB/RAM/Uptime, LiveKit-/Mail-Status, Host-/API-/WS-Traffic, Envelope-Queue, Fehler-/Limit-Zähler |
-| `families` | Suche, Familiendetail, Kinder, Geräte, Sessions, Räume |
-| `audit` | Audit-Tabelle mit Admin, Aktion, Ziel, Grund, IP |
-| `security` | Admin-2FA (QR), Passwortwechsel, Sicherheitsregeln |
+| Login | Zentrierte Karte, E-Mail/Passwort/TOTP, Fehlercodes, Hinweis auf IP-Allowlist und Lockout |
+| `overview` | KPIs, Server/DB, Voice/Media, E2EE-Queue, Host-Traffic, API/WS-Zähler, Auto-Refresh 5 s |
+| `families` | Suche, Familiendetail, Eltern-Aktionen, Kinder inkl. Online-Status, Geräte, Sessions, Räume |
+| `audit` | Filterbare Audit-Tabelle (Suche + Aktion), Admin, Ziel, Grund, IP, Gesamtzahl |
+| `security` | 2FA-Pflicht/QR-Setup/Recovery-Codes, Passwortwechsel, reale Sicherheitsregeln |
+
+### Design (Tactile Trust, Light Mode)
+
+- Flächen: `#f9f9ff` App, `#ffffff` Karten, `#f0f3ff` Info-Boxen, Border `#e2e8f0`
+- Primary `#00b4a2`, Warnung `#ffd166`, Gefahr `#ff6b5b`
+- Fredoka (Headlines), Nunito (Body), JetBrains Mono (IDs/IPs/Timestamps)
+- Material Symbols Outlined
+- **Alle Fonts lokal** unter `apps/admin/public/assets/fonts`, keine CDNs
+- 2FA-QR lokal über `qrcode.react`
 
 Ohne aktives 2FA zeigt das Panel ausschließlich `security` und sperrt die Navigation.
 

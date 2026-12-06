@@ -321,3 +321,12 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 - **Frontend:** overview zeigt Traffic-Karten, Auto-Refresh alle 5 Sekunden, manueller Refresh und Hinweis, falls nstat fehlt.
 - **Betrieb:** nstat auf dem VPS installiert, uddybase zur Gruppe nstat hinzugefügt; Live-Raten funktionieren auch ohne vnstat.
 - **Tests:** 71 Server- + 2 Client-Tests grün.
+## 2026-12-06 – Admin-Panel im Tactile-Trust-Design
+
+- **Shell:** Light-Mode mit TopNavBar, SideNavBar, Status-Pills, mobilem Layout und durchgängig lokalen Fonts (Fredoka, Nunito, JetBrains Mono, Material Symbols).
+- **Views:** Login, 2FA-Pflicht mit QR-Setup/Recovery-Codes, Übersicht & Traffic, Familien & Support, Audit-Log, Sicherheit & 2FA.
+- **Familien:** Status Aktiv/Pausiert, Online-Indikator pro Kind, Grund-Eingabe für Audit, Kinder-/Geräte-/Session-Aktionen.
+- **Audit:** Suche + Aktionsfilter, farbige Action-Badges, Gesamtzahl; ehrlich als „Append-Only (Anwendungslog)“ gekennzeichnet.
+- **Sicherheit:** reale Anzeige von IP-Allowlist und TRUST_PROXY über /me; QR-Code und URI/Secret kopierbar; Passwortwechsel.
+- **Backend:** /me//login liefern ipAllowlistEnabled und 	rustProxy; /families liefert paused; /families/:id liefert online; /audit liefert 	otal.
+- **Tests:** 71 Server- + 2 Client-Tests grün; Login-Seite visuell geprüft.

@@ -57,6 +57,7 @@ setzt die Rechte in einem Schritt.
 - [x] **Datenschutz:** Statistiken aggregiert/anonymisiert, Support-Aktionen nur mit nachvollziehbarem Grund und Audit-Trail. DSGVO-Löschung sauber abbilden bleibt offen.
 - [x] **Sicherheit:** Admin-Panel getrennt deployt (`/admin`, eigene Session-Cookies), Rate-Limits und Session-Handling wie beim Hauptlogin. Eigene Subdomain bleibt optional.
 - [x] **Admin-Härtung:** 2FA für Admin-Konten verpflichtend, Passwortwechsel nur mit aktuellem Passwort, optionale IP-Allowlist (`ADMIN_ALLOWED_IPS`), `TRUST_PROXY` für echte Client-IPs, CLI-Notfallreset (`admin:reset-2fa`).
+- [x] **Tactile-Trust-Redesign:** Light-Mode-Shell mit Top-/Sidebar, lokale Fonts (Fredoka/Nunito/JetBrains Mono/Material Symbols), 6 Views (Login, 2FA-Pflicht, Übersicht/Traffic, Familien, Audit, Sicherheit), mobiles Layout.
 
 ## SEO, Accessibility, Wartbarkeit
 
