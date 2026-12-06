@@ -107,7 +107,7 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 ## Offene Betriebspunkte
 
 - [x] **Impressum-Anschrift:** Florian Damm, Potsdamer Str. 37, 14552 Michendorf ist im Impressum eingetragen und deployt.
-- [ ] **Website-Repo-Remote:** Remote ist gesetzt (`git@github.com:Flyhton/buddybase-www.git`), aber der vorhandene SSH-Key ist ein Deploy-Key nur für `Flyhton/buddybase` und der HTTPS-Token hat kein Schreibrecht auf `buddybase-www`. Lösung: `~/.ssh/id_ed25519.pub` als Deploy-Key **mit Write access** im neuen Repo hinterlegen, dann pushen.
+- [x] **Website-Repo-Remote:** Privates Repo `Flyhton/buddybase-www` angebunden; `main` trackt `origin/main`, Website-Commit `8fb3905` gepusht. Deploy-Key mit Schreibrecht ist eingerichtet.
 - [ ] **Rechtsprüfung:** Impressum, Datenschutzerklärung, Auftragsverarbeitung und Kinder-/Jugendschutz-Vorgaben rechtlich prüfen.
 - [x] **coturn/TURN produktiv:** `turn.buddy-base.de` mit Let's-Encrypt-Zertifikat, Ports 3478/tcp+udp und 5349/tcp+udp, `TURN_HOST`/`TURN_SHARED_SECRET` gesetzt; UDP-, TCP- und TLS-TURN-Allocation sowie `certbot renew --dry-run` erfolgreich getestet. Setup: `deploy/coturn/setup-turn-prod.sh`.
 - [ ] **Manuelle Windows-Abnahme v0.3.0:** 2er-DM, Trust-Blockade, 3er-Familienraum-Rotation, Voice-E2EE mit Late-Joiner/Leave-Epoch/15-min-Rotation, TURN-Fallback bei blockiertem UDP, Refresh-Rotation/Reuse-Kill, Geräte-Widerruf, neue Freunde-/Anruf-/Avatar-Ansicht. Checkliste: `docs/WINDOWS_ACCEPTANCE_v0.3.0.md`.

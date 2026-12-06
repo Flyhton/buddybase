@@ -373,3 +373,8 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 - **Archiv/Löschen:** räumt Voice-Teilnehmer, oiceSessions und Warteraum-Zustand des Raums auf.
 - **Tests:** neuer Test für zwei Geräte desselben Kontos; 74 Server- + 2 Client-Tests grün.
 - **Website-Remote:** GitHub-Repo Flyhton/buddybase-www konnte mit dem vorhandenen Token nicht angelegt werden (403, kein Repo-Erstellrecht). Lokaler Commit 8fb3905 ist vorhanden; Remote/Push offen.
+## 2026-12-06 – Website-Repo an GitHub angebunden
+
+- **Remote:** git@github.com:Flyhton/buddybase-www.git, Branch main trackt origin/main.
+- **Commit:** 8fb3905 (SEO, Partials, A11y, Release-Sync) gepusht; Arbeitsbaum sauber.
+- **Zugang:** separater Deploy-Key mit Schreibrecht, da der bestehende Key an das Monorepo gebunden war.
