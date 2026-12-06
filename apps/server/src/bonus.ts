@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { cache } from './cache.js';
 import { db } from './db/client.js';
 import { timeBonuses } from './db/schema.js';
-import { getRules, localDayKey } from './usage.js';
+import { getBonusSecondsToday, getRules, localDayKey, clampUsageToLimit } from './usage.js';
 import { now } from './crypto.js';
 
 const TASK_TTL_SECONDS = 900;
@@ -149,7 +149,14 @@ export async function submitBonusTask(accountId: string, taskId: string, answers
 
 export async function grantBonus(accountId: string, minutes: number, source: 'parent' | 'task', subject?: string, note?: string): Promise<void> {
   const rules = await getRules(accountId);
-  const day = localDayKey(now(), rules.timezone);
+  const timestamp = now();
+  const day = localDayKey(timestamp, rules.timezone);
+  if (!rules.unlimited) {
+    // Bereits überzogene Zeit auf das bisherige Limit deckeln, damit die neue
+    // Bonuszeit ab jetzt vollständig nutzbar ist.
+    const bonusBefore = await getBonusSecondsToday(accountId, timestamp);
+    await clampUsageToLimit(accountId, rules.dailyMinutes * 60 + bonusBefore, timestamp);
+  }
   await db.insert(timeBonuses).values({
     id: crypto.randomUUID(),
     accountId,
@@ -158,6 +165,6 @@ export async function grantBonus(accountId: string, minutes: number, source: 'pa
     source,
     subject: subject ?? null,
     note: note ?? null,
-    createdAt: now(),
+    createdAt: timestamp,
   });
 }

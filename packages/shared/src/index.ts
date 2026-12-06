@@ -96,7 +96,7 @@ export const wsTicketRequestSchema = z.object({
 
 /** Erlaubte Client→Server-Nachrichten über den WebSocket (strikt validiert). */
 export const wsClientMessageSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('ping') }),
+  z.object({ type: z.literal('ping'), active: z.boolean().optional() }),
   z.object({ type: z.literal('join'), roomId: z.string().min(1).max(80) }),
 ]);
 

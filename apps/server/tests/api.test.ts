@@ -5,6 +5,8 @@ import { buildApp } from '../src/app.js';
 import { totpCode } from '../src/totp.js';
 import { closeDatabase, db } from '../src/db/client.js';
 import { accounts, friendships, trustedDevices } from '../src/db/schema.js';
+import { cache, liveKey, usageKey } from '../src/cache.js';
+import { endSession, startSession, tickSession } from '../src/usage.js';
 import { eq } from 'drizzle-orm';
 
 let app: FastifyInstance;
@@ -196,6 +198,70 @@ describe('Etappe 1: Fundament, Auth, Freundschaften, Chat', () => {
     const childMe = await call('GET', '/api/auth/me', undefined, 'childA');
     expect(childMe.json().usage.unlimited).toBe(true);
     expect(childMe.json().usage.limitSeconds).toBe(0);
+  });
+
+  it('zählt nur aktive, erlaubte Nutzung und garantiert Bonuszeit', async () => {
+    const [child] = await db.select().from(accounts).where(eq(accounts.username, 'lina'));
+    const childId = child!.id;
+    const rules = await call('PUT', `/api/parent/children/${childId}/screen-time`, {
+      dailyMinutes: 1,
+      unlimited: false,
+      windows: [{ days: [0, 1, 2, 3, 4, 5, 6], start: '00:00', end: '23:59' }],
+      timezone: 'UTC',
+    }, 'parentA');
+    expect(rules.statusCode).toBe(200);
+
+    const day = new Date().toISOString().slice(0, 10);
+    const key = usageKey(childId, day);
+    await cache.del(key);
+
+    const connectionId = `test-usage-${Date.now()}`;
+    await startSession(connectionId, childId);
+    const setLive = (data: Record<string, unknown>) => cache.set(
+      liveKey(connectionId),
+      JSON.stringify({ accountId: childId, ...data }),
+      'EX', 300,
+    );
+
+    // Inaktiv (App im Hintergrund/minimiert): zählt nicht.
+    await setLive({ lastTick: Date.now() - 30_000, activityAware: true, active: false, lastPingAt: Date.now() });
+    await tickSession(connectionId);
+    expect(await cache.get(key)).toBeNull();
+
+    // Aktiv: die vergangenen 20 Sekunden werden gezählt.
+    await setLive({ lastTick: Date.now() - 20_000, activityAware: true, active: true, lastPingAt: Date.now() });
+    await tickSession(connectionId);
+    const activeSeconds = Number(await cache.get(key));
+    expect(activeSeconds).toBeGreaterThanOrEqual(19);
+    expect(activeSeconds).toBeLessThanOrEqual(60);
+
+    // Das Tageslimit wird hart gedeckelt.
+    await cache.set(key, '55');
+    await setLive({ lastTick: Date.now() - 20_000, activityAware: true, active: true, lastPingAt: Date.now() });
+    await tickSession(connectionId);
+    expect(Number(await cache.get(key))).toBeLessThanOrEqual(60);
+    await endSession(connectionId);
+
+    // Pause: es wird keine weitere Zeit angerechnet.
+    await call('PATCH', `/api/parent/children/${childId}/pause`, { paused: true }, 'parentA');
+    await cache.set(key, '30');
+    const pausedConnection = `${connectionId}-paused`;
+    await startSession(pausedConnection, childId);
+    await cache.set(liveKey(pausedConnection), JSON.stringify({
+      accountId: childId, lastTick: Date.now() - 30_000, activityAware: true, active: true, lastPingAt: Date.now(),
+    }), 'EX', 300);
+    await tickSession(pausedConnection);
+    expect(Number(await cache.get(key))).toBe(30);
+    await endSession(pausedConnection);
+    await call('PATCH', `/api/parent/children/${childId}/pause`, { paused: false }, 'parentA');
+
+    // Bonus deckelt überzogene Zeit auf das alte Limit: 15 Minuten bleiben voll nutzbar.
+    await cache.set(key, '120');
+    const bonus = await call('POST', `/api/parent/children/${childId}/bonus`, { minutes: 15 }, 'parentA');
+    expect(bonus.statusCode).toBe(200);
+    expect(bonus.json().usage.usedSeconds).toBeLessThanOrEqual(60);
+    expect(bonus.json().usage.bonusSeconds).toBeGreaterThanOrEqual(900);
+    expect(bonus.json().usage.limitSeconds).toBeGreaterThanOrEqual(960);
   });
 
   it('Erwachsenenmodus: direkte Freundschaft und Chat ohne Elternfreigabe', async () => {

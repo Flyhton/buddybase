@@ -1455,12 +1455,13 @@ export function App() {
   );
 }
 
-function RuleTile({ icon, label, value, onClick }: { icon: string; label: string; value: string; onClick: () => void }) {
+function RuleTile({ icon, label, value, onClick, toggle = false, active = false }: { icon: string; label: string; value: string; onClick: () => void; toggle?: boolean; active?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      title={`${label} anpassen`}
+      aria-pressed={toggle ? active : undefined}
+      title={toggle ? `${label} ${active ? 'ausschalten' : 'einschalten'}` : `${label} anpassen`}
       className="group p-2.5 rounded-lg bg-surface-container-low flex items-center gap-2 text-left transition-all hover:bg-surface-container hover:shadow-sm active:translate-y-[1px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <span className="material-symbols-outlined text-primary text-[18px]">{icon}</span>
@@ -1468,7 +1469,9 @@ function RuleTile({ icon, label, value, onClick }: { icon: string; label: string
         <span className="font-label-sm text-label-sm text-on-surface leading-tight">{label}</span>
         <span className="font-mono-sm text-mono-sm text-primary truncate">{value}</span>
       </span>
-      <span className="material-symbols-outlined ml-auto text-[16px] text-outline transition-colors group-hover:text-primary">tune</span>
+      <span className={`material-symbols-outlined ml-auto text-[18px] transition-colors ${toggle ? (active ? 'text-primary' : 'text-outline') : 'text-outline group-hover:text-primary'}`}>
+        {toggle ? (active ? 'toggle_on' : 'toggle_off') : 'tune'}
+      </span>
     </button>
   );
 }
@@ -1555,25 +1558,42 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
   const pct = child.rules.unlimited ? 0 : Math.min(100, Math.round((child.usedSeconds / Math.max(1, limitSeconds)) * 100));
   const remaining = child.rules.unlimited ? null : Math.max(0, Math.round((limitSeconds - child.usedSeconds) / 60));
   const windowText = child.rules.windows.length > 0 ? child.rules.windows.map((w) => `${w.start}–${w.end}`).join(', ') : 'rund um die Uhr';
+  const ruleValues = { pttRequired, blockStrangers, dmVoiceOnly, noAutoCalls } as const;
+  const ruleSetters = { pttRequired: setPttRequired, blockStrangers: setBlockStrangers, dmVoiceOnly: setDmVoiceOnly, noAutoCalls: setNoAutoCalls } as const;
+  const rulesPayload = (overrides: Partial<Record<keyof typeof ruleValues, boolean>> = {}) => ({
+    dailyMinutes: minutes,
+    unlimited,
+    windows,
+    chatWindows: chatOverride && chatWindows.length > 0 ? chatWindows : null,
+    voiceWindows: voiceOverride && voiceWindows.length > 0 ? voiceWindows : null,
+    pttRequired,
+    blockStrangers,
+    dmVoiceOnly,
+    warningMinutes,
+    noAutoCalls,
+    chatFilter,
+    timezone: child.rules.timezone,
+    ...overrides,
+  });
   const saveAll = () => void run(async () => {
-    await put(`/parent/children/${child.id}/screen-time`, {
-      dailyMinutes: minutes,
-      unlimited,
-      windows,
-      chatWindows: chatOverride && chatWindows.length > 0 ? chatWindows : null,
-      voiceWindows: voiceOverride && voiceWindows.length > 0 ? voiceWindows : null,
-      pttRequired,
-      blockStrangers,
-      dmVoiceOnly,
-      warningMinutes,
-      noAutoCalls,
-      chatFilter,
-      timezone: child.rules.timezone,
-    });
+    await put(`/parent/children/${child.id}/screen-time`, rulesPayload());
     if (grade !== child.grade) {
       await patch(`/parent/children/${child.id}/grade`, { grade });
     }
   });
+  const toggleRule = (field: keyof typeof ruleValues) => {
+    const next = !ruleValues[field];
+    const overrides: Partial<Record<keyof typeof ruleValues, boolean>> = {};
+    overrides[field] = next;
+    void run(async () => {
+      await put(`/parent/children/${child.id}/screen-time`, rulesPayload(overrides));
+      ruleSetters[field](next);
+    });
+  };
+  const openRule = (id: string) => {
+    setRuleFocus(id);
+    setOpen(true);
+  };
 
   const windowEditor = (list: TimeWindow[], setList: (value: TimeWindow[]) => void) => (
     <div className="flex flex-col gap-2">
@@ -1671,14 +1691,14 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
         <div className="mb-space-md">
           <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline block mb-space-xs">Aktive Sicherheitsregeln</span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <RuleTile icon="schedule" label="App-Fenster" value={windowText} onClick={() => setRuleFocus('rule-app-window')} />
-            <RuleTile icon="mic" label="PTT-Pflicht" value={pttRequired ? 'Aktiv' : 'Aus'} onClick={() => setRuleFocus('rule-ptt')} />
-            <RuleTile icon="person_off" label="Fremde Anfragen" value={blockStrangers ? 'Blockiert' : 'Erlaubt'} onClick={() => setRuleFocus('rule-strangers')} />
-            <RuleTile icon="meeting_room" label="Voice" value={dmVoiceOnly ? 'Nur 1:1' : 'Räume erlaubt'} onClick={() => setRuleFocus('rule-voice')} />
-            <RuleTile icon="visibility" label="Chat-Filter" value={chatFilter === 'aus' ? 'Aus' : chatFilter === 'normal' ? 'Normal' : 'Streng'} onClick={() => setRuleFocus('rule-chat-filter')} />
-            <RuleTile icon="lock_clock" label="Chat/Voice-Fenster" value={chatOverride || voiceOverride ? 'Eigene' : 'Wie App'} onClick={() => setRuleFocus('rule-windows')} />
-            <RuleTile icon="notifications_active" label="Vorwarnung" value={`${warningMinutes} Min. vorher`} onClick={() => setRuleFocus('rule-warning')} />
-            <RuleTile icon="phone_disabled" label="Auto-Anrufe" value={noAutoCalls ? 'Aus' : 'An'} onClick={() => setRuleFocus('rule-auto-calls')} />
+            <RuleTile icon="schedule" label="App-Fenster" value={windowText} onClick={() => openRule('rule-app-window')} />
+            <RuleTile icon="mic" label="PTT-Pflicht" value={pttRequired ? 'Aktiv' : 'Aus'} onClick={() => toggleRule('pttRequired')} toggle active={pttRequired} />
+            <RuleTile icon="person_off" label="Fremde Anfragen" value={blockStrangers ? 'Blockiert' : 'Erlaubt'} onClick={() => toggleRule('blockStrangers')} toggle active={blockStrangers} />
+            <RuleTile icon="meeting_room" label="Voice" value={dmVoiceOnly ? 'Nur 1:1' : 'Räume erlaubt'} onClick={() => toggleRule('dmVoiceOnly')} toggle active={dmVoiceOnly} />
+            <RuleTile icon="visibility" label="Chat-Filter" value={chatFilter === 'aus' ? 'Aus' : chatFilter === 'normal' ? 'Normal' : 'Streng'} onClick={() => openRule('rule-chat-filter')} />
+            <RuleTile icon="lock_clock" label="Chat/Voice-Fenster" value={chatOverride || voiceOverride ? 'Eigene' : 'Wie App'} onClick={() => openRule('rule-windows')} />
+            <RuleTile icon="notifications_active" label="Vorwarnung" value={`${warningMinutes} Min. vorher`} onClick={() => openRule('rule-warning')} />
+            <RuleTile icon="phone_disabled" label="Auto-Anrufe" value={noAutoCalls ? 'Aus' : 'An'} onClick={() => toggleRule('noAutoCalls')} toggle active={noAutoCalls} />
           </div>
         </div>
 

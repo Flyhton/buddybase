@@ -133,6 +133,8 @@ export function App() {
   const [bonusAnswers, setBonusAnswers] = useState<string[]>([]);
   const [bonusResult, setBonusResult] = useState<{ correct: boolean; bonusMinutes: number; bonusSecondsToday: number } | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
+  const activeRoomRef = useRef<string | null>(null);
+  const voiceActiveRef = useRef(false);
   const micStreamRef = useRef<MediaStream | null>(null);
   const micAnalyserRef = useRef<AnalyserNode | null>(null);
   const micRafRef = useRef<number | null>(null);
@@ -336,8 +338,8 @@ export function App() {
           setUsageRemaining(null);
           void load();
         }
-        if (payload.type === 'envelope:new' && activeRoom) {
-          void refreshE2ee(activeRoom).catch(() => undefined);
+        if (payload.type === 'envelope:new' && activeRoomRef.current) {
+          void refreshE2ee(activeRoomRef.current).catch(() => undefined);
         }
       } catch { /* ignore */ }
       };
@@ -348,7 +350,59 @@ export function App() {
       cancelled = true;
       connection?.close();
     };
-  }, [account, activeRoom, appVersion]);
+  }, [account?.id, appVersion]);
+
+  // Der WebSocket bleibt bestehen, während sich Account-/Raumdaten aktualisieren.
+  useEffect(() => {
+    activeRoomRef.current = activeRoom;
+  }, [activeRoom]);
+
+  // Voice zählt auch im Hintergrund als aktive Nutzung.
+  useEffect(() => {
+    const room = activeRoom ? rooms.find((item) => item.id === activeRoom) : undefined;
+    voiceActiveRef.current = Boolean(activeRoom) && (
+      room?.type === 'voice'
+      || activeCallRoomId === activeRoom
+      || (room?.type === 'mixed' && voicePaneOpen)
+    );
+  }, [activeRoom, activeCallRoomId, voicePaneOpen, rooms]);
+
+  // Meldet alle 15 s, ob das Kind die App gerade wirklich benutzt. Server-seitig
+  // wird nur diese Zeit auf das Tagesbudget angerechnet (nicht Tray/Idle).
+  useEffect(() => {
+    if (!account) return;
+    const IDLE_MS = 3 * 60_000;
+    let lastInputAt = Date.now();
+    const markInput = () => { lastInputAt = Date.now(); };
+    const sendActive = () => {
+      const ws = socketRef.current;
+      if (ws?.readyState !== WebSocket.OPEN) return;
+      const focused = document.visibilityState === 'visible' && document.hasFocus();
+      const active = voiceActiveRef.current || (focused && Date.now() - lastInputAt < IDLE_MS);
+      try { ws.send(JSON.stringify({ type: 'ping', active })); } catch { /* Verbindung gerade geschlossen */ }
+    };
+    const onFocus = () => { lastInputAt = Date.now(); sendActive(); };
+    const onBlur = () => sendActive();
+    const onVisibility = () => sendActive();
+    window.addEventListener('pointermove', markInput, { passive: true });
+    window.addEventListener('pointerdown', markInput, { passive: true });
+    window.addEventListener('keydown', markInput);
+    window.addEventListener('wheel', markInput, { passive: true });
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('blur', onBlur);
+    document.addEventListener('visibilitychange', onVisibility);
+    const timer = window.setInterval(sendActive, 15_000);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('pointermove', markInput);
+      window.removeEventListener('pointerdown', markInput);
+      window.removeEventListener('keydown', markInput);
+      window.removeEventListener('wheel', markInput);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('blur', onBlur);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [account?.id]);
 
   useEffect(() => {
     if (!settingsOpen || settingsTab !== 'audio') {

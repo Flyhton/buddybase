@@ -649,3 +649,12 @@ o_auto_calls).
 - **Dashboard:** Die Statuskarten unter „Aktive Sicherheitsregeln“ sind jetzt Buttons. Ein Klick öffnet „Regeln anpassen“, scrollt zum passenden Feld und fokussiert es.
 - **Ziele:** App-Fenster, PTT-Pflicht, Fremde Anfragen, Voice, Chat-Filter, Chat/Voice-Fenster, Vorwarnung und Auto-Anrufe.
 - **A11y:** `type="button"`, `title`, sichtbarer Tune-Indikator, Tastaturfokus und `focus-visible`-Ring.
+
+## 2026-12-06 – Nutzungszeit statt App-Laufzeit
+
+- **Aktivitäts-Heartbeat:** Der Client sendet alle 15 s `ping` mit `active`; aktiv ist, wenn das Fenster sichtbar/fokussiert ist und innerhalb von 3 Minuten Eingaben erfolgten oder eine Voice-Verbindung läuft.
+- **Serverseitige Prüfung:** `tickSession` zählt nur bei erlaubter Nutzung (nicht pausiert, im App-Fenster) und deckelt hart auf das Tageslimit. Inaktive Intervalle rücken `lastTick` trotzdem weiter, damit keine Zeit nachgeholt wird.
+- **Bonus-Schutz:** `grantBonus` deckelt überzogene Zeit auf das bisherige Limit; geschenkte Minuten sind dadurch vollständig nutzbar.
+- **Stabilität:** Der Client-WebSocket hängt nur noch an `account.id`/`appVersion` und wird nicht mehr alle 20 s durch den Account-Poll neu aufgebaut.
+- **Abwärtskompatibilität:** Clients ohne `active`-Feld zählen weiter wie bisher; die neue Logik greift nach dem v0.4.2-Update.
+- **Tests:** 79 Server- + 2 Client-Tests grün, inkl. Inaktiv/Pause/Limit-Deckel/Bonus-Clamp.

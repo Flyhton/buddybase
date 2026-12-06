@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.4.2 - 2026-12-06
+
+### Behoben
+- Die Spielzeit zählt nur noch, während die App wirklich benutzt wird: Fenster sichtbar und fokussiert, mit Eingabe in den letzten 3 Minuten oder aktiver Voice-Verbindung.
+- App im Hintergrund, im Tray, minimiert oder im Sperrbildschirm verbraucht keine Zeit mehr.
+- Zeit außerhalb des erlaubten App-Fensters und während einer Pause wird nicht mehr angerechnet.
+- Das Tageslimit wird serverseitig hart gedeckelt; nach Erreichen des Limits sammelt die offene App keine weitere Zeit mehr.
+- Bonuszeit bleibt vollständig nutzbar: Bereits überzogene Zeit wird beim Gutschreiben auf das bisherige Limit gedeckelt.
+- Der Client baut die WebSocket-Verbindung nicht mehr alle 20 Sekunden neu auf.
+
 ## 0.4.1 - 2026-12-06
 
 ### Hinzugefügt

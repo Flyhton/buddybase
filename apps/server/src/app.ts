@@ -20,7 +20,7 @@ import { createVoiceToken, joinWaiting, leaveWaiting, listVoiceOccupancy, liveki
 import { emitVoiceWaiting } from './events.js';
 import { enforceLimits, type EnforcedSession } from './enforcement.js';
 import { notifyParents, trySendMail } from './mail.js';
-import { getRules, getUsageStatus, setRules, setPaused, startSession, endSession, tickSession, getFeatureStatus } from './usage.js';
+import { getRules, getUsageStatus, setRules, setPaused, startSession, endSession, tickSession, markSessionActive, getFeatureStatus } from './usage.js';
 import { grantBonus, startBonusTask, submitBonusTask } from './bonus.js';
 import { mailConfigured } from './mail.js';
 import { confirmDeviceApproval, createDeviceApproval, isTrustedDevice, listTrustedDevices, revokeTrustedDevice } from './device-approvals.js';
@@ -760,6 +760,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       if (!child || child.parentAccountId !== parent.id) throw new Error('NOT_YOUR_CHILD');
       const input = bonusGrantSchema.parse(request.body);
       await grantBonus(child.id, input.minutes, 'parent', undefined, input.note);
+      await notifyUsageResumed(child.id);
       await audit(parent.id, 'bonus.granted', `child:${child.displayName} +${input.minutes}min`);
       await reply.send({ ok: true, usage: await getUsageStatus(child.id) });
     } catch (error) { fail(reply, error); }
@@ -1761,7 +1762,11 @@ export async function buildApp(): Promise<FastifyInstance> {
         });
 
         if (message.data.type === 'ping') {
-          void tickSession(connectionId);
+          if (message.data.active === undefined) {
+            void tickSession(connectionId);
+          } else {
+            void markSessionActive(connectionId, message.data.active).then(() => tickSession(connectionId));
+          }
           void cache.set(presenceKey(session.id), '1', 'EX', 90);
         }
         if (message.data.type === 'join') {

@@ -135,22 +135,76 @@ function toMinutes(value: string): number {
 }
 
 const MAX_DELTA_SECONDS = 60;
+/** Ohne Aktivitätsmeldung gilt ein Client als „aktiv“ (Abwärtskompatibilität). */
+const ACTIVITY_GRACE_MS = 45_000;
+
+interface LiveSession {
+  accountId: string;
+  lastTick: number;
+  active?: boolean;
+  activityAware?: boolean;
+  lastPingAt?: number;
+}
 
 export async function startSession(connectionId: string, accountId: string): Promise<void> {
   await cache.set(liveKey(connectionId), JSON.stringify({ accountId, lastTick: now() }), 'EX', 300);
   await cache.sadd(`liveidx:${accountId}`, connectionId);
 }
 
+/** Aktualisiert die Aktivitätsmeldung eines Clients (Fensterfokus/Idle/Voice). */
+export async function markSessionActive(connectionId: string, active: boolean): Promise<void> {
+  const raw = await cache.get(liveKey(connectionId));
+  if (!raw) return;
+  const live = JSON.parse(raw) as LiveSession;
+  await cache.set(liveKey(connectionId), JSON.stringify({
+    ...live,
+    activityAware: true,
+    active,
+    lastPingAt: now(),
+  }), 'EX', 300);
+}
+
+function isActivelyUsed(live: LiveSession, timestamp: number): boolean {
+  // Clients ohne Aktivitätsmeldung (ältere Versionen) zählen wie bisher.
+  if (!live.activityAware) return true;
+  if (live.active !== true) return false;
+  return timestamp - (live.lastPingAt ?? 0) <= ACTIVITY_GRACE_MS;
+}
+
+async function allowedIncrement(
+  accountId: string,
+  rules: Rules,
+  timestamp: number,
+  delta: number,
+  connectionId: string,
+): Promise<number> {
+  if (rules.pausedUntil !== null) return 0;
+  if (rules.windows.length > 0) {
+    const local = localParts(timestamp, rules.timezone);
+    const minute = local.hour * 60 + local.minute;
+    if (!rules.windows.some((window) => windowCovers(window, local.weekday, minute))) return 0;
+  }
+  if (rules.unlimited) return delta;
+  const usedBefore = await computeUsedSeconds(accountId, rules.timezone, timestamp, connectionId);
+  const bonusSeconds = await getBonusSecondsToday(accountId, timestamp);
+  const limitSeconds = rules.dailyMinutes * 60 + bonusSeconds;
+  return Math.max(0, Math.min(delta, limitSeconds - usedBefore));
+}
+
 export async function tickSession(connectionId: string): Promise<void> {
   const raw = await cache.get(liveKey(connectionId));
   if (!raw) return;
-  const live = JSON.parse(raw) as { accountId: string; lastTick: number };
+  const live = JSON.parse(raw) as LiveSession;
   const timestamp = now();
   const delta = Math.min(MAX_DELTA_SECONDS, Math.max(0, Math.floor((timestamp - live.lastTick) / 1000)));
-  if (delta > 0) {
+  if (delta > 0 && isActivelyUsed(live, timestamp)) {
     const rules = await getRules(live.accountId);
-    await cache.incrby(usageKey(live.accountId, localDayKey(timestamp, rules.timezone)), delta);
+    const increment = await allowedIncrement(live.accountId, rules, timestamp, delta, connectionId);
+    if (increment > 0) {
+      await cache.incrby(usageKey(live.accountId, localDayKey(timestamp, rules.timezone)), increment);
+    }
   }
+  // lastTick immer weiterrücken: Pausen/Idle-Zeit wird beim Zurückkommen nicht nachgeholt.
   await cache.set(liveKey(connectionId), JSON.stringify({ ...live, lastTick: timestamp }), 'EX', 300);
 }
 
@@ -163,7 +217,38 @@ export async function endSession(connectionId: string): Promise<void> {
   await cache.srem(`liveidx:${live.accountId}`, connectionId);
 }
 
+async function computeUsedSeconds(
+  accountId: string,
+  timezone: string,
+  timestamp: number,
+  excludeConnectionId?: string,
+): Promise<number> {
+  const key = usageKey(accountId, localDayKey(timestamp, timezone));
+  const stored = Number((await cache.get(key)) ?? 0);
+  const connections = await cache.smembers(`liveidx:${accountId}`);
+  let liveSeconds = 0;
+  for (const connectionId of connections) {
+    if (connectionId === excludeConnectionId) continue;
+    const raw = await cache.get(liveKey(connectionId));
+    if (!raw) {
+      await cache.srem(`liveidx:${accountId}`, connectionId);
+      continue;
+    }
+    liveSeconds += Math.min(MAX_DELTA_SECONDS, Math.max(0, Math.floor((timestamp - (JSON.parse(raw) as { lastTick: number }).lastTick) / 1000)));
+  }
+  return stored + liveSeconds;
+}
+
 export async function getUsedSeconds(accountId: string, timestamp = now()): Promise<number> {
+  const rules = await getRules(accountId);
+  return computeUsedSeconds(accountId, rules.timezone, timestamp);
+}
+
+/**
+ * Deckelt den Tagesverbrauch auf das bisherige Limit. Wird beim Gutschreiben
+ * von Bonuszeit genutzt, damit geschenkte Minuten nicht sofort verpuffen.
+ */
+export async function clampUsageToLimit(accountId: string, limitSeconds: number, timestamp = now()): Promise<void> {
   const rules = await getRules(accountId);
   const key = usageKey(accountId, localDayKey(timestamp, rules.timezone));
   const stored = Number((await cache.get(key)) ?? 0);
@@ -177,7 +262,8 @@ export async function getUsedSeconds(accountId: string, timestamp = now()): Prom
     }
     liveSeconds += Math.min(MAX_DELTA_SECONDS, Math.max(0, Math.floor((timestamp - (JSON.parse(raw) as { lastTick: number }).lastTick) / 1000)));
   }
-  return stored + liveSeconds;
+  if (stored + liveSeconds <= limitSeconds) return;
+  await cache.set(key, String(Math.max(0, limitSeconds - liveSeconds)));
 }
 
 export async function getBonusSecondsToday(accountId: string, timestamp = now()): Promise<number> {
