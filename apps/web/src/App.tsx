@@ -106,6 +106,15 @@ const AUDIT_ICONS: Record<string, string> = {
 
 type DashboardView = 'overview' | 'freigaben' | 'zeit' | 'geraete' | 'raeume' | 'audit' | 'konto';
 
+const DASHBOARD_VIEWS: DashboardView[] = ['overview', 'freigaben', 'zeit', 'geraete', 'raeume', 'audit', 'konto'];
+
+function viewFromHash(hash: string): DashboardView | null {
+  const raw = hash.replace(/^#\/?/, '').split('?')[0];
+  const legacy: Record<string, DashboardView> = { trust: 'konto', raeume: 'raeume', audit: 'audit' };
+  const candidate = legacy[raw] ?? raw;
+  return (DASHBOARD_VIEWS as string[]).includes(candidate) ? candidate as DashboardView : null;
+}
+
 const VIEW_META: Record<DashboardView, { title: string; description: string }> = {
   overview: { title: 'Familien-Übersicht', description: 'Behalten Sie Spielzeiten, Räume und Freigaben Ihrer Kinder ruhig und transparent im Blick.' },
   freigaben: { title: 'Freundschafts-Freigaben', description: 'Neue Kontakte entstehen nur mit Zustimmung des Kindes und beider Elternhäuser.' },
@@ -115,6 +124,16 @@ const VIEW_META: Record<DashboardView, { title: string; description: string }> =
   audit: { title: 'Aktivitäten & Audit-Log', description: 'Sicherheits-, Freigabe- und Geräteereignisse revisionssicher nachvollziehen.' },
   konto: { title: 'Konto-Einstellungen', description: 'Familienname, Datenschutz, Abmeldung und Kontolöschung.' },
 };
+
+function EmptyState({ icon, title, text }: { icon: string; title: string; text: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-outline-variant bg-surface-container-low px-4 py-8 text-center">
+      <span className="material-symbols-outlined text-[32px] text-outline">{icon}</span>
+      <p className="font-title-md text-title-md text-on-surface">{title}</p>
+      <p className="max-w-md font-body-sm text-body-sm text-on-surface-variant">{text}</p>
+    </div>
+  );
+}
 
 export function App() {
   const [account, setAccount] = useState<PublicAccount | null>(null);
@@ -148,7 +167,7 @@ export function App() {
   const [auditEntries, setAuditEntries] = useState<AuditEntryView[]>([]);
   const [search, setSearch] = useState('');
   const [navOpen, setNavOpen] = useState(false);
-  const [view, setView] = useState<DashboardView>('overview');
+  const [view, setView] = useState<DashboardView>(() => viewFromHash(window.location.hash) ?? 'overview');
   const [friendFilter, setFriendFilter] = useState<'pending' | 'approved'>('pending');
   const [auditSearch, setAuditSearch] = useState('');
   const [auditPeriod, setAuditPeriod] = useState<'30d' | '7d' | 'all'>('30d');
@@ -181,6 +200,19 @@ export function App() {
   }, [overview?.parent.familyName]);
 
   // Aktuell halten, damit Freigaben der Kinder und neue Räume ohne Reload auftauchen.
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = viewFromHash(window.location.hash);
+      if (next) setView(next);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onHashChange);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('popstate', onHashChange);
+    };
+  }, []);
+
   useEffect(() => {
     if (!account) return;
     const timer = window.setInterval(() => { void load(); }, 30_000);
@@ -425,6 +457,8 @@ export function App() {
   const changeView = (next: DashboardView) => {
     setView(next);
     setNavOpen(false);
+    const target = `#/${next}`;
+    if (window.location.hash !== target) window.history.pushState(null, '', target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -482,17 +516,17 @@ export function App() {
           <div className="px-space-md pt-space-md">
             <p className="px-space-sm pb-space-xs font-label-sm text-label-sm uppercase tracking-wider text-outline">Verwaltung &amp; Schutz</p>
             <nav className="flex flex-col gap-1" onClick={() => setNavOpen(false)}>
-              <a className={navItemClass('overview')} onClick={() => changeView('overview')}>
+              <a className={navItemClass('overview')} aria-current={view === 'overview' ? 'page' : undefined} onClick={() => changeView('overview')}>
                 <span className="material-symbols-outlined text-[20px]">grid_view</span><span>Familien-Übersicht</span>
               </a>
-              <a className={`${navItemClass('freigaben')} justify-between`} onClick={() => changeView('freigaben')}>
+              <a className={`${navItemClass('freigaben')} justify-between`} aria-current={view === 'freigaben' ? 'page' : undefined} onClick={() => changeView('freigaben')}>
                 <span className="flex items-center gap-2.5"><span className="material-symbols-outlined text-[20px]">how_to_reg</span><span>Freundschafts-Freigaben</span></span>
                 {pending.length > 0 && <span className="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary font-label-sm text-label-sm">{pending.length} Neu</span>}
               </a>
-              <a className={navItemClass('zeit')} onClick={() => changeView('zeit')}>
+              <a className={navItemClass('zeit')} aria-current={view === 'zeit' ? 'page' : undefined} onClick={() => changeView('zeit')}>
                 <span className="material-symbols-outlined text-[20px]">timer</span><span>Zeitlimits &amp; Regeln</span>
               </a>
-              <a className={navItemClass('geraete')} onClick={() => changeView('geraete')}>
+              <a className={navItemClass('geraete')} aria-current={view === 'geraete' ? 'page' : undefined} onClick={() => changeView('geraete')}>
                 <span className="material-symbols-outlined text-[20px]">phonelink_lock</span><span>Geräte &amp; Sicherheit</span>
               </a>
             </nav>
@@ -500,13 +534,13 @@ export function App() {
           <div className="px-space-md pt-space-lg">
             <p className="px-space-sm pb-space-xs font-label-sm text-label-sm uppercase tracking-wider text-outline">System &amp; Konto</p>
             <nav className="flex flex-col gap-1" onClick={() => setNavOpen(false)}>
-              <a className={navItemClass('raeume')} onClick={() => changeView('raeume')}>
+              <a className={navItemClass('raeume')} aria-current={view === 'raeume' ? 'page' : undefined} onClick={() => changeView('raeume')}>
                 <span className="material-symbols-outlined text-[20px]">forum</span><span>Räume &amp; Warteräume</span>
               </a>
-              <a className={navItemClass('audit')} onClick={() => changeView('audit')}>
+              <a className={navItemClass('audit')} aria-current={view === 'audit' ? 'page' : undefined} onClick={() => changeView('audit')}>
                 <span className="material-symbols-outlined text-[20px]">verified_user</span><span>Aktivitäten &amp; Audit-Log</span>
               </a>
-              <a className={navItemClass('konto')} onClick={() => changeView('konto')}>
+              <a className={navItemClass('konto')} aria-current={view === 'konto' ? 'page' : undefined} onClick={() => changeView('konto')}>
                 <span className="material-symbols-outlined text-[20px]">settings</span><span>Konto-Einstellungen</span>
               </a>
             </nav>
@@ -786,7 +820,7 @@ export function App() {
                 </div>
               )}
               {visibleChildren.length === 0 && children.length > 0 && (
-                <div className="bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-card-lg"><p className="font-body-sm text-body-sm text-on-surface-variant">Keine Treffer für „{search}“.</p></div>
+                <EmptyState icon="search_off" title="Keine Treffer" text={`Kein Kinderprofil passt zu „${search}“.`} />
               )}
             </section>
 
@@ -975,7 +1009,13 @@ export function App() {
                       <span className="font-mono-sm text-mono-sm text-outline shrink-0">{new Date(entry.createdAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
                     </div>
                   ))}
-                  {visibleAudit.length === 0 && <p className="font-body-sm text-body-sm text-on-surface-variant">{auditSearch ? 'Keine passenden Ereignisse gefunden.' : 'Noch keine Aktivitäten. Aktionen wie Freigaben, Regeländerungen und Bonus erscheinen hier revisionssicher.'}</p>}
+                  {visibleAudit.length === 0 && (
+                    <EmptyState
+                      icon={auditSearch ? 'search_off' : 'history'}
+                      title={auditSearch ? 'Keine passenden Ereignisse' : 'Noch keine Aktivitäten'}
+                      text={auditSearch ? 'Ändern Sie den Suchbegriff oder die Filter.' : 'Freigaben, Regeländerungen und Bonus erscheinen hier revisionssicher.'}
+                    />
+                  )}
                 </div>
               </div>
 
@@ -1376,7 +1416,7 @@ export function App() {
             ['raeume', 'forum', 'Räume'],
             ['konto', 'menu', 'Mehr'],
           ] as const).map(([target, icon, label]) => (
-            <button key={target} type="button" onClick={() => changeView(target)} className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 font-label-sm text-label-sm transition-all active:translate-y-0.5 ${view === target ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'}`}>
+            <button key={target} type="button" aria-current={view === target ? 'page' : undefined} onClick={() => changeView(target)} className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 font-label-sm text-label-sm transition-all active:translate-y-0.5 ${view === target ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'}`}>
               <span className="material-symbols-outlined text-[22px]">{icon}</span>
               <span>{label}</span>
             </button>

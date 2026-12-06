@@ -62,3 +62,22 @@
   .bb-input { @apply w-full bg-surface-container-lowest border border-surface-container-highest rounded-xl px-3 py-2.5 font-body-sm text-body-sm text-on-surface placeholder:text-outline outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/30 transition-all; }
   .bb-label { @apply flex flex-col gap-1.5 font-label-sm text-label-sm text-on-surface-variant; }
 }
+
+/* Tastaturfokus und reduzierte Bewegung */
+@layer base {
+  :focus-visible {
+    outline: 2px solid #00b4a2;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

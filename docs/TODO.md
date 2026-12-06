@@ -67,22 +67,21 @@ setzt die Rechte in einem Schritt.
 
 ## SEO, Accessibility, Wartbarkeit
 
-- [ ] OG-/Twitter-Tags + Canonical für Start/Kids/Eltern; `sitemap.xml`, `robots.txt`.
-  - Stand 06.12.2026: in den Website-Seiten nicht vorhanden; auch `download.html` hat keine OG-Tags mehr.
+- [x] OG-/Twitter-Tags + Canonical für alle Website-Seiten; `sitemap.xml` und `robots.txt` ergänzt.
 - [x] **Alt-Texte:** alle `<img>`-Tags in den Website-Seiten haben ein `alt`-Attribut; `data-alt` wird nicht mehr verwendet.
-- [ ] Fokus-Ringe, Kontrast (WCAG AA) und Tastaturbedienung prüfen.
-- [ ] Header/Footer der vier HTML-Seiten als Build-Partial (Include) teilen, damit sie nicht auseinanderlaufen.
-- [ ] Hero-Bild in höherer Auflösung (aktuell `512x247` → auf Retina weich).
-- [ ] Tap-Targets der dekorativen Mockups (Zeit-Presets, Reaktions-Chips) prüfen.
-- [ ] Version auf allen statischen Seiten automatisch aus dem Release ziehen.
-  - Aktuell nur auf `download.html` über `data-release-version`.
+- [x] Fokus-Ringe, Skip-Link, Tastaturbedienung der interaktiven Demo und Primärkontrast (dunkles `on-primary-container` auf Teal) korrigiert.
+- [ ] Vollständiger WCAG-AA-/Screenreader-Audit der Website.
+- [x] Header/Footer als Build-Partial (`src/partials` + Vite-Plugin), gemeinsame aktive Navigation über `site.js`.
+- [x] Hero-/Content-Bilder: 3x-Hero-Upscale, 2x-WebP-Varianten mit `srcset`; kein echtes höher aufgelöstes Original vorhanden.
+- [x] Tap-Targets: interaktive Mockups sind Buttons/Links ≥44px; PTT-Demo zusätzlich per Enter/Leertaste bedienbar.
+- [x] Version automatisch aus dem GitHub-Release (`data-release-version`, `data-release-download`, GitHub-API-Fallback bleibt statisch).
 
 ## Dashboard
 
 - [x] Sidebar/Topbar/Suche/Bell/Profil-Grundlayout.
 - [x] Mobile Navigation inkl. eigenem „Räume“-Tab und P2-Raum-Administration.
-- [ ] Modul-Routen/Deep-Links für die Dashboard-Bereiche (aktuell State-Wechsel statt eigener URLs).
-- [ ] Dashboard-UI-Feinschliff nach der neuen Spec (konsistente Leerzustände/Tabellen, letzte Detailpolitur).
+- [x] Modul-Routen/Deep-Links über Hash-Routing (`#/overview`, `#/freigaben`, `#/raeume`, `#/audit`, …), inkl. Back/Forward und Direktaufruf.
+- [x] UI-Feinschliff: konsistente Leerzustände, `aria-current` in Navigation, globale `:focus-visible`-Ringe, reduzierte Bewegung.
 
 ## P1-Design-Lücken (bewusst nicht gebaut)
 

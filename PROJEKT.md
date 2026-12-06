@@ -357,3 +357,11 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 - **Mobile Navigation:** eigener „Räume“-Tab; Familienraum/DMs bleiben fix.
 - **Bewusst weggelassen:** „Text + Voice (zwei verknüpfte Räume)“ aus dem Mockup – dafür fehlt das Backend.
 - **Verifikation:** Mobile- und Desktop-Ansicht per Playwright mit gemockten Daten geprüft; 73 Server- + 2 Client-Tests grün.
+## 2026-12-06 – Website-SEO/A11y und Dashboard-Deep-Links
+
+- **Website-Partials:** Header/Footer in uddybase-www/src/partials zentralisiert, Vite-Plugin ersetzt <!-- @include header|footer --> in Dev und Build.
+- **SEO:** OG-/Twitter-Tags, Canonical, og-buddybase.jpg (1200x630), sitemap.xml und obots.txt für alle öffentlichen Seiten.
+- **A11y:** Skip-Link, globale :focus-visible-Ringe, prefers-reduced-motion, Tastatur-PTT und kontrastierendes on-primary-container auf Teal-Buttons.
+- **Assets:** Hero 3x-Upscale, 2x-WebP-Varianten mit srcset für Kids-/Content-Bilder.
+- **Release-Anzeige:** site.js liest das neueste GitHub-Release über die API und aktualisiert Versionslabels sowie Download-Links; statischer Fallback bleibt.
+- **Dashboard:** Hash-Routing für alle Views (#/overview, #/freigaben, #/zeit, #/geraete, #/raeume, #/audit, #/konto) inkl. Direktaufruf/Back/Forward; ria-current, Leerzustände und Fokusringe ergänzt.
