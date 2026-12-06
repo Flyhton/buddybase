@@ -330,3 +330,12 @@ corepack pnpm test:live      # gegen die laufenden Docker-Services (Port 3001/63
 - **Sicherheit:** reale Anzeige von IP-Allowlist und TRUST_PROXY über /me; QR-Code und URI/Secret kopierbar; Passwortwechsel.
 - **Backend:** /me//login liefern ipAllowlistEnabled und 	rustProxy; /families liefert paused; /families/:id liefert online; /audit liefert 	otal.
 - **Tests:** 71 Server- + 2 Client-Tests grün; Login-Seite visuell geprüft.
+## 2026-12-06 – Tactile-Trust-Feinschliff (Design-Referenz)
+
+- **Design-Tokens:** Admin-Palette auf die Referenz umgestellt (primary #006b5f, primary-container #00b4a2, 	ertiary-fixed #ffdf9b, secondary-container #fc6959, outline-variant #bbcac6).
+- **Typografie:** Fredoka/Nunito/JetBrains-Mono-Größen (headline-md, 	itle-lg, ody-md, label-lg, mono-sm …) als Tailwind-Tokens.
+- **Tactile Buttons:** 3D-Push-Schatten für Primary, Secondary, Danger und Amber; Hover/Active-Zustände wie in der Referenz.
+- **Views:** Login mit Passwort-Sichtbarkeit, Familien mit Suche im Seitenkopf und Aktions-Modal (Grund/Ticket), Audit- und Sicherheitskarten an die Referenz angepasst.
+- **Ehrliche Labels:** Audit bleibt „Append-Only (Anwendungslog)“; IP-Allowlist wird als optional bzw. realer Serverstatus angezeigt; keine Behauptung einer DB-Unveränderlichkeit.
+- **Nicht umgesetzt:** Die mitgelieferte Mobile-P2-„Raum-Administration“ des Eltern-Dashboards inkl. „Archivieren“ bleibt Konzept – dafür fehlt ein Backend für Raum-Archivierung.
+- **Verifikation:** Login, Übersicht, Familien, Audit, Sicherheit und Mobile-Ansicht per Playwright mit gemockten API-Daten geprüft.

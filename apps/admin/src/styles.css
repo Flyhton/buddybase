@@ -1,6 +1,5 @@
 @tailwind base;
 @tailwind components;
-@tailwind utilities;
 
 @font-face {
   font-family: 'Fredoka';
@@ -47,7 +46,7 @@ body,
 body {
   margin: 0;
   background: #f9f9ff;
-  color: #1e293b;
+  color: #111c2d;
   font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
@@ -69,7 +68,7 @@ body {
   direction: ltr;
   -webkit-font-feature-settings: 'liga';
   -webkit-font-smoothing: antialiased;
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
 }
 
 .msr.fill {
@@ -86,7 +85,7 @@ body {
 }
 
 .bb-scroll::-webkit-scrollbar-thumb {
-  background: #e2e8f0;
+  background: #bbcac6;
   border-radius: 999px;
 }
 
@@ -96,4 +95,50 @@ select:focus,
 button:focus-visible {
   outline: 2px solid #00b4a2;
   outline-offset: 1px;
+}
+
+@tailwind utilities;
+
+.tactile-primary {
+  box-shadow: 0 4px 0 0 #00897b;
+  transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.tactile-primary:hover {
+  background-color: #1ed6c3;
+}
+
+.tactile-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #00897b;
+}
+
+.tactile-secondary {
+  box-shadow: 0 3px 0 0 #bbcac6;
+  transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.tactile-secondary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #bbcac6;
+}
+
+.tactile-danger {
+  box-shadow: 0 4px 0 0 #ae3026;
+  transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.tactile-danger:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #ae3026;
+}
+
+.tactile-amber {
+  box-shadow: 0 3px 0 0 #c49b35;
+  transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.tactile-amber:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #c49b35;
 }
