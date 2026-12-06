@@ -1,6 +1,6 @@
 # BuddyBase – To-Dos / Backlog
 
-Stand: 05.12.2026
+Stand: 06.12.2026
 
 ## ⚠️ Deploy-Regel (Website, privates Repo)
 
@@ -18,12 +18,15 @@ setzt die Rechte in einem Schritt.
 - [x] **Trust-Check beim Senden:** `sendEncrypted` blockiert bei geändertem Identity-Key fail-closed und aktiviert den Trust-Banner.
 - [x] **Envelope-Cleanup:** eigener Worker/Flag (`ENVELOPE_CLEANUP_ENABLED`, `ENVELOPE_CLEANUP_INTERVAL_MS`) unabhängig von `RETENTION_ENABLED`.
 - [x] **Auth-Cleanup:** Refresh-Tokens werden nach Ablauf + 24 h Reuse-Karenz, alte Sessions nach `AUTH_CLEANUP_RETENTION_DAYS` ohne aktive Tokens gelöscht; Dry-Run vorhanden.
-- [x] **Client v0.2.1:** signierter Windows-Installer, `.exe.sig`, `latest.json` und Auto-Update von `0.2.0` veröffentlicht.
+- [x] **Client v0.3.0:** signierter Windows-Installer, `.exe.sig`, `latest.json` und Auto-Update veröffentlicht.
 - [x] **Dashboard-Grundlayout:** Sidebar, Topbar, Suche, Benachrichtigungsglocke und Profilbereich sind umgesetzt.
 - [x] **CSP für Website/Dashboard:** Apache-Security-Header inkl. Content-Security-Policy sind deployt.
 - [x] **Deploy-Skripte:** `deploy/deploy-www.sh` und `deploy/fix-www-permissions.sh` liegen jetzt im privaten Website-Repo und verhindern fehlerhafte Asset-Rechte.
 - [x] **Mobile Website-Pass:** 390-px-Typografie, gestapelte CTAs, kompakter Header, Bottom-Nav inkl. Anleitung und Safe-Area-Abstand sind im privaten Website-Repo umgesetzt.
 - [x] **Windows-Client P1 (Teil 1):** eigene Freunde-Hauptansicht mit echten Daten, Sprachraum-Beitritt, ausgebautes Anruf-Modal inkl. Mute-on-Join und Avatar-Auswahl-Modal sind umgesetzt.
+- [x] **Server-Admin-Panel:** eigenes `/admin` mit Pflicht-2FA, Passwortwechsel, IP-Allowlist, Support-Aktionen und Audit-Trail; Tactile-Trust-Redesign live.
+- [x] **Traffic-Monitoring:** Host-RX/TX, vnstat, API-/WS-Zähler, Fehler-/Limit-Zähler, Envelope-Queue und Voice/TURN-Status im Admin-Panel.
+- [x] **Raum-Archiv + P2-UI:** `mixed`-Räume, ausgeblendetes Archiv mit Wiederherstellen, mobile Raum-Administration und Archivbereich im Eltern-Dashboard.
 
 ## Räume administrieren
 
@@ -41,20 +44,21 @@ setzt die Rechte in einem Schritt.
 - [x] **Tests:** Raum löschen/umbenennen/Typwechsel, Familien-Isolation, keine Message-Leaks.
 - [x] **Audit-Log:** `room.created`, `room.renamed`, `room.deleted`, `room.type_changed`.
 
-### Offene Designfragen
-- Sollen Kinder eigene Räume anlegen dürfen (nur innerhalb der Familie) oder ausschließlich Eltern?
-- Beim Löschen: Verlauf endgültig löschen oder archivieren?
-- „Beides": ein Raum mit zwei Tabs (Chat + Voice) oder zwei getrennte Einträge?
+### Entschiedene Designfragen
+- [x] **Kinder eigene Räume anlegen?** Nein – Räume bleiben elternverwaltet.
+- [x] **Löschen: endgültig oder archivieren?** Beides: Archiv (ausgeblendet, Daten bleiben) + separater endgültiger Löschvorgang.
+- [x] **„Beides“: ein Raum mit zwei Tabs oder zwei Einträge?** Ein Raum mit `type = 'mixed'` (Chat + Voice).
 
 ## Server-Admin-Panel (nur für Server-Betreiber – NICHT für Familien)
 
 - [x] **Eigenständiger Admin-Bereich** (`/admin`) mit separaten Betreiber-Konten, nicht Teil der Familien-/Elternkonten.
 - [x] **Zugangsschutz:** eigene Admin-Rolle, 2FA/TOTP, Audit-Log für jede Admin-Aktion. IP-Allowlist bleibt optional.
-- [x] **Server-Statistiken:** aktive Familien/Kinder/Sessions, Voice-Teilnehmer, Raumzahl, Nachrichten-/DB-Wachstum, Disk/CPU/RAM, Uptime, Fehlerraten, Mailversand-Status, LiveKit-Status.
+- [x] **Server-Statistiken:** aktive Familien/Kinder/Sessions, Voice-Teilnehmer, Raumzahl, Nachrichten-/DB-Größe, RAM, Uptime, Traffic, Fehler-/Limit-Zähler, Mailversand-Status, LiveKit-Status.
+- [ ] **Host-CPU-/Disk-Auslastung:** im Admin-Panel noch nicht erfasst (nur RAM, DB-Größe, Uptime und Netzwerk).
 - [x] **Traffic-Monitoring:** Host-RX/TX live aus `/proc/net/dev`, optionale Tages-/Monatssummen über `vnstat --json`, API-/WS-Zähler, 429-/`QUEUE_FULL`-Zähler, Envelope-Queue (Chat/Voice) und TURN-/LiveKit-Status – ausschließlich aggregiert.
 - [x] **Support-Werkzeuge für Familien:** Login entsperren, E-Mail-Verifikation erneut senden, Kopplungscode neu erzeugen, Geräte widerrufen, Familie pausieren/entsperren, Bonuszeit setzen. Konto-Reset/Löschung bleibt offen.
 - [x] **Support ohne Chat-Einsicht:** keine Nachrichteninhalte, keine Voice-Mitschnitte, keine Impersonation in Kinder-Chats – nur administrative Metadaten.
-- [x] **Datenschutz:** Statistiken aggregiert/anonymisiert, Support-Aktionen nur mit nachvollziehbarem Grund und Audit-Trail. DSGVO-Löschung sauber abbilden bleibt offen.
+- [x] **Datenschutz:** Statistiken aggregiert/anonymisiert, Support-Aktionen nur mit nachvollziehbarem Grund und Audit-Trail. Eltern-Self-Service-Löschung (DSGVO Art. 17) vorhanden; Admin-seitige Kontolöschung bewusst nicht.
 - [x] **Sicherheit:** Admin-Panel getrennt deployt (`/admin`, eigene Session-Cookies), Rate-Limits und Session-Handling wie beim Hauptlogin. Eigene Subdomain bleibt optional.
 - [x] **Admin-Härtung:** 2FA für Admin-Konten verpflichtend, Passwortwechsel nur mit aktuellem Passwort, optionale IP-Allowlist (`ADMIN_ALLOWED_IPS`), `TRUST_PROXY` für echte Client-IPs, CLI-Notfallreset (`admin:reset-2fa`).
 - [x] **Tactile-Trust-Redesign:** Light-Mode-Shell mit Top-/Sidebar, lokale Fonts (Fredoka/Nunito/JetBrains Mono/Material Symbols), 6 Views (Login, 2FA-Pflicht, Übersicht/Traffic, Familien, Audit, Sicherheit), mobiles Layout.
@@ -64,9 +68,9 @@ setzt die Rechte in einem Schritt.
 ## SEO, Accessibility, Wartbarkeit
 
 - [ ] OG-/Twitter-Tags + Canonical für Start/Kids/Eltern; `sitemap.xml`, `robots.txt`.
-  - Aktuell hat nur `download.html` OG-Tags; die übrigen Seiten nicht.
-- [ ] Aussagekräftige `alt`-Texte, Fokus-Ringe, Kontrast (WCAG AA) prüfen.
-  - Mehrere Bilder nutzen derzeit `data-alt` statt `alt`; dadurch fehlt der echte Alternativtext.
+  - Stand 06.12.2026: in den Website-Seiten nicht vorhanden; auch `download.html` hat keine OG-Tags mehr.
+- [x] **Alt-Texte:** alle `<img>`-Tags in den Website-Seiten haben ein `alt`-Attribut; `data-alt` wird nicht mehr verwendet.
+- [ ] Fokus-Ringe, Kontrast (WCAG AA) und Tastaturbedienung prüfen.
 - [ ] Header/Footer der vier HTML-Seiten als Build-Partial (Include) teilen, damit sie nicht auseinanderlaufen.
 - [ ] Hero-Bild in höherer Auflösung (aktuell `512x247` → auf Retina weich).
 - [ ] Tap-Targets der dekorativen Mockups (Zeit-Presets, Reaktions-Chips) prüfen.
@@ -76,8 +80,9 @@ setzt die Rechte in einem Schritt.
 ## Dashboard
 
 - [x] Sidebar/Topbar/Suche/Bell/Profil-Grundlayout.
-- [ ] Modul-Routen/Deep-Links für die Dashboard-Bereiche (aktuell Scroll-Anker statt eigener Routen).
-- [ ] Dashboard-UI-Feinschliff nach der neuen Spec (leere Zustände, mobile Navigation, konsistente Tabellen).
+- [x] Mobile Navigation inkl. eigenem „Räume“-Tab und P2-Raum-Administration.
+- [ ] Modul-Routen/Deep-Links für die Dashboard-Bereiche (aktuell State-Wechsel statt eigener URLs).
+- [ ] Dashboard-UI-Feinschliff nach der neuen Spec (konsistente Leerzustände/Tabellen, letzte Detailpolitur).
 
 ## P1-Design-Lücken (bewusst nicht gebaut)
 
@@ -93,8 +98,8 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 - [x] Kind-Sitzungsübersicht (Gerät, Client-Typ, letzte Aktivität, E2EE-Schlüssel)
 - [x] Session-Kill pro Kindgerät und „alle Sitzungen beenden“
 - [x] Raum-Pause und Warteraum-Regeln pro Raum
-- [ ] Standard-Warteraum-Regeln pro Familie
-- [ ] Live-Mitgliederzahlen pro Raum
+- [x] Standard-Warteraum-Regeln pro Familie
+- [ ] Live-Mitgliederzahlen pro Raum (Voice): Mitgliederzahlen werden angezeigt, live Voice-Teilnehmer pro Raum nur im Client, nicht im Eltern-Dashboard.
 - [x] Vollständiger DSGVO-Datenexport (JSON, ohne E2EE-Klartexte)
 - [ ] Konfigurierbare Vorwarnung / „keine Auto-Anrufe“ / Medienfilter
 - [x] Erweiterte Audit-Filter (Zeitraum/Kind/Typ)
