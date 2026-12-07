@@ -2,6 +2,10 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## Unreleased
+
+_Noch keine Änderungen._
+
 ## 0.8.2 - 2026-12-07
 
 ### Hinzugefügt

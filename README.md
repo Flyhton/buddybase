@@ -17,7 +17,7 @@
 | Website | <https://buddy-base.de> |
 | Eltern-Portal | <https://buddy-base.de/dashboard/> |
 | Download | <https://buddy-base.de/download> |
-| Release `v0.7.0` | <https://github.com/Flyhton/buddybase/releases/tag/v0.8.2> |
+| Release `v0.8.2` | <https://github.com/Flyhton/buddybase/releases/tag/v0.8.2> |
 
 ---
 
@@ -43,7 +43,7 @@
 | **Server-Admin** | Eigenes `/admin` mit Pflicht-2FA, Passwortwechsel, optionaler IP-Allowlist, Support-Aktionen, Audit-Trail, Traffic-Monitoring inkl. CPU/Disk, Live-Voice und Envelope-Queue |
 | **Server** | Fastify 5, PostgreSQL 17, Redis 7, Drizzle, LiveKit; systemd-Betrieb; Auth-/Envelope-Cleanup; Session-Retention |
 | **Website** | Sechs öffentliche Seiten (Start, Für Kids, Für Eltern, Download, Anleitung, Impressum), mobil optimiert, lokale Fonts/Bilder; wird in einem separaten privaten Repository gepflegt |
-| **Windows-Client** | Tauri v2 + React; signierter NSIS-Installer `v0.7.0`; Auto-Update über `latest.json`; Tray, Single-Instance, Close-to-Tray, optionaler Autostart, globales Push-to-Talk, Spielzeit-Fenster und Zeitstatus |
+| **Windows-Client** | Tauri v2 + React; signierter NSIS-Installer `v0.8.2`; Auto-Update über `latest.json`; Tray, Single-Instance, Close-to-Tray, optionaler Autostart, globales Push-to-Talk, Spielzeit-Fenster und Zeitstatus |
 | **Open Source** | Server, Eltern-Dashboard, Client und `packages/shared` unter MIT (`LICENSE`); die Marketing-Website wird separat und privat gepflegt; keine Secrets im Repository |
 
 ### Tests
@@ -135,7 +135,17 @@ Voraussetzungen: Rust stable, Visual Studio C++ Build Tools und WebView2.
 
 Der Release-Workflow [`.github/workflows/release-windows.yml`](.github/workflows/release-windows.yml) baut bei Tags `v*.*.*` einen signierten NSIS-Installer, erzeugt `.exe.sig` und `latest.json` und veröffentlicht das Release.
 
-Aktuell: **`v0.7.0`** mit signiertem Installer, Auto-Update-Manifest und ca. 4,6 MB.
+Aktuell: **`v0.8.2`** mit signiertem Installer, Auto-Update-Manifest und ca. 4,6 MB.
+
+---
+
+## Releases
+
+- **Stable:** ein Release pro Tag als Release Train – nur wenn Änderungen vorhanden sind und `main` grün ist.
+- **Release Candidates:** `vX.Y.Z-rc.N` werden als GitHub-Pre-Release veröffentlicht; der stabile Auto-Updater ignoriert sie.
+- **Hotfixes:** nur bei Sicherheitsproblemen oder Ausfällen außerhalb des Release-Fensters.
+- **Version & Changelog:** werden beim Release-Schnitt gesetzt, nicht bei jedem Commit.
+- **Server/Dashboard:** werden im selben Release-Fenster deployt.
 
 ---
 
