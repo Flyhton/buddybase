@@ -14,7 +14,7 @@ Der Server ist die einzige Instanz, die über Freundschaften, Raummitgliedschaft
 - **Audit:** sicherheitsrelevante Ereignisse in `audit_log`.
 - **Hintergrundjobs:** Retention, Envelope-Cleanup, Auth-Cleanup und Reparatur fehlender Freundschaftsräume.
 - **Spielzeit:** Aggregierte Minuten pro Spiel/Tag; der Client erkennt Spiele lokal, der Server speichert nur Spiel-ID und Dauer.
-- **Admin:** Eigenes Admin-Panel mit Pflicht-2FA, Audit-Trail, Support-Aktionen und Traffic-Monitoring.
+- **Admin:** Eigenes Admin-Panel mit Pflicht-2FA, Audit-Trail, Support-Aktionen, Traffic-Monitoring und Betriebsmeldungen für Wartung/Sicherheit/Störung.
 - **Kontolöschung:** Elternkonto inklusive Kinderprofile (DSGVO Art. 17) mit Passwortbestätigung; einzelne Kinder mit Eltern-PIN.
 
 ## Stack
@@ -80,6 +80,9 @@ Die Konfiguration wird aus `.env` im **Repo-Root** geladen (`src/config.ts` zeig
 | `AUTH_CHALLENGE_TTL_SECONDS` | Gültigkeit der Geräte-Challenge |
 | `AUTH_AUDIENCE` | Token-Audience |
 | `TOTP_ENCRYPTION_KEY` | 32-Byte-Base64-Key für 2FA-Secrets at rest; leer = Ableitung aus `SESSION_PEPPER` |
+| `WEBAUTHN_RP_ID` | RP-ID für Passkeys; Default = Hostname aus `PUBLIC_URL` |
+| `WEBAUTHN_RP_NAME` | Anzeigename im Passkey-Dialog; Default `BuddyBase` |
+| `WEBAUTHN_ORIGIN` | Erwartete Origin für Passkeys; Default `PUBLIC_URL` |
 
 Key erzeugen:
 
@@ -148,6 +151,7 @@ Alle Routen liegen unter `/api`.
 - `POST /api/public/beta-signup`
 - `GET /api/voice/config`
 - `POST /api/auth/register-adult`, `POST /api/auth/login`
+- `POST /api/auth/passkey/options`, `POST /api/auth/passkey/verify`
 - `POST /api/auth/device-approval/confirm`
 - `GET /api/auth/username-available`
 
@@ -182,6 +186,7 @@ Alle Routen liegen unter `/api`.
 ### Freundschaften, Räume & Chat
 
 - `GET /api/friends`, `POST /api/friends/request`
+- `POST /api/invites`, `GET /api/invites/:code`, `POST /api/invites/:code/accept`
 - `POST /api/friends/:id/child-approve`
 - `DELETE /api/friends/:id`, `POST /api/friends/:id/block`
 - `GET /api/rooms`, `POST /api/rooms`, `POST /api/rooms/:id/join`
@@ -190,6 +195,9 @@ Alle Routen liegen unter `/api`.
 - `GET /api/parent/family-settings`, `PATCH /api/parent/family-settings`
 - `GET /api/parent/pin`, `POST /api/parent/pin`, `DELETE /api/parent/pin`
 - `GET /api/parent/2fa`, `POST /api/parent/2fa/setup`, `POST /api/parent/2fa/enable`, `POST /api/parent/2fa/disable`
+- `GET /api/parent/passkeys`, `POST /api/parent/passkeys/options`, `POST /api/parent/passkeys`, `PATCH /api/parent/passkeys/:id`, `DELETE /api/parent/passkeys/:id`
+- `GET /api/parent/children/:id/game-usage`
+- `GET /api/info`, `POST /api/info/todos/:id/toggle`
 - `GET /api/parent/export`
 - `GET/POST /api/rooms/:id/messages` — nach `E2EE_ENABLED=true` mit `410 E2EE_ENABLED`
 
@@ -227,7 +235,7 @@ call:ended
 
 ## Datenmodell (Kurz)
 
-`accounts`, `friendships`, `rooms`, `room_members`, `messages`, `screen_time_rules`, `time_bonuses`, `family_todos`, `pairing_codes`, `email_verifications`, `audit_log`, `trusted_devices`, `account_devices`, `device_one_time_pre_keys`, `encrypted_envelopes`, `auth_sessions`, `auth_refresh_tokens`, `device_approvals`.
+`accounts`, `friendships`, `friend_invites`, `rooms`, `room_members`, `messages`, `game_usage`, `screen_time_rules`, `time_bonuses`, `family_todos`, `pairing_codes`, `email_verifications`, `audit_log`, `trusted_devices`, `account_devices`, `device_one_time_pre_keys`, `encrypted_envelopes`, `auth_sessions`, `auth_refresh_tokens`, `device_approvals`, `webauthn_credentials`, `system_notices`.
 
 `messages` ist die alte Klartext-Tabelle und wird beim E2EE-Cutover gelöscht. Lesbarer Chat liegt danach nur noch lokal beim Client; der Server hält ausschließlich `encrypted_envelopes`.
 
@@ -271,6 +279,7 @@ TLS und Reverse Proxy (Apache) werden außerhalb des Servers terminiert. Der Ser
 - **Server-authoritative Policy:** Keine Regel wird im Client entschieden.
 - **WebSocket-Härtung:** einmaliges Ticket, Origin-Prüfung, Payload-Limit, Frame-Rate-Limit.
 - **Auth-Härtung:** Ed25519-signierte Access-Tokens, rotierende Refresh-Tokens, Reuse-Detection, Session-Widerruf.
+- **Passkeys:** WebAuthn mit serverseitiger Challenge, User-Verification-Pflicht und Rate-Limits; TOTP/Passwort bleiben Fallback.
 - **E2EE:** Der Server kann Chat-Inhalte und Voice-Keys nicht lesen; er relayt nur Ciphertext.
 - **Zwei-Parteien-Konsens:** Freundschaften entstehen erst nach Kind- und beiden Elternseiten-Freigaben.
 - **Zeitlimits:** Redis-basiert, serverseitig durchgesetzt, inklusive Voice-Trennung.

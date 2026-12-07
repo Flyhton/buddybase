@@ -36,11 +36,12 @@
 | **Sozialzeit** | Es zählen nur aktive Voice-Verbindungen und aktiver Chat; Freunde-Liste, Profil und Einstellungen sind frei. Textchat ist pro Kind abschaltbar. Nach Verbrauch wird die App gesperrt |
 | **Zeitlimits** | Tagesbudget oder unbegrenzt, Wochenzeitfenster, Zeitzone, Pausierung, Bonuszeit, konfigurierbare Vorwarnung; Redis-Tracking, Heartbeat und Enforcement |
 | **Spielzeit-Erkennung** | Windows-Client erkennt bekannte Spiele am Vordergrundfenster und zeigt Minuten pro Spiel/Tag. Nur Spiel-ID und Dauer werden übertragen; keine Fenstertitel, Screenshots oder Tasten. Pro Kind abschaltbar, 30 Tage Aufbewahrung |
-| **Eltern-Dashboard** | Übersicht, Freigaben, Zeitlimits, Spielzeit-Details, Geräte, Räume, Audit-Log, Konto; mobile Bottom-Navigation; Audit-Filter und CSV-Export; neue responsive Modals/Bottom-Sheets |
-| **Eltern-Sicherheit** | TOTP-2FA mit Recovery-Codes, Eltern-PIN für destruktive Aktionen, Self-Service-Passwort-Reset per E-Mail, DSGVO-Datenexport, Kontolöschung |
+| **Eltern-Dashboard** | Übersicht, Freigaben, Zeitlimits, Spielzeit-Details, Geräte, Räume, Audit-Log, Konto; mobile Bottom-Navigation; Audit-Filter und CSV-Export; neue responsive Modals/Bottom-Sheets; behält bei Verbindungsfehlern den letzten Stand und versucht automatisch erneut |
+| **Eltern-Sicherheit** | TOTP-2FA mit Recovery-Codes, Eltern-PIN für destruktive Aktionen, Passkeys/WebAuthn im Dashboard, Self-Service-Passwort-Reset per E-Mail, DSGVO-Datenexport, Kontolöschung |
 | **Geräte & Auth** | Ed25519-Geräteidentität, DPAPI-Keystore, signierte Access-Tokens, rotierende Refresh-Tokens, Device-Challenge, Reuse-Detection, Sitzungsliste mit Widerruf |
 | **Räume** | Text-, Voice- und Mixed-Räume, Warteraum-Regeln, Raum-Pause, ausgeblendetes Archiv mit Wiederherstellen, mobile Raum-Administration |
 | **Server-Admin** | Eigenes `/admin` mit Pflicht-2FA, Passwortwechsel, optionaler IP-Allowlist, Support-Aktionen, Audit-Trail, Traffic-Monitoring inkl. CPU/Disk, Live-Voice und Envelope-Queue |
+| **Betriebsmeldungen** | Admin-verwaltete Einweg-Hinweise für Wartung, Sicherheit und Störung; Zielgruppe Alle/Eltern/Kinder, Pflicht-Ablauf, Admin-2FA und Audit; read-only Banner im Info-Kanal (Client-Banner ab dem nächsten Release) |
 | **Server** | Fastify 5, PostgreSQL 17, Redis 7, Drizzle, LiveKit; systemd-Betrieb; Auth-/Envelope-Cleanup; Session-Retention |
 | **Website** | Sechs öffentliche Seiten (Start, Für Kids, Für Eltern, Download, Anleitung, Impressum), mobil optimiert, lokale Fonts/Bilder; wird in einem separaten privaten Repository gepflegt |
 | **Windows-Client** | Tauri v2 + React; signierter NSIS-Installer `v0.8.2`; Auto-Update über `latest.json`; Tray, Single-Instance, Close-to-Tray, optionaler Autostart, globales Push-to-Talk, Spielzeit-Fenster und Zeitstatus |
@@ -49,7 +50,7 @@
 ### Tests
 
 ```text
-82 Server-Tests
+91 Server-Tests
  9 Client-Tests
 ```
 
@@ -57,12 +58,11 @@
 
 - Keine native Mobile-App; das Eltern-Dashboard ist responsiv, der Client ist Windows-first.
 - Kein Video, Screensharing, In-Game-Overlay, Emoji-Reaktionen, Threads, Rollen/Bots oder Discord-DAVE-Kompatibilität.
+- **Keine nutzergenerierten Bilder, Videos oder Dateien.** Chat bleibt Text/Emojis, Voice bleibt E2EE; damit ist kein serverseitiger Medienfilter nötig. Kuratierte Sticker wären optional möglich.
 - Kein vollständiger WCAG-AA-/Screenreader-Audit der Website.
-- Keine WebAuthn-/YubiKey-Integration (TOTP-2FA ist vorhanden).
-- Kein Medienfilter unter E2EE; dafür wäre ein eigenes Client-/Scan-Design nötig.
-- Kein Offline-Retry-Dashboard.
+- Passkeys gelten für das Eltern-Dashboard im Browser, nicht für den Tauri-Client.
 - Kein Self-Hosted/Home-Lab-Relay pro Familie.
-- Kein Key-Backup für Gerätewechsel.
+- Key-Backup für Gerätewechsel ist designt, aber noch nicht gebaut.
 - Windows-Authenticode-Signatur fehlt (Tauri-Updater-Signatur ist vorhanden); SmartScreen kann warnen.
 - Die vollständige rechtliche Prüfung (DSGVO, Kinder-/Jugendschutz, Auftragsverarbeitung) steht aus.
 - Die manuelle Windows-Abnahme für die aktuellen Client-Features steht aus.
@@ -77,6 +77,7 @@
 - **Chat-E2EE:** X3DH/Double Ratchet für 1:1, Sender Keys für Gruppen; Safety Number und Trust-Warnung bei geändertem Kontakt-Schlüssel.
 - **Voice-E2EE:** ephemere Room-Keys, Epoch-Rotation und pairwise verschlüsselte Key-Envelopes; ohne Key bleibt das Mikrofon aus.
 - **Schlüssel-Isolation:** Private Schlüssel verlassen das Rust-Backend nicht; ruhende Daten sind DPAPI-verschlüsselt.
+- **Passkeys:** Eltern können sich im Dashboard zusätzlich per WebAuthn anmelden; Passwort und TOTP bleiben als Fallback. Challenge und öffentlicher Schlüssel werden serverseitig geprüft, Audit-Einträge bleiben erhalten.
 - **Spielzeit-Datenschutz:** Nur erkannte Spiele, Spiel-ID und aggregierte Minuten; Fenstertitel werden ausschließlich lokal zum Zuordnen bekannter Spiele verglichen und nie gespeichert oder übertragen.
 - **Keine Secrets im Repo:** `.env`, Schlüssel, Zertifikate, Build-Artefakte und Signing-Material sind ignoriert.
 
