@@ -432,6 +432,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       }
       const account = await accountById(accountId);
       if (!account) throw new Error('PASSKEY_INVALID');
+      await audit(account.id, 'parent.passkey_login', 'account:self');
       await createSession(reply, account.id, config.cookieSameSite);
       await reply.send({ account: publicAccount(account) });
     } catch (error) { fail(reply, error); }
