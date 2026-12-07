@@ -190,6 +190,13 @@
       "when": 1796677133162,
       "tag": "0026_clammy_the_phantom",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796677914642,
+      "tag": "0027_bitter_nova",
+      "breakpoints": true
     }
   ]
 }

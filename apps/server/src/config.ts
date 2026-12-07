@@ -80,6 +80,16 @@ export const config = {
   legacyCookieSameSite: legacyCookieSameSite(),
   /** Prüfintervall der harten Zeitlimit-Durchsetzung (ms). */
   enforcementIntervalMs: Number(process.env.ENFORCEMENT_INTERVAL_MS ?? 10_000),
+  webauthn: (() => {
+    const publicUrl = (process.env.PUBLIC_URL ?? 'https://buddy-base.de').replace(/\/+$/, '');
+    let hostname = 'buddy-base.de';
+    try { hostname = new URL(publicUrl).hostname; } catch { /* Fallback */ }
+    return {
+      rpName: process.env.WEBAUTHN_RP_NAME ?? 'BuddyBase',
+      rpId: process.env.WEBAUTHN_RP_ID ?? hostname,
+      origin: process.env.WEBAUTHN_ORIGIN ?? publicUrl,
+    };
+  })(),
   ws: {
     /** Ticket-Pflicht beim WS-Upgrade (Cookie-Fallback nur bei false). */
     ticketRequired: envBool('WS_TICKET_REQUIRED', true),

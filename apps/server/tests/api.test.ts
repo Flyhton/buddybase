@@ -984,3 +984,42 @@ describe('Raum-Archiv (ausgeblendet, Daten bleiben erhalten)', () => {
     expect(foreign.statusCode).toBe(403);
   });
 });
+
+describe('Passkeys (WebAuthn)', () => {
+  it('erfordert ein Elternkonto und liefert eine Registrierungs-Challenge', async () => {
+    const unauth = await call('GET', '/api/parent/passkeys');
+    expect(unauth.statusCode).toBe(401);
+
+    const child = await call('GET', '/api/parent/passkeys', undefined, 'childA');
+    expect(child.statusCode).toBe(403);
+
+    const list = await call('GET', '/api/parent/passkeys', undefined, 'parentA');
+    expect(list.statusCode).toBe(200);
+    expect(Array.isArray(list.json().passkeys)).toBe(true);
+
+    const options = await call('POST', '/api/parent/passkeys/options', {}, 'parentA');
+    expect(options.statusCode).toBe(200);
+    expect(options.json().options.challenge).toBeTruthy();
+    expect(options.json().options.rp.id).toBeTruthy();
+  });
+
+  it('meldet unbekannte E-Mails ohne Passkey generisch', async () => {
+    const result = await call('POST', '/api/auth/passkey/options', { email: 'unknown-passkey@example.com' });
+    expect(result.statusCode).toBe(200);
+    expect(result.json().available).toBe(false);
+  });
+
+  it('lehnt Passkey-Login ohne gültige Challenge ab', async () => {
+    const result = await call('POST', '/api/auth/passkey/verify', {
+      email: 'a@example.com',
+      response: { id: 'fake', rawId: 'fake', response: {}, type: 'public-key', clientExtensionResults: {} },
+    });
+    expect(result.statusCode).toBe(401);
+    expect(['PASSKEY_INVALID', 'PASSKEY_CHALLENGE_EXPIRED']).toContain(result.json().code);
+  });
+
+  it('liefert 404 beim Löschen eines unbekannten Passkeys', async () => {
+    const result = await call('DELETE', '/api/parent/passkeys/pk_does_not_exist', undefined, 'parentA');
+    expect(result.statusCode).toBe(404);
+  });
+});

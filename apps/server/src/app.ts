@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';
-import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, friendshipRestrictionsSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, setRoomPauseSchema, setWaitingRoomSchema, familySettingsSchema, parentPinSchema, totpCodeSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, updateChildNameSchema, reportGameUsageSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
+import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, friendshipRestrictionsSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, setRoomPauseSchema, setWaitingRoomSchema, familySettingsSchema, parentPinSchema, totpCodeSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, updateChildNameSchema, reportGameUsageSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema, passkeyLoginOptionsSchema, passkeyLoginVerifySchema, passkeyRegisterVerifySchema, passkeyLabelSchema } from '@kidsplace/shared';
 import { accountById, accountFromRequest, currentAuth, COOKIE_NAME, createChild, createSession, currentAccount, destroySession, login, publicAccount, registerAdult, requireAccount, requireAdult, updateAvatar, type AccountRow } from './auth.js';
 import { id } from './crypto.js';
 import { hashSecret, verifySecret } from './crypto.js';
@@ -44,6 +44,7 @@ import { registerAdminRoutes } from './admin.js';
 import { completePasswordReset, requestPasswordReset } from './password-reset.js';
 import { createDeviceChallenge, verifyDeviceChallenge } from './device-auth.js';
 import { issueSession, listAuthSessions, revokeSession, revokeSessionsForDevice, revokeAllSessionsForAccount, rotateRefreshToken } from './tokens.js';
+import { completeRegistration, createLoginOptions, createRegistrationOptions, deletePasskey, listPasskeys, renamePasskey, toPasskeyView, verifyLogin } from './passkeys.js';
 
 const errorCodes: Record<string, number> = {
   EMAIL_TAKEN: 409, USERNAME_TAKEN: 409, ALREADY_EXISTS: 409, SELF_REQUEST: 400,
@@ -69,6 +70,7 @@ const errorCodes: Record<string, number> = {
   PIN_CHANGED_RELOGIN: 403,
   TOTP_ALREADY_ENABLED: 409, TOTP_NOT_SETUP: 400, TOTP_INVALID: 401, TOTP_LOCKED: 429, PARENT_PIN_LOCKED: 429,
   RESET_LINK_INVALID: 400,
+  PASSKEY_INVALID: 401, PASSKEY_CHALLENGE_EXPIRED: 401, PASSKEY_NOT_FOUND: 404,
 };
 
 async function assertUsageAllowed(account: AccountRow): Promise<void> {
@@ -400,6 +402,41 @@ export async function buildApp(): Promise<FastifyInstance> {
     } catch (error) { fail(reply, error); }
   });
 
+  app.post('/api/auth/passkey/options', async (request, reply) => {
+    try {
+      const input = passkeyLoginOptionsSchema.parse(request.body);
+      const limit = await consumeRateLimit('passkey-options-ip', request.ip || 'unknown', 30, 15 * 60);
+      if (!limit.allowed) {
+        await reply.header('Retry-After', String(Math.max(1, limit.resetIn))).code(429).send({ error: 'Zu viele Anfragen.', code: 'RATE_LIMITED' });
+        return;
+      }
+      const result = await createLoginOptions(input.email);
+      await reply.header('Cache-Control', 'no-store').send(result.available ? { available: true, options: result.options } : { available: false });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.post('/api/auth/passkey/verify', async (request, reply) => {
+    try {
+      const input = passkeyLoginVerifySchema.parse(request.body);
+      const limit = await consumeRateLimit('passkey-verify-ip', request.ip || 'unknown', 30, 15 * 60);
+      if (!limit.allowed) {
+        await reply.header('Retry-After', String(Math.max(1, limit.resetIn))).code(429).send({ error: 'Zu viele Anfragen.', code: 'RATE_LIMITED' });
+        return;
+      }
+      let accountId: string;
+      try {
+        ({ accountId } = await verifyLogin(input.email, input.response));
+      } catch (error) {
+        if (error instanceof Error && error.message === 'PASSKEY_CHALLENGE_EXPIRED') throw error;
+        throw new Error('PASSKEY_INVALID');
+      }
+      const account = await accountById(accountId);
+      if (!account) throw new Error('PASSKEY_INVALID');
+      await createSession(reply, account.id, config.cookieSameSite);
+      await reply.send({ account: publicAccount(account) });
+    } catch (error) { fail(reply, error); }
+  });
+
   app.post('/api/auth/device-approval/confirm', async (request, reply) => {
     try {
       const input = deviceApprovalConfirmSchema.parse(request.body);
@@ -590,6 +627,54 @@ export async function buildApp(): Promise<FastifyInstance> {
       await db.update(accounts).set({ totpSecret: null, totpEnabled: false, totpRecoveryCodes: [] }).where(eq(accounts.id, parent.id));
       await audit(parent.id, 'parent.2fa_disabled', 'account:self');
       await reply.send({ enabled: false });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.get('/api/parent/passkeys', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const parent = currentAccount(request);
+      const rows = await listPasskeys(parent.id);
+      await reply.header('Cache-Control', 'no-store').send({ passkeys: rows.map(toPasskeyView) });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.post('/api/parent/passkeys/options', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const parent = currentAccount(request);
+      if (!(await allowRate(reply, 'passkey-register-options', parent.id, 20))) return;
+      const options = await createRegistrationOptions(parent);
+      await reply.header('Cache-Control', 'no-store').send({ options });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.post('/api/parent/passkeys', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const input = passkeyRegisterVerifySchema.parse(request.body);
+      const parent = currentAccount(request);
+      if (!(await allowRate(reply, 'passkey-register', parent.id, 10))) return;
+      const passkey = await completeRegistration(parent, input.response, input.label);
+      await audit(parent.id, 'parent.passkey_added', passkey.id);
+      await reply.code(201).send({ passkey });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.patch('/api/parent/passkeys/:id', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const input = passkeyLabelSchema.parse(request.body);
+      const { id: passkeyId } = request.params as { id: string };
+      const parent = currentAccount(request);
+      const passkey = await renamePasskey(parent.id, passkeyId, input.label);
+      await reply.send({ passkey });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.delete('/api/parent/passkeys/:id', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const { id: passkeyId } = request.params as { id: string };
+      const parent = currentAccount(request);
+      await deletePasskey(parent.id, passkeyId);
+      await audit(parent.id, 'parent.passkey_removed', passkeyId);
+      await reply.send({ ok: true });
     } catch (error) { fail(reply, error); }
   });
 

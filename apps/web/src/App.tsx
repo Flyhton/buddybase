@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import type { PairingCodeView, AuditEntryView, ChildProfile, FriendshipView, GameUsageReport, PublicAccount, RoomView, TimeWindow, TrustedDeviceView, ParentSessionView } from '@kidsplace/shared';
+import type { PairingCodeView, AuditEntryView, ChildProfile, FriendshipView, GameUsageReport, PublicAccount, RoomView, TimeWindow, TrustedDeviceView, ParentSessionView, PasskeyView } from '@kidsplace/shared';
 import { api, post, put, patch } from './api';
+import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import { AuthScreen } from './AuthScreen';
 import { PasswordResetScreen } from './PasswordResetScreen';
 import { AvatarSelect } from './AvatarSelect';
@@ -196,6 +197,8 @@ export function App() {
   const [twoFactorSetup, setTwoFactorSetup] = useState<{ secret: string; uri: string } | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  const [passkeys, setPasskeys] = useState<PasskeyView[]>([]);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [familyWaitingMin, setFamilyWaitingMin] = useState(2);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [forgotMode, setForgotMode] = useState(false);
@@ -325,12 +328,14 @@ export function App() {
 
   const loadSecurity = useCallback(async () => {
     try {
-      const [pin, twoFactor] = await Promise.all([
+      const [pin, twoFactor, keys] = await Promise.all([
         api<{ enabled: boolean }>('/parent/pin'),
         api<{ enabled: boolean }>('/parent/2fa'),
+        api<{ passkeys: PasskeyView[] }>('/parent/passkeys'),
       ]);
       setParentPinEnabled(Boolean(pin.enabled));
       setTwoFactorEnabled(Boolean(twoFactor.enabled));
+      setPasskeys(keys.passkeys ?? []);
     } catch {
       /* Sicherheitsstatus optional */
     }
@@ -388,6 +393,77 @@ export function App() {
       setError(texts[message] ?? message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const passkeySupported = typeof window !== 'undefined' && 'PublicKeyCredential' in window;
+
+  const passkeyMessage = (err: unknown): string => {
+    if (err instanceof DOMException && err.name === 'NotAllowedError') return 'Passkey-Aktion abgebrochen oder Zeit abgelaufen.';
+    const message = err instanceof Error ? err.message : '';
+    const texts: Record<string, string> = {
+      PASSKEY_INVALID: 'Passkey konnte nicht bestätigt werden.',
+      PASSKEY_CHALLENGE_EXPIRED: 'Die Passkey-Anfrage ist abgelaufen. Bitte erneut versuchen.',
+      PASSKEY_NOT_FOUND: 'Passkey nicht gefunden.',
+      RATE_LIMITED: 'Zu viele Versuche. Bitte später erneut probieren.',
+    };
+    return texts[message] ?? (message || 'Passkey-Aktion fehlgeschlagen.');
+  };
+
+  const signInWithPasskey = async () => {
+    if (!email.trim()) {
+      setError('Bitte gib zuerst deine E-Mail-Adresse ein.');
+      return;
+    }
+    setPasskeyBusy(true);
+    setError('');
+    try {
+      const optionsResult = await post<{ available: boolean; options?: unknown }>('/auth/passkey/options', { email: email.trim() });
+      if (!optionsResult.available || !optionsResult.options) {
+        setError('Für diese E-Mail-Adresse ist kein Passkey hinterlegt.');
+        return;
+      }
+      const response = await startAuthentication({ optionsJSON: optionsResult.options as any });
+      const result = await post<{ account: PublicAccount }>('/auth/passkey/verify', { email: email.trim(), response });
+      setAccount(result.account);
+      setAuthInvalid(false);
+      setPassword('');
+      setTotp('');
+      await load();
+    } catch (err) {
+      setError(passkeyMessage(err));
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
+  const addPasskey = async () => {
+    setPasskeyBusy(true);
+    setError('');
+    try {
+      const { options } = await post<{ options: unknown }>('/parent/passkeys/options');
+      const response = await startRegistration({ optionsJSON: options as any });
+      const label = window.prompt('Name für diesen Passkey (z. B. „Windows-Notebook“)', '') ?? '';
+      await post('/parent/passkeys', { response, label: label.trim() || undefined });
+      await loadSecurity();
+    } catch (err) {
+      setError(passkeyMessage(err));
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
+  const removePasskey = async (id: string) => {
+    if (!window.confirm('Diesen Passkey wirklich entfernen? Die Anmeldung ist dann nur noch per Passwort möglich.')) return;
+    setPasskeyBusy(true);
+    setError('');
+    try {
+      await api(`/parent/passkeys/${id}`, { method: 'DELETE' });
+      await loadSecurity();
+    } catch (err) {
+      setError(passkeyMessage(err));
+    } finally {
+      setPasskeyBusy(false);
     }
   };
 
@@ -463,7 +539,9 @@ export function App() {
         setDisplayName={setDisplayName}
         error={error}
         notice={authNotice}
-        busy={busy}
+        busy={busy || passkeyBusy}
+        passkeySupported={passkeySupported}
+        onPasskeyLogin={() => void signInWithPasskey()}
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
           setAuthNotice('');
@@ -1480,6 +1558,36 @@ export function App() {
                           <button type="button" className="rounded-lg bg-surface-container px-3 py-1.5 font-label-sm text-label-sm text-on-surface" onClick={() => setRecoveryCodes([])}>Ich habe sie gespeichert</button>
                         </div>
                       )}
+                    </div>
+                    <div className="mt-3 border-t border-surface-container-high pt-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="font-label-md text-label-md text-on-surface">Passkeys</p>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">Anmeldung ohne Passwort mit Windows Hello, Touch ID oder Sicherheitsschlüssel. Passwort und TOTP bleiben als Fallback erhalten.</p>
+                        </div>
+                        <span className={`rounded-full px-2.5 py-1 font-label-sm text-label-sm ${passkeys.length ? 'bg-primary-container/15 text-primary' : 'bg-surface-container text-on-surface-variant'}`}>{passkeys.length ? `${passkeys.length} aktiv` : 'Keiner'}</span>
+                      </div>
+                      {passkeys.length > 0 && (
+                        <ul className="mt-3 space-y-2">
+                          {passkeys.map((passkey) => (
+                            <li key={passkey.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container-low px-3 py-2">
+                              <div className="min-w-0">
+                                <p className="truncate font-label-sm text-label-sm text-on-surface">{passkey.label || 'Passkey'}</p>
+                                <p className="font-body-sm text-body-sm text-on-surface-variant">
+                                  {passkey.deviceType === 'multiDevice' ? 'Synchronisiert' : 'Gerätegebunden'}
+                                  {' · '}hinzugefügt {new Date(passkey.createdAt).toLocaleDateString('de-DE')}
+                                  {passkey.lastUsedAt ? ` · zuletzt ${new Date(passkey.lastUsedAt).toLocaleDateString('de-DE')}` : ''}
+                                </p>
+                              </div>
+                              <button type="button" disabled={passkeyBusy} className="rounded-lg bg-surface-container px-3 py-1.5 font-label-sm text-label-sm text-on-surface-variant transition-all hover:bg-surface-container-high disabled:opacity-50" onClick={() => void removePasskey(passkey.id)}>Entfernen</button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <button type="button" disabled={passkeyBusy || !passkeySupported} className="mt-3 rounded-xl bg-primary-container px-3 py-2 font-label-sm text-label-sm text-on-primary transition-all hover:bg-primary disabled:opacity-50" onClick={() => void addPasskey()}>
+                        {passkeyBusy ? 'Warte auf Bestätigung …' : 'Passkey hinzufügen'}
+                      </button>
+                      {!passkeySupported && <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant">Dieser Browser unterstützt keine Passkeys.</p>}
                     </div>
                   </div>
                   <div className="flex flex-col gap-2 mb-space-md">

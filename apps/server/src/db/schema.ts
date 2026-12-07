@@ -338,6 +338,22 @@ export const authRefreshTokens = pgTable('auth_refresh_tokens', {
   usedAt: bigint('used_at', { mode: 'number' }),
 }, (table) => [index('idx_auth_refresh_session').on(table.sessionId)]);
 
+export const webauthnCredentials = pgTable('webauthn_credentials', {
+  id: text('id').primaryKey(),
+  accountId: text('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  credentialId: text('credential_id').notNull().unique(),
+  publicKey: text('public_key').notNull(),
+  counter: bigint('counter', { mode: 'number' }).notNull().default(0),
+  transports: jsonb('transports').$type<string[]>().notNull().default([]),
+  deviceType: text('device_type').notNull().default('singleDevice'),
+  backedUp: boolean('backed_up').notNull().default(false),
+  label: text('label'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+  lastUsedAt: bigint('last_used_at', { mode: 'number' }),
+}, (table) => [
+  index('idx_webauthn_account').on(table.accountId),
+]);
+
 export const deviceApprovals = pgTable('device_approvals', {
   id: text('id').primaryKey(),
   accountId: text('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),

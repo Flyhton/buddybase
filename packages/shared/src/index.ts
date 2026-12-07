@@ -72,6 +72,26 @@ export const loginSchema = z.object({
   client: z.enum(['desktop', 'web']).optional(),
 });
 
+export const passkeyLoginOptionsSchema = z.object({
+  email: z.email().max(200),
+});
+
+export const passkeyLoginVerifySchema = z.object({
+  email: z.email().max(200),
+  response: z.any(),
+  deviceId: z.string().trim().min(8).max(128).optional(),
+  client: z.enum(['desktop', 'web']).optional(),
+});
+
+export const passkeyRegisterVerifySchema = z.object({
+  response: z.any(),
+  label: z.string().trim().max(80).optional(),
+});
+
+export const passkeyLabelSchema = z.object({
+  label: z.string().trim().max(80).optional(),
+});
+
 export const deviceChallengeSchema = z.object({
   accountId: z.string().trim().min(1).max(80),
   deviceId: z.string().trim().min(8).max(128),
@@ -409,6 +429,15 @@ export interface SystemNoticeView {
   endsAt: number;
   createdAt: number;
   updatedAt: number;
+}
+
+export interface PasskeyView {
+  id: string;
+  label: string | null;
+  deviceType: string;
+  backedUp: boolean;
+  createdAt: number;
+  lastUsedAt: number | null;
 }
 
 export interface InfoTodo {

@@ -19,6 +19,8 @@ interface AuthScreenProps {
   busy: boolean;
   onSubmit: (event: FormEvent) => void;
   onForgotPassword: () => void;
+  onPasskeyLogin?: () => void;
+  passkeySupported?: boolean;
 }
 
 const FEATURES = [
@@ -49,6 +51,7 @@ const BADGES = ['Keine Werbung', 'Keine Fremden', 'E2E-verschlüsselt', 'Open So
 export function AuthScreen({
   authMode, setAuthMode, email, setEmail, password, setPassword, totp, setTotp,
   familyName, setFamilyName, displayName, setDisplayName, error, notice, busy, onSubmit, onForgotPassword,
+  onPasskeyLogin, passkeySupported,
 }: AuthScreenProps) {
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col">
@@ -169,6 +172,18 @@ export function AuthScreen({
           >
             {busy ? 'Einen Moment …' : authMode === 'register' ? 'Familie erstellen' : 'Anmelden'}
           </button>
+
+          {authMode === 'login' && passkeySupported && onPasskeyLogin && (
+            <button
+              type="button"
+              disabled={busy}
+              className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all disabled:opacity-50"
+              onClick={onPasskeyLogin}
+            >
+              <span className="material-symbols-outlined text-[20px] text-primary">passkey</span>
+              Mit Passkey anmelden
+            </button>
+          )}
 
           <p className="text-center font-body-sm text-body-sm text-on-surface-variant">
             Passwort vergessen? <button type="button" className="text-primary font-label-md hover:underline" onClick={onForgotPassword}>Zurücksetzen</button>
