@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.8.2 - 2026-12-07
+
+### Hinzugefügt
+- HTML-E-Mail-Vorlage für Freundschafts-Einladungen mit korrektem Einladungslink und Code.
+- Button „HTML-Mail“ im Einladungsfenster: speichert die fertige E-Mail als HTML-Datei.
+- Tests für Einladungslink, Code und HTML-Escaping.
+
+### Behoben
+- Einladungslinks enthalten keinen fehlerhaften `VITE_CLIENT_URL`-Teil mehr.
+
 ## 0.8.1 - 2026-12-07
 
 ### Geändert

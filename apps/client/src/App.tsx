@@ -1934,6 +1934,7 @@ export function App() {
         ) : (
           <FriendsScreen
             accountId={account.id}
+            inviterName={account.displayName}
             friendships={friendships}
             rooms={rooms}
             voiceOccupancy={voiceOccupancy}

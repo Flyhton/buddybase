@@ -10,6 +10,7 @@ interface VoiceOccupant {
 
 interface FriendsScreenProps {
   accountId: string;
+  inviterName: string;
   friendships: FriendshipView[];
   rooms: RoomView[];
   voiceOccupancy: Record<string, VoiceOccupant[]>;
@@ -35,6 +36,7 @@ function voiceRoomFor(
 
 export function FriendsScreen({
   accountId,
+  inviterName,
   friendships,
   rooms,
   voiceOccupancy,
@@ -290,7 +292,7 @@ export function FriendsScreen({
         </div>
       )}
 
-      <InviteSheet open={inviteOpen} onClose={() => setInviteOpen(false)} onRefresh={onRefresh} />
+      <InviteSheet open={inviteOpen} onClose={() => setInviteOpen(false)} onRefresh={onRefresh} inviterName={inviterName} />
     </div>
   );
 }

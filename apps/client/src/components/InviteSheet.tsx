@@ -5,10 +5,11 @@ import { api, post } from '../api';
 import { AvatarFace } from '../AvatarFace';
 import { ClientSheet } from './ClientSheet';
 import { useToast } from './Toast';
+import { downloadInviteEmail } from './invite-email';
 
 export function InviteSheet({
-  open, onClose, onRefresh,
-}: { open: boolean; onClose: () => void; onRefresh: () => Promise<void> }) {
+  open, onClose, onRefresh, inviterName,
+}: { open: boolean; onClose: () => void; onRefresh: () => Promise<void>; inviterName: string }) {
   const [created, setCreated] = useState<FriendInviteCreated | null>(null);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
@@ -35,12 +36,17 @@ export function InviteSheet({
     ? `Hey! Ich lade dich zu BuddyBase ein. Öffne den Link am PC: ${created.url}\nCode: ${created.code}`
     : '';
 
-  const share = async (target: 'whatsapp' | 'email' | 'copy') => {
+  const share = async (target: 'whatsapp' | 'email' | 'copy' | 'html') => {
     if (!created) return;
     try {
       if (target === 'copy') {
         await navigator.clipboard.writeText(created.url);
         showToast({ kind: 'success', title: 'Link kopiert', message: 'Du kannst ihn jetzt einfügen und verschicken.' });
+        return;
+      }
+      if (target === 'html') {
+        downloadInviteEmail({ inviterName, link: created.url, code: created.code });
+        showToast({ kind: 'success', title: 'HTML-E-Mail gespeichert', message: 'Öffne die Datei im Browser und füge sie in dein E-Mail-Programm ein.' });
         return;
       }
       const url = target === 'whatsapp'
@@ -130,6 +136,7 @@ export function InviteSheet({
               <div className="invite-actions">
                 <button type="button" onClick={() => void share('whatsapp')}>WhatsApp</button>
                 <button type="button" className="ghost" onClick={() => void share('email')}>E-Mail</button>
+                <button type="button" className="ghost" onClick={() => void share('html')}>HTML-Mail</button>
                 <button type="button" className="ghost" onClick={() => void share('copy')}>Link kopieren</button>
               </div>
               <button type="button" className="ghost" onClick={() => void createInvite()} disabled={creating}>
