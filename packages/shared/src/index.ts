@@ -154,6 +154,10 @@ export const setPauseSchema = z.object({
   paused: z.boolean(),
 });
 
+export const updateChildNameSchema = z.object({
+  displayName: z.string().trim().min(2).max(40),
+});
+
 export const changeChildPinSchema = z.object({
   pin: z.string().regex(/^\d{4,10}$/),
 });

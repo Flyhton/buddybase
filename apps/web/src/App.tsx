@@ -56,6 +56,8 @@ const AUDIT_LABELS: Record<string, string> = {
   'child.pin_changed': 'Kinder-PIN geändert',
   'device.revoked': 'Gerät entfernt',
   'child.created': 'Kinderprofil angelegt',
+  'child.renamed': 'Kind umbenannt',
+  'child.deleted': 'Kind gelöscht',
   'child.session_revoked': 'Kind-Sitzung beendet',
   'child.sessions_revoked': 'Alle Kind-Sitzungen beendet',
   'room.created': 'Raum angelegt',
@@ -87,6 +89,8 @@ const AUDIT_ICONS: Record<string, string> = {
   'child.pin_changed': 'pin',
   'device.revoked': 'phonelink_lock',
   'child.created': 'person_add',
+  'child.renamed': 'edit',
+  'child.deleted': 'delete_forever',
   'child.session_revoked': 'logout',
   'child.sessions_revoked': 'logout',
   'room.created': 'add_box',
@@ -1638,6 +1642,22 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
               <div className="flex items-center gap-2">
                 <h2 className="font-headline-md text-headline-md text-on-surface">{child.displayName}</h2>
                 <span className="font-mono-sm text-mono-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-bold">{child.grade}. Klasse</span>
+                <button
+                  type="button"
+                  title="Anzeigename ändern"
+                  className="w-7 h-7 rounded-lg bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-all inline-flex items-center justify-center"
+                  onClick={() => {
+                    const next = window.prompt('Neuer Anzeigename', child.displayName)?.trim();
+                    if (!next || next === child.displayName) return;
+                    if (next.length < 2 || next.length > 40) {
+                      window.alert('Der Name muss zwischen 2 und 40 Zeichen lang sein.');
+                      return;
+                    }
+                    void run(() => patch(`/parent/children/${child.id}/profile`, { displayName: next }));
+                  }}
+                >
+                  <span className="material-symbols-outlined text-[16px]">edit</span>
+                </button>
               </div>
               <p className="font-body-sm text-body-sm text-on-surface-variant">Konto: @{child.username}</p>
             </div>
@@ -1893,6 +1913,26 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
                   </button>
                 </div>
               ))}
+            </div>
+
+            <div className="pt-2 border-t border-error-container/40">
+              <span className="font-label-sm text-label-sm uppercase tracking-wider text-error">Gefahrenzone</span>
+              <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">Löscht das Kind endgültig inklusive Freundschaften, Räumen, Nachrichten, Regeln und Geräten.</p>
+              <button
+                type="button"
+                disabled={busy}
+                className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-error-container/40 text-on-error-container font-label-md text-label-md hover:bg-error-container transition-all disabled:opacity-50"
+                onClick={() => {
+                  if (!window.confirm(`Kind "${child.displayName}" endgültig löschen? Alle Freundschaften, Räume, Nachrichten, Regeln und Geräte werden entfernt. Diese Aktion kann nicht rückgängig gemacht werden.`)) return;
+                  void run(async () => {
+                    const headers = await parentPinHeaders();
+                    await api(`/parent/children/${child.id}`, { method: 'DELETE', headers });
+                  });
+                }}
+              >
+                <span className="material-symbols-outlined text-[18px]">delete_forever</span>
+                Kind endgültig löschen
+              </button>
             </div>
           </div>
         )}

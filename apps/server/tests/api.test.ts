@@ -289,6 +289,30 @@ describe('Etappe 1: Fundament, Auth, Freundschaften, Chat', () => {
     expect(bonus.json().usage.limitSeconds).toBeGreaterThanOrEqual(960);
   });
 
+  it('Eltern können Kinder umbenennen und einzeln löschen', async () => {
+    const created = await call('POST', '/api/parent/children', {
+      displayName: 'Testkind', username: 'testkinddel', pin: '1234',
+    }, 'parentA');
+    expect(created.statusCode).toBe(201);
+    const childId = created.json().child.id as string;
+
+    const renamed = await call('PATCH', `/api/parent/children/${childId}/profile`, { displayName: 'Neuer Name' }, 'parentA');
+    expect(renamed.statusCode).toBe(200);
+    expect(renamed.json().displayName).toBe('Neuer Name');
+    const overview = (await call('GET', '/api/parent/overview', undefined, 'parentA')).json();
+    expect(overview.children.some((entry: any) => entry.id === childId && entry.displayName === 'Neuer Name')).toBe(true);
+
+    // Ein fremdes Elternteil darf das Kind nicht löschen.
+    expect((await call('DELETE', `/api/parent/children/${childId}`, undefined, 'parentB')).statusCode).toBe(403);
+
+    const removed = await call('DELETE', `/api/parent/children/${childId}`, undefined, 'parentA');
+    expect(removed.statusCode).toBe(200);
+    const after = (await call('GET', '/api/parent/overview', undefined, 'parentA')).json();
+    expect(after.children.some((entry: any) => entry.id === childId)).toBe(false);
+    const audit = (await call('GET', '/api/parent/audit', undefined, 'parentA')).json();
+    expect(audit.entries.some((entry: any) => entry.action === 'child.deleted')).toBe(true);
+  });
+
   it('Erwachsenenmodus: direkte Freundschaft und Chat ohne Elternfreigabe', async () => {
     const second = await call('POST', '/api/auth/register-adult', {
       email: 'adult2@example.com', password: 'passwort123', displayName: 'Erwachsener Zwei',

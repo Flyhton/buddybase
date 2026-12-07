@@ -96,6 +96,7 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 - [x] Unbegrenztes Tagesbudget: Eltern können das Tageslimit pro Kind abschalten; Zeitfenster und Pause gelten weiterhin, Vorwarnung und Fortschrittsanzeige entfallen.
 - [x] **Nutzungszeit statt App-Laufzeit:** Es zählt nur fokussierte, aktive Nutzung (Eingabe innerhalb 3 Min oder Voice); Hintergrund/Tray/Pause/Fenster außerhalb zählen nicht. Limit wird hart gedeckelt, Bonuszeit bleibt voll nutzbar.
 - [x] **Soziale Zeit statt App-Zeit:** Es zählen nur aktive Voice-Verbindungen und aktiver Chat. Freunde-Liste/Profil/Einstellungen sind frei; Textchat ist pro Kind abschaltbar (dann nur Voice). Nach Verbrauch wird die App vollständig gesperrt.
+- [x] **Kind umbenennen und einzeln löschen:** Eltern können den Anzeigenamen in der Kind-Karte ändern und ein Kind mit Eltern-PIN endgültig löschen; Räume, Freundschaften, Nachrichten, Regeln, Geräte und Sessions werden kaskadierend entfernt und auditiert.
 - [x] Elternseitiges Freundschafts-Widerrufen inkl. Audit
 - [x] Kind-Sitzungsübersicht (Gerät, Client-Typ, letzte Aktivität, E2EE-Schlüssel)
 - [x] Session-Kill pro Kindgerät und „alle Sitzungen beenden“

@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
+import { eq, and, inArray } from 'drizzle-orm';
 import { db } from './db/client.js';
 import { accounts, messages, roomMembers, rooms, screenTimeRules, trustedDevices } from './db/schema.js';
 import { cache, presenceKey, usageKey, liveKey } from './cache.js';
@@ -54,4 +54,30 @@ export async function deleteParentAccount(parent: AccountRow, password: string):
   void screenTimeRules;
 
   return allIds;
+}
+
+/**
+ * Löscht ein einzelnes Kind inklusive seiner erstellten Räume, Nachrichten,
+ * Mitgliedschaften, Geräte, Freundschaften, Regeln und Sessions.
+ * Der Aufrufer muss die Eltern-PIN bereits geprüft haben.
+ */
+export async function deleteChildAccount(parentId: string, childId: string): Promise<AccountRow> {
+  const [child] = await db.select().from(accounts).where(and(eq(accounts.id, childId), eq(accounts.parentAccountId, parentId)));
+  if (!child) throw new Error('NOT_YOUR_CHILD');
+
+  await db.transaction(async (tx) => {
+    // rooms.created_by hat keine Cascade und blockiert sonst das Löschen des Kontos.
+    const createdRooms = await tx.select({ id: rooms.id }).from(rooms).where(eq(rooms.createdBy, child.id));
+    const roomIds = createdRooms.map((room) => room.id);
+    if (roomIds.length > 0) {
+      await tx.delete(messages).where(inArray(messages.roomId, roomIds));
+      await tx.delete(roomMembers).where(inArray(roomMembers.roomId, roomIds));
+    }
+    await tx.delete(rooms).where(eq(rooms.createdBy, child.id));
+    await tx.delete(trustedDevices).where(eq(trustedDevices.accountId, child.id));
+    // Cascaded: Freundschaften, DM-Räume, Regeln, Bonus, Audit, Sessions, Geräte, Envelopes.
+    await tx.delete(accounts).where(eq(accounts.id, child.id));
+  });
+
+  return child;
 }

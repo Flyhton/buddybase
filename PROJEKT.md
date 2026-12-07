@@ -670,3 +670,11 @@ o_auto_calls).
 - **Client:** Statusleiste zeigt „Zeit läuft · Voice/Chat“ bzw. „Zeit pausiert“.
 - **Kompatibilität:** Ältere Clients ohne `mode`-Feld zählen weiter wie bisher, bis sie auf v0.5.0 aktualisiert sind.
 - **Tests:** 80 Server- + 2 Client-Tests grün, inkl. Chat an/aus, Voice, Idle, Limit-Deckel und Bonus-Clamp.
+
+## 2026-12-07 – Kinderprofile verwalten
+
+- **Umbenennen:** `PATCH /api/parent/children/:id/profile` ändert den Anzeigenamen (2–40 Zeichen); Audit `child.renamed`. Der Benutzername (Login) bleibt unverändert.
+- **Einzeln löschen:** `DELETE /api/parent/children/:id` mit Eltern-PIN. `deleteChildAccount` löscht in einer Transaktion die vom Kind erstellten Räume (inkl. Nachrichten/Mitglieder), Geräte und das Konto; Freundschaften, DM-Räume, Regeln, Bonus, Sessions und Envelopes kaskadieren.
+- **Live-Aufräumen:** WS-Sessions werden getrennt, Voice-Verbindungen entfernt, Warteraum-Zähler aktualisiert und Redis-Reste (Usage, Live-Index, Presence, PIN-Flag) gelöscht.
+- **Dashboard:** Stift-Button neben dem Kindnamen; „Gefahrenzone“ im Regelbereich mit Bestätigung und Eltern-PIN. Audit-Eintrag `child.deleted`.
+- **Tests:** 80 Server- + 2 Client-Tests grün, inkl. Umbenennen, Fremdzugriff-Schutz und Löschen.

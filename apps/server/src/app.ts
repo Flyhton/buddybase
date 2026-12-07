@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';
-import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, friendshipRestrictionsSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, setRoomPauseSchema, setWaitingRoomSchema, familySettingsSchema, parentPinSchema, totpCodeSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
+import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, friendshipRestrictionsSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, setRoomPauseSchema, setWaitingRoomSchema, familySettingsSchema, parentPinSchema, totpCodeSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, updateChildNameSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
 import { accountById, accountFromRequest, currentAuth, COOKIE_NAME, createChild, createSession, currentAccount, destroySession, login, publicAccount, registerAdult, requireAccount, requireAdult, updateAvatar, type AccountRow } from './auth.js';
 import { id } from './crypto.js';
 import { hashSecret, verifySecret } from './crypto.js';
@@ -25,7 +25,7 @@ import { grantBonus, startBonusTask, submitBonusTask } from './bonus.js';
 import { mailConfigured } from './mail.js';
 import { confirmDeviceApproval, createDeviceApproval, isTrustedDevice, listTrustedDevices, revokeTrustedDevice } from './device-approvals.js';
 import { confirmEmailVerification, consumePairingCode, createEmailVerification, createPairingCode, getOrCreatePairingCode, listChildrenForPairingCode } from './onboarding.js';
-import { deleteParentAccount } from './account-cleanup.js';
+import { deleteParentAccount, deleteChildAccount } from './account-cleanup.js';
 import { getInfo, toggleInfoTodo } from './info.js';
 import { verifyEmailSchema, pairingChildrenSchema, setFamilyNameSchema, requestPasswordResetSchema, resetPasswordSchema } from '@kidsplace/shared';
 import { eq, and, desc, inArray, or, sql } from 'drizzle-orm';
@@ -749,6 +749,54 @@ export async function buildApp(): Promise<FastifyInstance> {
       await db.update(accounts).set({ grade: input.grade }).where(eq(accounts.id, child.id));
       await audit(parent.id, 'grade.updated', `child:${child.displayName} → ${input.grade}. Klasse`);
       await reply.send({ ok: true, grade: input.grade });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.patch('/api/parent/children/:id/profile', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const params = request.params as { id: string };
+      const parent = currentAccount(request);
+      const child = (await db.select().from(accounts).where(eq(accounts.id, params.id)))[0];
+      if (!child || child.parentAccountId !== parent.id) throw new Error('NOT_YOUR_CHILD');
+      const input = updateChildNameSchema.parse(request.body);
+      await db.update(accounts).set({ displayName: input.displayName }).where(eq(accounts.id, child.id));
+      await audit(parent.id, 'child.renamed', `child:${child.displayName} -> ${input.displayName}`);
+      await reply.send({ ok: true, displayName: input.displayName });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.delete('/api/parent/children/:id', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      await requireParentPin(request);
+      const parent = currentAccount(request);
+      const params = request.params as { id: string };
+      const child = await deleteChildAccount(parent.id, params.id);
+
+      // Live-Sitzungen und Voice-Verbindungen des Kindes sofort beenden.
+      for (const [connectionId, session] of [...sockets.entries()]) {
+        if (session.accountId !== child.id) continue;
+        const voiceRooms = await removeVoiceEverywhere(child.id);
+        for (const roomId of voiceRooms) {
+          const room = await getRoom(roomId);
+          const waiting = await leaveWaiting(roomId, child.id, room?.waitingRoomMin ?? 2);
+          emitVoiceWaiting(roomId, waiting.count);
+        }
+        try { session.socket.close(4404, 'Konto gelöscht'); } catch { /* ignore */ }
+        sockets.delete(connectionId);
+        await endSession(connectionId);
+      }
+
+      // Redis-Reste des Kindes aufräumen.
+      try {
+        const usageKeys = await cache.keys(`usage:${child.id}:*`);
+        if (usageKeys.length > 0) await cache.del(...usageKeys);
+      } catch { /* ignore */ }
+      await cache.del(`liveidx:${child.id}`);
+      await cache.del(presenceKey(child.id));
+      await cache.del(`auth:pin_changed:${child.id}`);
+
+      await audit(parent.id, 'child.deleted', `child:${child.displayName}`);
+      await reply.send({ ok: true, id: child.id });
     } catch (error) { fail(reply, error); }
   });
 
