@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { AVATARS, AVATAR_OPTIONS, BONUS_SUBJECTS, type BonusTaskView, type ChildProfile, type FriendshipView, type MessageView, type PublicAccount, type RoomView, type ScreenTimeRules, type TimeWindow, type UsageStatus } from '@kidsplace/shared';
+import { AVATARS, AVATAR_OPTIONS, BONUS_SUBJECTS, matchGame, type BonusTaskView, type ChildProfile, type ForegroundApp, type FriendshipView, type GameUsageReport, type MessageView, type PublicAccount, type RoomView, type ScreenTimeRules, type TimeWindow, type UsageStatus } from '@kidsplace/shared';
 import { api, apiBase, del, patch, post, requestWsTicket, setClientVersion, wsUrl } from './api';
 import { completeDeviceApproval, ensureSession, loginDesktop, logoutAuth, registerDesktop } from './auth';
 import { deviceLabel, getOrCreateDeviceId } from './device';
@@ -20,6 +20,7 @@ import { persistServerUrl, DEFAULT_SERVER_URL } from './server-setting';
 import { currentAutostart, setAutostart } from './autostart';
 import { checkOnStartup, installUpdate, type UpdateState } from './updater';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { invoke } from '@tauri-apps/api/core';
 import { getVersion } from '@tauri-apps/api/app';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getPttShortcut, setPttShortcut } from './hotkey';
@@ -135,6 +136,8 @@ export function App() {
   const [bonusTask, setBonusTask] = useState<BonusTaskView | null>(null);
   const [bonusAnswers, setBonusAnswers] = useState<string[]>([]);
   const [bonusResult, setBonusResult] = useState<{ correct: boolean; bonusMinutes: number; bonusSecondsToday: number } | null>(null);
+  const [gameUsageOpen, setGameUsageOpen] = useState(false);
+  const [gameUsage, setGameUsage] = useState<GameUsageReport | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const activeRoomRef = useRef<string | null>(null);
   const voiceConnectedRef = useRef(false);
@@ -185,6 +188,14 @@ export function App() {
       } else {
         setError(message || 'Verbindung fehlgeschlagen. Bitte Server-Adresse prüfen.');
       }
+    }
+  }, []);
+
+  const loadGameUsage = useCallback(async () => {
+    try {
+      setGameUsage(await api<GameUsageReport>('/me/game-usage'));
+    } catch {
+      setGameUsage(null);
     }
   }, []);
 
@@ -431,6 +442,67 @@ export function App() {
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [account?.id]);
+
+  useEffect(() => {
+    if (!gameUsageOpen) return;
+    void loadGameUsage();
+    const timer = window.setInterval(() => void loadGameUsage(), 15_000);
+    return () => window.clearInterval(timer);
+  }, [gameUsageOpen, loadGameUsage]);
+
+  // Lokale Spiel-Erkennung: liest nur das Vordergrundfenster, vergleicht es mit
+  // der kuratierten Liste und sendet ausschließlich Spiel-ID + Dauer.
+  useEffect(() => {
+    if (!isTauriWindow || !account?.id || account.accountType !== 'child' || !usageInfo?.gameTrackingEnabled) return;
+    let currentGameId: string | null = null;
+    let pendingSeconds = 0;
+    let lastTick = Date.now();
+    let stopped = false;
+    const flush = () => {
+      if (!currentGameId || pendingSeconds < 5) {
+        pendingSeconds = 0;
+        return;
+      }
+      const seconds = Math.min(300, Math.round(pendingSeconds));
+      pendingSeconds = 0;
+      if (seconds >= 1) {
+        void post('/me/game-usage', { gameId: currentGameId, seconds }).catch(() => undefined);
+      }
+    };
+    const poll = async () => {
+      const now = Date.now();
+      const elapsed = Math.min(30, Math.max(0, (now - lastTick) / 1000));
+      lastTick = now;
+      if (stopped) return;
+      let app: ForegroundApp | null = null;
+      try {
+        app = await invoke<ForegroundApp | null>('foreground_process');
+      } catch {
+        app = null;
+      }
+      if (stopped) return;
+      const game = app ? matchGame(app) : null;
+      if (!game) {
+        flush();
+        currentGameId = null;
+        return;
+      }
+      if (currentGameId !== game.id) {
+        flush();
+        currentGameId = game.id;
+      }
+      pendingSeconds += elapsed;
+    };
+    void poll();
+    const pollTimer = window.setInterval(() => void poll(), 10_000);
+    const flushTimer = window.setInterval(flush, 60_000);
+    return () => {
+      stopped = true;
+      window.clearInterval(pollTimer);
+      window.clearInterval(flushTimer);
+      flush();
+    };
+  }, [account?.id, account?.accountType, usageInfo?.gameTrackingEnabled, isTauriWindow]);
 
   useEffect(() => {
     if (!settingsOpen || settingsTab !== 'audio') {
@@ -1210,6 +1282,7 @@ export function App() {
           </div>
         )}
         <button className="bonus-rail-btn" onClick={() => { setBonusOpen(true); setBonusTask(null); setBonusResult(null); }}>🎓 Lern-Bonus</button>
+        <button className="bonus-rail-btn" onClick={() => { setGameUsageOpen(true); void loadGameUsage(); }}>🎮 Spielzeit</button>
         <div className="side-scroll">
         <div className="side-section">
           <span className="side-label">Squad-Kanäle</span>
@@ -1375,6 +1448,39 @@ export function App() {
                         Neue Aufgabe starten
                       </button>
                     )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+        {gameUsageOpen && (
+          <div className="overlay-root" onClick={(event) => { if (event.target === event.currentTarget) setGameUsageOpen(false); }}>
+            <div className="audio-modal">
+              <div className="modal-head">
+                <div>
+                  <h2>🎮 Spielzeit</h2>
+                  <p className="muted">Nur erkannte Spiele. Fenstertitel und Spielinhalte werden nicht gespeichert oder übertragen.</p>
+                </div>
+                <button type="button" className="ghost" onClick={() => setGameUsageOpen(false)}>Schließen</button>
+              </div>
+              <div className="modal-body">
+                {!gameUsage ? (
+                  <p className="muted">Lade Spielzeit…</p>
+                ) : !gameUsage.enabled ? (
+                  <p className="muted">Die Spiel-Erkennung ist aus. Ein Elternteil kann sie im Dashboard aktivieren.</p>
+                ) : gameUsage.games.length === 0 ? (
+                  <p className="muted">Heute wurde noch keine Spielzeit erkannt.</p>
+                ) : (
+                  <div className="stack">
+                    <p className="muted">Heute insgesamt <strong>{Math.round(gameUsage.todaySeconds / 60)} Min</strong></p>
+                    {gameUsage.games.map((game) => (
+                      <div key={game.gameId} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                        <span>{game.displayName}</span>
+                        <strong>{Math.round(game.seconds / 60)} Min</strong>
+                      </div>
+                    ))}
+                    {gameUsage.weekSeconds > 0 && <p className="muted">Diese Woche: {Math.round(gameUsage.weekSeconds / 60)} Min</p>}
                   </div>
                 )}
               </div>

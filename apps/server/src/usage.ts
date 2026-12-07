@@ -11,6 +11,7 @@ export interface Rules {
   dailyMinutes: number;
   unlimited: boolean;
   chatTimeEnabled: boolean;
+  gameTrackingEnabled: boolean;
   windows: TimeWindow[];
   chatWindows: TimeWindow[] | null;
   voiceWindows: TimeWindow[] | null;
@@ -25,7 +26,7 @@ export interface Rules {
 }
 
 const DEFAULT_RULES: Rules = {
-  dailyMinutes: 120, unlimited: false, chatTimeEnabled: true, windows: [], chatWindows: null, voiceWindows: null,
+  dailyMinutes: 120, unlimited: false, chatTimeEnabled: true, gameTrackingEnabled: false, windows: [], chatWindows: null, voiceWindows: null,
   pttRequired: false, blockStrangers: false, dmVoiceOnly: false,
   warningMinutes: 5, noAutoCalls: false,
   chatFilter: 'aus', pausedUntil: null, timezone: 'Europe/Berlin',
@@ -39,6 +40,7 @@ export async function getRules(accountId: string): Promise<Rules> {
     dailyMinutes: row.dailyMinutes,
     unlimited: row.unlimited,
     chatTimeEnabled: row.chatTimeEnabled,
+    gameTrackingEnabled: row.gameTrackingEnabled,
     windows: row.windows,
     chatWindows: row.chatWindows ?? null,
     voiceWindows: row.voiceWindows ?? null,
@@ -59,6 +61,7 @@ export async function setRules(
     dailyMinutes: number; windows: TimeWindow[];
     unlimited?: boolean;
     chatTimeEnabled?: boolean;
+    gameTrackingEnabled?: boolean;
     chatWindows?: TimeWindow[] | null; voiceWindows?: TimeWindow[] | null;
     pttRequired?: boolean; blockStrangers?: boolean; dmVoiceOnly?: boolean;
     warningMinutes?: number; noAutoCalls?: boolean;
@@ -75,6 +78,7 @@ export async function setRules(
     dailyMinutes: input.dailyMinutes,
     unlimited: input.unlimited ?? current.unlimited,
     chatTimeEnabled: input.chatTimeEnabled ?? current.chatTimeEnabled,
+    gameTrackingEnabled: input.gameTrackingEnabled ?? current.gameTrackingEnabled,
     windows: input.windows,
     chatWindows,
     voiceWindows,
@@ -322,6 +326,7 @@ export async function getUsageStatus(accountId: string, timestamp = now()): Prom
     warningSeconds: rules.warningMinutes * 60,
     unlimited,
     chatTimeEnabled: rules.chatTimeEnabled,
+    gameTrackingEnabled: rules.gameTrackingEnabled,
     reason,
   };
 }

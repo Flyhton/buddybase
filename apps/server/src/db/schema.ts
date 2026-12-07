@@ -134,6 +134,8 @@ export const screenTimeRules = pgTable('screen_time_rules', {
   unlimited: boolean('unlimited').notNull().default(false),
   /** Ob aktiver Textchat zur Spielzeit zählt (sonst nur Voice). */
   chatTimeEnabled: boolean('chat_time_enabled').notNull().default(true),
+  /** Ob die lokale Spiel-Erkennung aktiv ist. */
+  gameTrackingEnabled: boolean('game_tracking_enabled').notNull().default(false),
   windows: jsonb('windows').$type<TimeWindow[]>().notNull().default([{ days: [0, 1, 2, 3, 4, 5, 6], start: '00:00', end: '23:59' }]),
   chatWindows: jsonb('chat_windows').$type<TimeWindow[] | null>(),
   voiceWindows: jsonb('voice_windows').$type<TimeWindow[] | null>(),
@@ -148,6 +150,19 @@ export const screenTimeRules = pgTable('screen_time_rules', {
   chatFilter: text('chat_filter').notNull().default('aus'),
   timezone: text('timezone').notNull().default('Europe/Berlin'),
 });
+
+export const gameUsage = pgTable('game_usage', {
+  id: text('id').primaryKey(),
+  accountId: text('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  day: text('day').notNull(),
+  gameId: text('game_id').notNull(),
+  displayName: text('display_name').notNull(),
+  seconds: bigint('seconds', { mode: 'number' }).notNull().default(0),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+}, (table) => [
+  uniqueIndex('game_usage_account_day_game_unique').on(table.accountId, table.day, table.gameId),
+  index('idx_game_usage_account_day').on(table.accountId, table.day),
+]);
 
 export const timeBonuses = pgTable('time_bonuses', {
   id: text('id').primaryKey(),

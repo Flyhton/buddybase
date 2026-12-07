@@ -2,6 +2,21 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.6.0 - 2026-12-07
+
+### Hinzugefügt
+- Lokale Spiel-Erkennung unter Windows für eine kuratierte Liste bekannter Spiele.
+- „Spielzeit“-Ansicht im Kinder-Client mit heutiger Gesamtzeit und Minuten pro Spiel.
+- Spielzeit-Karte im Eltern-Dashboard mit heutiger und wöchentlicher Gesamtzeit.
+- Schalter „Spielzeit“ pro Kind im Eltern-Dashboard.
+
+### Datenschutz
+- Es werden nur Spiel-ID und aggregierte Minuten übertragen.
+- Fenstertitel werden ausschließlich lokal zum Zuordnen bekannter Spiele verglichen und nie gespeichert oder gesendet.
+- Keine Screenshots, keine Tastatureingaben, keine Spielinhalte.
+- Spielzeit-Daten werden nach 30 Tagen gelöscht.
+- Die Erkennung läuft nur, solange BuddyBase geöffnet ist.
+
 ## 0.5.0 - 2026-12-07
 
 ### Geändert

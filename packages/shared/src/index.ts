@@ -95,6 +95,8 @@ export const wsTicketRequestSchema = z.object({
 });
 
 /** Erlaubte Client→Server-Nachrichten über den WebSocket (strikt validiert). */
+export * from './games';
+
 export const wsClientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ping'), active: z.boolean().optional(), mode: z.enum(['voice', 'chat', 'idle']).optional() }),
   z.object({ type: z.literal('join'), roomId: z.string().min(1).max(80) }),
@@ -138,6 +140,7 @@ export const screenTimeSchema = z.object({
   dailyMinutes: z.number().int().min(1).max(1440),
   unlimited: z.boolean().optional(),
   chatTimeEnabled: z.boolean().optional(),
+  gameTrackingEnabled: z.boolean().optional(),
   windows: z.array(timeWindowSchema).max(20),
   chatWindows: z.array(timeWindowSchema).max(20).nullable().optional(),
   voiceWindows: z.array(timeWindowSchema).max(20).nullable().optional(),
@@ -152,6 +155,11 @@ export const screenTimeSchema = z.object({
 
 export const setPauseSchema = z.object({
   paused: z.boolean(),
+});
+
+export const reportGameUsageSchema = z.object({
+  gameId: z.string().min(1).max(120),
+  seconds: z.number().int().min(1).max(300),
 });
 
 export const updateChildNameSchema = z.object({
@@ -275,6 +283,8 @@ export interface ScreenTimeRules {
   unlimited: boolean;
   /** Ob aktiver Textchat zur Spielzeit zählt (sonst nur Voice). */
   chatTimeEnabled: boolean;
+  /** Ob die lokale Spiel-Erkennung aktiv ist. */
+  gameTrackingEnabled: boolean;
   windows: TimeWindow[];
   chatWindows: TimeWindow[] | null;
   voiceWindows: TimeWindow[] | null;
@@ -436,7 +446,29 @@ export interface UsageStatus {
   unlimited: boolean;
   /** Ob aktiver Textchat zur Spielzeit zählt. */
   chatTimeEnabled: boolean;
+  /** Ob die lokale Spiel-Erkennung aktiv ist. */
+  gameTrackingEnabled: boolean;
   reason: 'ok' | 'limit' | 'window' | 'paused';
+}
+
+export interface GameUsageEntry {
+  gameId: string;
+  displayName: string;
+  seconds: number;
+}
+
+export interface GameUsageDay {
+  day: string;
+  seconds: number;
+  games: GameUsageEntry[];
+}
+
+export interface GameUsageReport {
+  enabled: boolean;
+  todaySeconds: number;
+  weekSeconds: number;
+  games: GameUsageEntry[];
+  days: GameUsageDay[];
 }
 
 export interface TrustedDeviceView {

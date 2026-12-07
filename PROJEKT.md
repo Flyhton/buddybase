@@ -678,3 +678,13 @@ o_auto_calls).
 - **Live-Aufräumen:** WS-Sessions werden getrennt, Voice-Verbindungen entfernt, Warteraum-Zähler aktualisiert und Redis-Reste (Usage, Live-Index, Presence, PIN-Flag) gelöscht.
 - **Dashboard:** Stift-Button neben dem Kindnamen; „Gefahrenzone“ im Regelbereich mit Bestätigung und Eltern-PIN. Audit-Eintrag `child.deleted`.
 - **Tests:** 80 Server- + 2 Client-Tests grün, inkl. Umbenennen, Fremdzugriff-Schutz und Löschen.
+
+## 2026-12-07 – Lokale Spiel-Erkennung
+
+- **Erkennung:** Tauri-Command `foreground_process` liest EXE und Fenstertitel des Vordergrundfensters. Der Titel wird nur lokal gegen die kuratierte `GAME_CATALOG`-Liste geprüft und nie gespeichert oder übertragen.
+- **Client:** Poll alle 10 s; bei erkanntem Spiel werden Minuten lokal gesammelt und spätestens jede Minute als Delta gemeldet. Nur wenn BuddyBase läuft.
+- **Server:** `game_usage` (Tag, Spiel-ID, Sekunden) mit Unique-Index; `screen_time_rules.game_tracking_enabled` (Default `false`). `POST /api/me/game-usage`, `GET /api/me/game-usage`, `GET /api/parent/children/:id/game-usage`.
+- **Validierung:** Nur IDs aus dem Katalog werden akzeptiert; der Anzeigename kommt aus dem Katalog, nicht vom Client.
+- **UI:** Eltern-Dashboard zeigt „Spielzeit heute“ und Wochensumme; Kinder-Client hat eine „Spielzeit“-Ansicht mit Minuten pro Spiel.
+- **Datenschutz:** Keine Fenstertitel, Screenshots, Tastatureingaben oder Spielinhalte; 30-Tage-Retention im Cleanup. Pro Kind abschaltbar.
+- **Tests:** 81 Server- + 6 Client-Tests grün (u. a. Erkennung, Deaktivierung, Elternzugriff, Fremdzugriff).

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import type { PairingCodeView, AuditEntryView, ChildProfile, FriendshipView, PublicAccount, RoomView, TimeWindow, TrustedDeviceView, ParentSessionView } from '@kidsplace/shared';
+import type { PairingCodeView, AuditEntryView, ChildProfile, FriendshipView, GameUsageReport, PublicAccount, RoomView, TimeWindow, TrustedDeviceView, ParentSessionView } from '@kidsplace/shared';
 import { api, post, put, patch } from './api';
 import { AuthScreen } from './AuthScreen';
 import { PasswordResetScreen } from './PasswordResetScreen';
@@ -1484,6 +1484,8 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
   const [minutes, setMinutes] = useState(child.rules.dailyMinutes);
   const [unlimited, setUnlimited] = useState(child.rules.unlimited);
   const [chatTimeEnabled, setChatTimeEnabled] = useState(child.rules.chatTimeEnabled);
+  const [gameTrackingEnabled, setGameTrackingEnabled] = useState(child.rules.gameTrackingEnabled);
+  const [gameReport, setGameReport] = useState<GameUsageReport | null>(null);
   const [windows, setWindows] = useState<TimeWindow[]>(child.rules.windows);
   const [chatWindows, setChatWindows] = useState<TimeWindow[]>(child.rules.chatWindows ?? []);
   const [voiceWindows, setVoiceWindows] = useState<TimeWindow[]>(child.rules.voiceWindows ?? []);
@@ -1530,6 +1532,16 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
     setSessions(res.sessions);
   }, [child.id]);
 
+  const loadGameUsage = useCallback(async () => {
+    try {
+      setGameReport(await api<GameUsageReport>(`/parent/children/${child.id}/game-usage`));
+    } catch {
+      setGameReport(null);
+    }
+  }, [child.id]);
+
+  useEffect(() => { void loadGameUsage(); }, [loadGameUsage, gameTrackingEnabled]);
+
   const loadPairing = useCallback(async () => {
     const res = await api<PairingCodeView>(`/parent/children/${child.id}/pairing-code`);
     setPairing(res);
@@ -1563,12 +1575,13 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
   const pct = child.rules.unlimited ? 0 : Math.min(100, Math.round((child.usedSeconds / Math.max(1, limitSeconds)) * 100));
   const remaining = child.rules.unlimited ? null : Math.max(0, Math.round((limitSeconds - child.usedSeconds) / 60));
   const windowText = child.rules.windows.length > 0 ? child.rules.windows.map((w) => `${w.start}–${w.end}`).join(', ') : 'rund um die Uhr';
-  const ruleValues = { pttRequired, blockStrangers, dmVoiceOnly, noAutoCalls, chatTimeEnabled } as const;
-  const ruleSetters = { pttRequired: setPttRequired, blockStrangers: setBlockStrangers, dmVoiceOnly: setDmVoiceOnly, noAutoCalls: setNoAutoCalls, chatTimeEnabled: setChatTimeEnabled } as const;
+  const ruleValues = { pttRequired, blockStrangers, dmVoiceOnly, noAutoCalls, chatTimeEnabled, gameTrackingEnabled } as const;
+  const ruleSetters = { pttRequired: setPttRequired, blockStrangers: setBlockStrangers, dmVoiceOnly: setDmVoiceOnly, noAutoCalls: setNoAutoCalls, chatTimeEnabled: setChatTimeEnabled, gameTrackingEnabled: setGameTrackingEnabled } as const;
   const rulesPayload = (overrides: Partial<Record<keyof typeof ruleValues, boolean>> = {}) => ({
     dailyMinutes: minutes,
     unlimited,
     chatTimeEnabled,
+    gameTrackingEnabled,
     windows,
     chatWindows: chatOverride && chatWindows.length > 0 ? chatWindows : null,
     voiceWindows: voiceOverride && voiceWindows.length > 0 ? voiceWindows : null,
@@ -1709,6 +1722,29 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
           </div>
         </div>
 
+        {/* Game time */}
+        <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm mb-space-md border border-surface-container-highest/50">
+          <div className="flex items-center justify-between mb-space-xs">
+            <span className="font-label-md text-label-md text-on-surface">Spielzeit heute</span>
+            <span className="font-mono-md text-mono-md font-bold text-primary">{gameReport ? `${Math.round(gameReport.todaySeconds / 60)} Min` : '–'}</span>
+          </div>
+          {!gameTrackingEnabled ? (
+            <p className="font-body-sm text-body-sm text-on-surface-variant">Spiel-Erkennung ist aus. Aktiviere sie über die Kachel „Spielzeit“.</p>
+          ) : gameReport && gameReport.games.length > 0 ? (
+            <div className="flex flex-col gap-1">
+              {gameReport.games.slice(0, 5).map((game) => (
+                <div key={game.gameId} className="flex justify-between font-body-sm text-body-sm">
+                  <span>{game.displayName}</span>
+                  <span className="font-mono-sm text-mono-sm">{Math.round(game.seconds / 60)} Min</span>
+                </div>
+              ))}
+              {gameReport.weekSeconds > 0 && <p className="font-body-sm text-body-sm text-outline mt-1">Diese Woche: {Math.round(gameReport.weekSeconds / 60)} Min</p>}
+            </div>
+          ) : (
+            <p className="font-body-sm text-body-sm text-on-surface-variant">Heute noch keine Spielzeit erkannt.</p>
+          )}
+        </div>
+
         {/* Security Rules Chips */}
         <div className="mb-space-md">
           <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline block mb-space-xs">Aktive Sicherheitsregeln</span>
@@ -1719,6 +1755,7 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
             <RuleTile icon="meeting_room" label="Voice" value={dmVoiceOnly ? 'Nur 1:1' : 'Räume erlaubt'} onClick={() => toggleRule('dmVoiceOnly')} toggle active={dmVoiceOnly} />
             <RuleTile icon="visibility" label="Chat-Filter" value={chatFilter === 'aus' ? 'Aus' : chatFilter === 'normal' ? 'Normal' : 'Streng'} onClick={() => openRule('rule-chat-filter')} />
             <RuleTile icon="chat" label="Chat zählt" value={chatTimeEnabled ? 'Zur Spielzeit' : 'Nur Voice'} onClick={() => toggleRule('chatTimeEnabled')} toggle active={chatTimeEnabled} />
+            <RuleTile icon="sports_esports" label="Spielzeit" value={gameTrackingEnabled ? 'Erkennung an' : 'Erkennung aus'} onClick={() => toggleRule('gameTrackingEnabled')} toggle active={gameTrackingEnabled} />
             <RuleTile icon="lock_clock" label="Chat/Voice-Fenster" value={chatOverride || voiceOverride ? 'Eigene' : 'Wie App'} onClick={() => openRule('rule-windows')} />
             <RuleTile icon="notifications_active" label="Vorwarnung" value={`${warningMinutes} Min. vorher`} onClick={() => openRule('rule-warning')} />
             <RuleTile icon="phone_disabled" label="Auto-Anrufe" value={noAutoCalls ? 'Aus' : 'An'} onClick={() => toggleRule('noAutoCalls')} toggle active={noAutoCalls} />

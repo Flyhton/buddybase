@@ -19,7 +19,7 @@ function session(overrides: Partial<EnforcedSession> = {}): EnforcedSession & { 
 describe('Harte Live-Durchsetzung', () => {
   it('beendet WebSocket und Voice bei Limit-Ablauf', async () => {
     const status: UsageStatus = {
-      allowed: false, usedSeconds: 3600, limitSeconds: 3600, bonusSeconds: 0, warningSeconds: 300, unlimited: false, chatTimeEnabled: true, reason: 'limit',
+      allowed: false, usedSeconds: 3600, limitSeconds: 3600, bonusSeconds: 0, warningSeconds: 300, unlimited: false, chatTimeEnabled: true, gameTrackingEnabled: false, reason: 'limit',
     };
     const active = session();
     const ended: string[] = [];
@@ -41,7 +41,7 @@ describe('Harte Live-Durchsetzung', () => {
 
   it('warnt einmalig vor Ablauf', async () => {
     const status: UsageStatus = {
-      allowed: true, usedSeconds: 3300, limitSeconds: 3600, bonusSeconds: 0, warningSeconds: 300, unlimited: false, chatTimeEnabled: true, reason: 'ok',
+      allowed: true, usedSeconds: 3300, limitSeconds: 3600, bonusSeconds: 0, warningSeconds: 300, unlimited: false, chatTimeEnabled: true, gameTrackingEnabled: false, reason: 'ok',
     };
     const active = session();
     const warningSent = new Set<string>();
@@ -65,7 +65,7 @@ describe('Harte Live-Durchsetzung', () => {
     const active = session();
     const warningSent = new Set<string>();
     const deps = {
-      getStatus: async () => ({ allowed: true, usedSeconds: 3300, limitSeconds: 3600, bonusSeconds: 0, warningSeconds, unlimited: false, chatTimeEnabled: true, reason: 'ok' as const }),
+      getStatus: async () => ({ allowed: true, usedSeconds: 3300, limitSeconds: 3600, bonusSeconds: 0, warningSeconds, unlimited: false, chatTimeEnabled: true, gameTrackingEnabled: false, reason: 'ok' as const }),
       endSession: async () => undefined,
       removeVoice: async () => undefined,
       voiceRoomOf: () => undefined,
@@ -84,7 +84,7 @@ describe('Harte Live-Durchsetzung', () => {
   it('beendet nicht bei unbegrenztem Tagesbudget', async () => {
     const active = session();
     await enforceLimits([active], {
-      getStatus: async () => ({ allowed: true, usedSeconds: 999999, limitSeconds: 0, bonusSeconds: 0, warningSeconds: 300, unlimited: true, chatTimeEnabled: true, reason: 'ok' }),
+      getStatus: async () => ({ allowed: true, usedSeconds: 999999, limitSeconds: 0, bonusSeconds: 0, warningSeconds: 300, unlimited: true, chatTimeEnabled: true, gameTrackingEnabled: false, reason: 'ok' }),
       endSession: async () => undefined,
       removeVoice: async () => undefined,
       voiceRoomOf: () => undefined,
@@ -98,7 +98,7 @@ describe('Harte Live-Durchsetzung', () => {
   it('lässt Erwachsene unangetastet', async () => {
     const active = session({ accountType: 'adult', accountId: 'adult_1' });
     await enforceLimits([active], {
-      getStatus: async () => ({ allowed: false, usedSeconds: 10, limitSeconds: 10, bonusSeconds: 0, warningSeconds: 300, unlimited: false, chatTimeEnabled: true, reason: 'limit' }),
+      getStatus: async () => ({ allowed: false, usedSeconds: 10, limitSeconds: 10, bonusSeconds: 0, warningSeconds: 300, unlimited: false, chatTimeEnabled: true, gameTrackingEnabled: false, reason: 'limit' }),
       endSession: async () => undefined,
       removeVoice: async () => undefined,
       voiceRoomOf: () => undefined,

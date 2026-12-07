@@ -64,6 +64,71 @@ fn get_server_url(app: tauri::AppHandle) -> String {
     read_server_url(&app).unwrap_or_else(|| DEFAULT_SERVER_URL.to_string())
 }
 
+#[derive(serde::Serialize)]
+struct ForegroundApp {
+    exe: String,
+    title: String,
+}
+
+/**
+ * Liefert die ausführbare Datei und den Fenstertitel des Vordergrundfensters.
+ * Der Titel wird ausschließlich lokal zum Zuordnen bekannter Spiele genutzt
+ * und niemals gespeichert oder an den Server übertragen.
+ */
+#[cfg(target_os = "windows")]
+#[tauri::command]
+fn foreground_process() -> Option<ForegroundApp> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
+    };
+
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_null() {
+            return None;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        if pid == 0 {
+            return None;
+        }
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() {
+            return None;
+        }
+        let mut path_buf = [0u16; 1024];
+        let mut path_len = path_buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(handle, 0, path_buf.as_mut_ptr(), &mut path_len);
+        CloseHandle(handle);
+        if ok == 0 {
+            return None;
+        }
+        let path = String::from_utf16_lossy(&path_buf[..path_len as usize]);
+        let exe = path
+            .rsplit(|c| c == '\\' || c == '/')
+            .next()
+            .unwrap_or(&path)
+            .to_ascii_lowercase();
+
+        let title_len = GetWindowTextLengthW(hwnd);
+        let mut title_buf = vec![0u16; title_len.max(0) as usize + 1];
+        let copied = GetWindowTextW(hwnd, title_buf.as_mut_ptr(), title_buf.len() as i32);
+        let title = String::from_utf16_lossy(&title_buf[..copied.max(0) as usize]);
+
+        Some(ForegroundApp { exe, title })
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+#[tauri::command]
+fn foreground_process() -> Option<ForegroundApp> {
+    None
+}
+
 #[tauri::command]
 fn set_server_url(app: tauri::AppHandle, url: String) -> Result<(), String> {
     let cleaned = clean_server_url(&url);
@@ -98,6 +163,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_server_url,
             set_server_url,
+            foreground_process,
             e2ee::e2ee_init,
             e2ee::e2ee_set_account,
             e2ee::e2ee_status,

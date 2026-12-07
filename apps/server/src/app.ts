@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';
-import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, friendshipRestrictionsSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, setRoomPauseSchema, setWaitingRoomSchema, familySettingsSchema, parentPinSchema, totpCodeSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, updateChildNameSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
+import { listMessagesQuerySchema, loginSchema, createChildSchema, friendRequestSchema, friendshipRestrictionsSchema, registerAdultSchema, screenTimeSchema, createRoomSchema, renameRoomSchema, changeRoomTypeSchema, setRoomPauseSchema, setWaitingRoomSchema, familySettingsSchema, parentPinSchema, totpCodeSchema, sendMessageSchema, WS_EVENTS, avatarSchema, deviceApprovalConfirmSchema, bonusGrantSchema, bonusTaskStartSchema, bonusTaskSubmitSchema, setGradeSchema, setPauseSchema, changeChildPinSchema, updateChildNameSchema, reportGameUsageSchema, wsTicketRequestSchema, wsClientMessageSchema, deviceRegistrationSchema, preKeyUploadSchema, envelopeBatchSchema, envelopeAckSchema, deviceChallengeSchema, deviceVerifySchema, refreshTokenSchema } from '@kidsplace/shared';
 import { accountById, accountFromRequest, currentAuth, COOKIE_NAME, createChild, createSession, currentAccount, destroySession, login, publicAccount, registerAdult, requireAccount, requireAdult, updateAvatar, type AccountRow } from './auth.js';
 import { id } from './crypto.js';
 import { hashSecret, verifySecret } from './crypto.js';
@@ -22,6 +22,7 @@ import { enforceLimits, type EnforcedSession } from './enforcement.js';
 import { notifyParents, trySendMail } from './mail.js';
 import { getRules, getUsageStatus, setRules, setPaused, startSession, endSession, tickSession, markSessionActivity, getFeatureStatus } from './usage.js';
 import { grantBonus, startBonusTask, submitBonusTask } from './bonus.js';
+import { getGameUsageReport, recordGameUsage } from './game-usage.js';
 import { mailConfigured } from './mail.js';
 import { confirmDeviceApproval, createDeviceApproval, isTrustedDevice, listTrustedDevices, revokeTrustedDevice } from './device-approvals.js';
 import { confirmEmailVerification, consumePairingCode, createEmailVerification, createPairingCode, getOrCreatePairingCode, listChildrenForPairingCode } from './onboarding.js';
@@ -52,6 +53,7 @@ const errorCodes: Record<string, number> = {
   VOICE_NOT_CONFIGURED: 503, VOICE_LIMIT: 403, USAGE_LIMIT: 403, USAGE_PAUSED: 403,
   CHAT_WINDOW: 403, VOICE_WINDOW: 403, CHAT_FILTERED: 403, PTT_REQUIRED: 403,
   BONUS_TASK_EXPIRED: 410, BONUS_CAP: 429,
+  GAME_TRACKING_DISABLED: 403, UNKNOWN_GAME: 400,
   APPROVAL_NOT_FOUND: 404, APPROVAL_EXPIRED: 410, DEVICE_MISMATCH: 403,
   APPROVAL_LOCKED: 429, INVALID_CODE: 401, PARENT_EMAIL_MISSING: 400,
   NO_PARENT: 400, DEVICE_NOT_FOUND: 404, BLOCKED: 403,
@@ -1023,6 +1025,34 @@ export async function buildApp(): Promise<FastifyInstance> {
       const result = await submitBonusTask(account.id, input.taskId, input.answers);
       const status = await getUsageStatus(account.id);
       await reply.send({ ...result, bonusSecondsToday: status.bonusSeconds });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.post('/api/me/game-usage', { preHandler: requireAccount }, async (request, reply) => {
+    try {
+      const account = currentAccount(request);
+      if (account.accountType !== 'child') throw new Error('CHILDREN_ONLY');
+      const input = reportGameUsageSchema.parse(request.body);
+      await recordGameUsage(account.id, input);
+      await reply.send({ ok: true });
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.get('/api/me/game-usage', { preHandler: requireAccount }, async (request, reply) => {
+    try {
+      const account = currentAccount(request);
+      if (account.accountType !== 'child') throw new Error('CHILDREN_ONLY');
+      await reply.send(await getGameUsageReport(account.id));
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.get('/api/parent/children/:id/game-usage', { preHandler: requireAdult }, async (request, reply) => {
+    try {
+      const params = request.params as { id: string };
+      const parent = currentAccount(request);
+      const child = (await db.select().from(accounts).where(eq(accounts.id, params.id)))[0];
+      if (!child || child.parentAccountId !== parent.id) throw new Error('NOT_YOUR_CHILD');
+      await reply.send(await getGameUsageReport(child.id));
     } catch (error) { fail(reply, error); }
   });
 

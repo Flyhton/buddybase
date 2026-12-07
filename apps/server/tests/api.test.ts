@@ -313,6 +313,39 @@ describe('Etappe 1: Fundament, Auth, Freundschaften, Chat', () => {
     expect(audit.entries.some((entry: any) => entry.action === 'child.deleted')).toBe(true);
   });
 
+  it('erfasst Spielzeit und liefert sie Eltern und Kind', async () => {
+    const [child] = await db.select().from(accounts).where(eq(accounts.username, 'lina'));
+    const childId = child!.id;
+    const enable = (gameTrackingEnabled: boolean) => call('PUT', `/api/parent/children/${childId}/screen-time`, {
+      dailyMinutes: 120,
+      unlimited: false,
+      windows: [{ days: [0, 1, 2, 3, 4, 5, 6], start: '00:00', end: '23:59' }],
+      timezone: 'UTC',
+      gameTrackingEnabled,
+    }, 'parentA');
+
+    expect((await enable(true)).json().rules.gameTrackingEnabled).toBe(true);
+    const reported = await call('POST', '/api/me/game-usage', {
+      gameId: 'minecraft-java', seconds: 120,
+    }, 'childA');
+    expect(reported.statusCode).toBe(200);
+
+    const childReport = (await call('GET', '/api/me/game-usage', undefined, 'childA')).json();
+    expect(childReport.enabled).toBe(true);
+    expect(childReport.games.some((game: any) => game.gameId === 'minecraft-java' && game.seconds >= 120)).toBe(true);
+
+    const parentReport = (await call('GET', `/api/parent/children/${childId}/game-usage`, undefined, 'parentA')).json();
+    expect(parentReport.todaySeconds).toBeGreaterThanOrEqual(120);
+    expect((await call('GET', `/api/parent/children/${childId}/game-usage`, undefined, 'parentB')).statusCode).toBe(403);
+
+    await enable(false);
+    const disabled = await call('POST', '/api/me/game-usage', {
+      gameId: 'minecraft-java', seconds: 10,
+    }, 'childA');
+    expect(disabled.statusCode).toBe(403);
+    expect(disabled.json().code).toBe('GAME_TRACKING_DISABLED');
+  });
+
   it('Erwachsenenmodus: direkte Freundschaft und Chat ohne Elternfreigabe', async () => {
     const second = await call('POST', '/api/auth/register-adult', {
       email: 'adult2@example.com', password: 'passwort123', displayName: 'Erwachsener Zwei',
