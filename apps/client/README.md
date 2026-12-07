@@ -8,7 +8,7 @@ Open-source React + Vite client for **BuddyBase**, a child-safe chat and voice a
 - Download: <https://buddy-base.de/download>
 - Release: <https://github.com/Flyhton/buddybase/releases/tag/v0.8.2>
 - Size: ca. 4,6 MB
-- SHA-256: `74403DFC54FE7F4415AFE417B44F1A7FDD3354D7BCBF2B5CD9444534A1282DE2`
+- SHA-256: `2F5641C7C402C3E47F0A76701A598BD0865B1F0F824755520EFC946B1CB63766`
 
 ## Features
 
