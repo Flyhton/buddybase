@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { SystemNoticeView } from '@kidsplace/shared';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
@@ -21,6 +22,7 @@ import {
   messages,
   rooms,
   screenTimeRules,
+  systemNotices,
   trustedDevices,
 } from './db/schema.js';
 import { revokeDevice } from './keys.js';
@@ -61,6 +63,16 @@ const adminPasswordSchema = z.object({
   currentPassword: z.string().min(1).max(200),
   newPassword: z.string().min(12).max(200),
 });
+
+const noticeSchema = z.object({
+  kind: z.enum(['maintenance', 'security', 'incident']),
+  title: z.string().trim().min(3).max(80).refine((value) => !/[<>]/.test(value), { message: 'PLAINTEXT_ONLY' }),
+  body: z.string().trim().min(3).max(300).refine((value) => !/[<>]/.test(value), { message: 'PLAINTEXT_ONLY' }),
+  audience: z.enum(['all', 'parents', 'children']),
+  startsAt: z.number().int(),
+  endsAt: z.number().int(),
+}).refine((value) => value.endsAt > value.startsAt, { message: 'BAD_TIMES' })
+  .refine((value) => value.endsAt - value.startsAt <= 30 * 86_400_000, { message: 'BAD_TIMES' });
 
 const adminErrorStatus: Record<string, number> = {
   ADMIN_UNAUTHENTICATED: 401,
@@ -117,8 +129,21 @@ async function requireAdminAndAudit(request: FastifyRequest): Promise<AdminRow> 
   return requireAdmin(request);
 }
 
-function adminView(admin: AdminRow): Record<string, unknown> {
+function noticeView(row: typeof systemNotices.$inferSelect): SystemNoticeView {
   return {
+    id: row.id,
+    kind: row.kind as SystemNoticeView['kind'],
+    title: row.title,
+    body: row.body,
+    audience: row.audience as SystemNoticeView['audience'],
+    startsAt: row.startsAt,
+    endsAt: row.endsAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function adminView(admin: AdminRow): Record<string, unknown> {  return {
     id: admin.id,
     email: admin.email,
     role: admin.role,
@@ -523,6 +548,72 @@ export function registerAdminRoutes(app: FastifyInstance): void {
       if (!session) throw new Error('ADMIN_NOT_FOUND');
       await revokeSession(sessionId, 'admin_revoked');
       await adminAudit(admin, 'session.revoked', `session:${sessionId}`, reasonSchema.parse(request.body ?? {}).reason, request);
+      await reply.send({ ok: true });
+    } catch (error) { adminFail(reply, error); }
+  });
+
+  app.get('/api/admin/notices', async (request, reply) => {
+    try {
+      await requireAdmin(request);
+      const rows = await db.select().from(systemNotices)
+        .orderBy(desc(systemNotices.startsAt), desc(systemNotices.createdAt))
+        .limit(100);
+      await reply.send({ notices: rows.map(noticeView) });
+    } catch (error) { adminFail(reply, error); }
+  });
+
+  app.post('/api/admin/notices', async (request, reply) => {
+    try {
+      const admin = await requireAdmin(request);
+      const input = noticeSchema.parse(request.body);
+      const timestamp = now();
+      const row = {
+        id: id('snt'),
+        kind: input.kind,
+        title: input.title,
+        body: input.body,
+        audience: input.audience,
+        startsAt: input.startsAt,
+        endsAt: input.endsAt,
+        createdBy: admin.id,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+      await db.insert(systemNotices).values(row);
+      await adminAudit(admin, 'notice.created', `notice:${row.id}`, input.title, request);
+      await reply.code(201).send({ notice: noticeView(row) });
+    } catch (error) { adminFail(reply, error); }
+  });
+
+  app.patch('/api/admin/notices/:id', async (request, reply) => {
+    try {
+      const admin = await requireAdmin(request);
+      const noticeId = (request.params as { id: string }).id;
+      const [existing] = await db.select().from(systemNotices).where(eq(systemNotices.id, noticeId));
+      if (!existing) throw new Error('ADMIN_NOT_FOUND');
+      const input = noticeSchema.parse(request.body);
+      const updated = await db.update(systemNotices).set({
+        kind: input.kind,
+        title: input.title,
+        body: input.body,
+        audience: input.audience,
+        startsAt: input.startsAt,
+        endsAt: input.endsAt,
+        updatedAt: now(),
+      }).where(eq(systemNotices.id, noticeId)).returning();
+      await adminAudit(admin, 'notice.updated', `notice:${noticeId}`, input.title, request);
+      await reply.send({ notice: noticeView(updated[0]!) });
+    } catch (error) { adminFail(reply, error); }
+  });
+
+  app.delete('/api/admin/notices/:id', async (request, reply) => {
+    try {
+      const admin = await requireAdmin(request);
+      const noticeId = (request.params as { id: string }).id;
+      const [existing] = await db.select().from(systemNotices).where(eq(systemNotices.id, noticeId));
+      if (!existing) throw new Error('ADMIN_NOT_FOUND');
+      await db.delete(systemNotices).where(eq(systemNotices.id, noticeId));
+      await adminAudit(admin, 'notice.deleted', `notice:${noticeId}`, existing.title, request);
       await reply.send({ ok: true });
     } catch (error) { adminFail(reply, error); }
   });

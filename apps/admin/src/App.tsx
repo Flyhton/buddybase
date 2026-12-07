@@ -103,12 +103,25 @@ interface LoginResult {
   admin: Admin;
 }
 
-type View = 'overview' | 'families' | 'audit' | 'security';
+interface SystemNotice {
+  id: string;
+  kind: 'maintenance' | 'security' | 'incident';
+  title: string;
+  body: string;
+  audience: 'all' | 'parents' | 'children';
+  startsAt: number;
+  endsAt: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+type View = 'overview' | 'families' | 'audit' | 'notices' | 'security';
 
 const NAV_ITEMS: Array<{ view: View; label: string; icon: string }> = [
   { view: 'overview', label: 'Übersicht & Traffic', icon: 'monitoring' },
   { view: 'families', label: 'Familien & Support', icon: 'family_restroom' },
   { view: 'audit', label: 'Audit-Log', icon: 'history_edu' },
+  { view: 'notices', label: 'Betriebsmeldungen', icon: 'campaign' },
   { view: 'security', label: 'Sicherheit & 2FA', icon: 'verified_user' },
 ];
 
@@ -163,6 +176,22 @@ function formatCount(value: number): string {
 
 function formatDate(value: number): string {
   return new Date(value).toLocaleString('de-DE');
+}
+
+function toLocalInput(value: number): string {
+  const date = new Date(value - new Date().getTimezoneOffset() * 60_000);
+  return date.toISOString().slice(0, 16);
+}
+
+function fromLocalInput(value: string): number {
+  return new Date(value).getTime();
+}
+
+function noticeStatus(notice: SystemNotice): string {
+  const now = Date.now();
+  if (notice.endsAt < now) return 'Beendet';
+  if (notice.startsAt > now) return 'Geplant';
+  return 'Aktiv';
 }
 
 function formatAge(seconds: number | null): string {
@@ -250,6 +279,16 @@ export function App() {
   const [auditTotal, setAuditTotal] = useState(0);
   const [auditSearch, setAuditSearch] = useState('');
   const [auditAction, setAuditAction] = useState('all');
+  const [systemNotices, setSystemNotices] = useState<SystemNotice[]>([]);
+  const [noticeBusy, setNoticeBusy] = useState(false);
+  const [noticeError, setNoticeError] = useState('');
+  const [noticeEditing, setNoticeEditing] = useState<string | null>(null);
+  const [noticeKind, setNoticeKind] = useState<SystemNotice['kind']>('maintenance');
+  const [noticeAudience, setNoticeAudience] = useState<SystemNotice['audience']>('all');
+  const [noticeTitle, setNoticeTitle] = useState('');
+  const [noticeBody, setNoticeBody] = useState('');
+  const [noticeStart, setNoticeStart] = useState(() => toLocalInput(Date.now()));
+  const [noticeEnd, setNoticeEnd] = useState(() => toLocalInput(Date.now() + 60 * 60 * 1000));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -297,6 +336,81 @@ export function App() {
     setAuditTotal(data.total);
   }, []);
 
+  const loadNotices = useCallback(async () => {
+    try {
+      const data = await adminApi<{ notices: SystemNotice[] }>('/notices');
+      setSystemNotices(data.notices);
+      setNoticeError('');
+    } catch (err) {
+      setNoticeError(errorText(err, 'Betriebsmeldungen konnten nicht geladen werden.'));
+    }
+  }, []);
+
+  const resetNoticeForm = () => {
+    setNoticeEditing(null);
+    setNoticeKind('maintenance');
+    setNoticeAudience('all');
+    setNoticeTitle('');
+    setNoticeBody('');
+    setNoticeStart(toLocalInput(Date.now()));
+    setNoticeEnd(toLocalInput(Date.now() + 60 * 60 * 1000));
+    setNoticeError('');
+  };
+
+  const editNotice = (entry: SystemNotice) => {
+    setNoticeEditing(entry.id);
+    setNoticeKind(entry.kind);
+    setNoticeAudience(entry.audience);
+    setNoticeTitle(entry.title);
+    setNoticeBody(entry.body);
+    setNoticeStart(toLocalInput(entry.startsAt));
+    setNoticeEnd(toLocalInput(entry.endsAt));
+    setNoticeError('');
+  };
+
+  const saveNotice = async (event: FormEvent) => {
+    event.preventDefault();
+    setNoticeBusy(true);
+    setNoticeError('');
+    try {
+      const payload = {
+        kind: noticeKind,
+        title: noticeTitle.trim(),
+        body: noticeBody.trim(),
+        audience: noticeAudience,
+        startsAt: fromLocalInput(noticeStart),
+        endsAt: fromLocalInput(noticeEnd),
+      };
+      if (noticeEditing) {
+        await adminApi(`/notices/${noticeEditing}`, { method: 'PATCH', body: JSON.stringify(payload) });
+      } else {
+        await adminApi('/notices', { method: 'POST', body: JSON.stringify(payload) });
+      }
+      resetNoticeForm();
+      await loadNotices();
+      setNotice(noticeEditing ? 'Betriebsmeldung aktualisiert.' : 'Betriebsmeldung erstellt.');
+    } catch (err) {
+      setNoticeError(errorText(err, 'Betriebsmeldung konnte nicht gespeichert werden.'));
+    } finally {
+      setNoticeBusy(false);
+    }
+  };
+
+  const deleteNotice = async (entry: SystemNotice) => {
+    if (!window.confirm(`Betriebsmeldung „${entry.title}“ wirklich löschen?`)) return;
+    setNoticeBusy(true);
+    setNoticeError('');
+    try {
+      await adminApi(`/notices/${entry.id}`, { method: 'DELETE' });
+      await loadNotices();
+      setNotice('Betriebsmeldung gelöscht.');
+    } catch (err) {
+      setNoticeError(errorText(err, 'Betriebsmeldung konnte nicht gelöscht werden.'));
+    } finally {
+      setNoticeBusy(false);
+    }
+  };
+
   useEffect(() => {
     void (async () => {
       try {
@@ -327,6 +441,10 @@ export function App() {
   useEffect(() => {
     if (admin?.totpEnabled && view === 'audit') void loadAudit();
   }, [admin?.totpEnabled, view, loadAudit]);
+
+  useEffect(() => {
+    if (admin?.totpEnabled && view === 'notices') void loadNotices();
+  }, [admin?.totpEnabled, view, loadNotices]);
 
   const run = async (action: () => Promise<unknown>, success = 'Aktion ausgeführt.', reload = true) => {
     setBusy(true);
@@ -959,6 +1077,102 @@ export function App() {
                   <span>Gesamt: {formatCount(auditTotal)} · Anzeige: max. 200 Einträge</span>
                 </div>
               </Card>
+            </>
+          )}
+
+          {view === 'notices' && admin.totpEnabled && (
+            <>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h1 className="font-headline-md text-headline-md">Betriebsmeldungen</h1>
+                  <p className="font-body-md text-body-md text-on-surface-variant">Einseitige Hinweise für Wartung, Sicherheit oder Störungen. Keine Antworten, keine Einzelchats.</p>
+                </div>
+                <Badge tone="info"><Icon name="campaign" className="text-[14px]" /> Read-only Aushang</Badge>
+              </div>
+
+              {noticeError && <Card className="border-secondary-fixed bg-secondary-fixed/30 p-3"><p className="text-sm text-on-secondary-fixed-variant">{noticeError}</p></Card>}
+              {notice && <Card className="border-primary-fixed bg-primary-fixed/30 p-3"><p className="flex items-center gap-2 text-sm text-on-primary-fixed"><Icon name="check_circle" className="text-[18px]" /> {notice}</p></Card>}
+
+              <div className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
+                <Card className="p-5">
+                  <h2 className="font-title-lg text-title-lg">{noticeEditing ? 'Meldung bearbeiten' : 'Neue Meldung'}</h2>
+                  <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Nur Plaintext, max. 300 Zeichen, Pflicht-Ablaufdatum.</p>
+                  <form className="mt-4 space-y-3" onSubmit={(event) => void saveNotice(event)}>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="flex flex-col gap-1 text-sm font-semibold">Typ
+                        <select className="h-10 rounded-xl border border-outline-variant bg-white px-3 text-sm outline-none" value={noticeKind} onChange={(event) => setNoticeKind(event.target.value as SystemNotice['kind'])}>
+                          <option value="maintenance">Wartung</option>
+                          <option value="security">Sicherheit</option>
+                          <option value="incident">Störung</option>
+                        </select>
+                      </label>
+                      <label className="flex flex-col gap-1 text-sm font-semibold">Zielgruppe
+                        <select className="h-10 rounded-xl border border-outline-variant bg-white px-3 text-sm outline-none" value={noticeAudience} onChange={(event) => setNoticeAudience(event.target.value as SystemNotice['audience'])}>
+                          <option value="all">Alle</option>
+                          <option value="parents">Nur Eltern</option>
+                          <option value="children">Nur Kinder</option>
+                        </select>
+                      </label>
+                    </div>
+                    <label className="flex flex-col gap-1 text-sm font-semibold">Titel
+                      <input className="h-10 rounded-xl border border-outline-variant bg-white px-3 text-sm outline-none" maxLength={80} value={noticeTitle} onChange={(event) => setNoticeTitle(event.target.value)} placeholder="z. B. Wartung heute Abend" required />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm font-semibold">Text
+                      <textarea className="min-h-24 rounded-xl border border-outline-variant bg-white px-3 py-2 text-sm outline-none" maxLength={300} value={noticeBody} onChange={(event) => setNoticeBody(event.target.value)} placeholder="Was passiert, wann, für wie lange?" required />
+                      <span className="text-right font-mono text-xs text-ink-muted">{noticeBody.length}/300</span>
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="flex flex-col gap-1 text-sm font-semibold">Start
+                        <input type="datetime-local" className="h-10 rounded-xl border border-outline-variant bg-white px-3 text-sm outline-none" value={noticeStart} onChange={(event) => setNoticeStart(event.target.value)} required />
+                      </label>
+                      <label className="flex flex-col gap-1 text-sm font-semibold">Ende
+                        <input type="datetime-local" className="h-10 rounded-xl border border-outline-variant bg-white px-3 text-sm outline-none" value={noticeEnd} onChange={(event) => setNoticeEnd(event.target.value)} required />
+                      </label>
+                    </div>
+                    <div className="rounded-xl border border-outline-variant bg-surface-container-low p-3">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Vorschau im Info-Kanal</p>
+                      <p className="mt-1 font-title-md text-title-md">{noticeTitle || 'Wartung'}</p>
+                      <p className="mt-0.5 text-sm text-on-surface-variant">{noticeBody || 'Die Meldung erscheint hier für die gewählte Zielgruppe.'}</p>
+                      <p className="mt-2 text-[11px] text-ink-muted">Systemmeldung · keine Antwort möglich</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="submit" disabled={noticeBusy} className="tactile-primary inline-flex h-10 items-center gap-2 rounded-xl bg-primary-container px-4 font-label-lg text-label-lg text-on-primary disabled:opacity-50">
+                        <Icon name="save" className="text-[18px]" /> {noticeBusy ? 'Speichert …' : noticeEditing ? 'Aktualisieren' : 'Veröffentlichen'}
+                      </button>
+                      {noticeEditing && <button type="button" className="tactile-secondary inline-flex h-10 items-center rounded-xl border border-outline-variant bg-white px-4 font-label-lg text-label-lg" onClick={resetNoticeForm}>Abbrechen</button>}
+                    </div>
+                  </form>
+                </Card>
+
+                <Card className="p-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="font-title-lg text-title-lg">Meldungen</h2>
+                    <button type="button" className="tactile-secondary inline-flex h-9 items-center gap-2 rounded-xl border border-outline-variant bg-white px-3 text-sm" onClick={() => void loadNotices()}><Icon name="refresh" className="text-[18px]" /> Aktualisieren</button>
+                  </div>
+                  <div className="mt-3 flex flex-col gap-3">
+                    {systemNotices.length === 0 && <p className="rounded-xl bg-surface-container-low p-4 text-sm text-on-surface-variant">Noch keine Betriebsmeldungen.</p>}
+                    {systemNotices.map((entry) => {
+                      const status = noticeStatus(entry);
+                      return (
+                        <div key={entry.id} className="rounded-xl border border-outline-variant p-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge tone={status === 'Aktiv' ? 'ok' : status === 'Geplant' ? 'warn' : 'neutral'}>{status}</Badge>
+                            <Badge tone={entry.kind === 'incident' ? 'danger' : entry.kind === 'security' ? 'warn' : 'info'}>{entry.kind === 'maintenance' ? 'Wartung' : entry.kind === 'security' ? 'Sicherheit' : 'Störung'}</Badge>
+                            <span className="text-xs text-ink-muted">{entry.audience === 'all' ? 'Alle' : entry.audience === 'parents' ? 'Eltern' : 'Kinder'}</span>
+                          </div>
+                          <p className="mt-2 font-title-md text-title-md">{entry.title}</p>
+                          <p className="mt-1 text-sm text-on-surface-variant">{entry.body}</p>
+                          <p className="mt-2 font-mono text-[11px] text-ink-muted">{formatDate(entry.startsAt)} → {formatDate(entry.endsAt)}</p>
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <button type="button" className="rounded-lg border border-outline-variant px-2.5 py-1.5 text-xs font-semibold hover:bg-surface-container-low" onClick={() => editNotice(entry)}>Bearbeiten</button>
+                            <button type="button" className="rounded-lg border border-secondary-fixed px-2.5 py-1.5 text-xs font-semibold text-on-secondary-fixed-variant hover:bg-secondary-fixed/30" onClick={() => void deleteNotice(entry)}>Löschen</button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+              </div>
             </>
           )}
 

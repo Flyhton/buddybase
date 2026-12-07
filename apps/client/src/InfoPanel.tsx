@@ -54,6 +54,18 @@ export function InfoPanel({ lang }: { lang: 'de' | 'en' }) {
       </header>
 
       <div className="info-body">
+        {info?.notice && (
+          <div className={`system-notice ${info.notice.kind}`} role="status">
+            <span className="msr">campaign</span>
+            <div className="system-notice-copy">
+              <div className="system-notice-head">
+                <strong>{info.notice.title}</strong>
+                <span>Systemmeldung · keine Antwort möglich</span>
+              </div>
+              <p>{info.notice.body}</p>
+            </div>
+          </div>
+        )}
         <div className="info-tabs">
           <button type="button" className={tab === 'faq' ? 'active' : ''} onClick={() => setTab('faq')}>{labels.tabs.faq}</button>
           <button type="button" className={tab === 'changes' ? 'active' : ''} onClick={() => setTab('changes')}>{labels.tabs.changes}</button>

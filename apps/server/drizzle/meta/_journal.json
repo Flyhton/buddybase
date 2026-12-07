@@ -183,6 +183,13 @@
       "when": 1796667797640,
       "tag": "0025_smart_maelstrom",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796677133162,
+      "tag": "0026_clammy_the_phantom",
+      "breakpoints": true
     }
   ]
 }

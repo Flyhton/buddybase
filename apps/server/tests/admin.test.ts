@@ -264,4 +264,37 @@ describe('Server-Admin-Panel', () => {
     expect(newLogin.statusCode).toBe(401);
     expect(newLogin.json().code).toBe('TOTP_REQUIRED');
   });
+
+  it('Admin kann Betriebsmeldungen verwalten', async () => {
+    const startsAt = Date.now() - 60_000;
+    const endsAt = Date.now() + 3_600_000;
+    const created = await admin('POST', '/api/admin/notices', {
+      kind: 'maintenance',
+      title: 'Wartung Test',
+      body: 'BuddyBase ist kurz nicht erreichbar.',
+      audience: 'all',
+      startsAt,
+      endsAt,
+    });
+    expect(created.statusCode).toBe(201);
+    const noticeId = created.json().notice.id as string;
+
+    const list = await admin('GET', '/api/admin/notices');
+    expect(list.statusCode).toBe(200);
+    expect(list.json().notices.some((entry: any) => entry.id === noticeId)).toBe(true);
+
+    const patched = await admin('PATCH', `/api/admin/notices/${noticeId}`, {
+      kind: 'maintenance',
+      title: 'Wartung Test aktualisiert',
+      body: 'BuddyBase ist kurz nicht erreichbar.',
+      audience: 'all',
+      startsAt,
+      endsAt,
+    });
+    expect(patched.statusCode).toBe(200);
+    expect(patched.json().notice.title).toBe('Wartung Test aktualisiert');
+
+    const deleted = await admin('DELETE', `/api/admin/notices/${noticeId}`);
+    expect(deleted.statusCode).toBe(200);
+  });
 });

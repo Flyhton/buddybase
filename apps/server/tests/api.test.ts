@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { buildApp } from '../src/app.js';
 import { totpCode } from '../src/totp.js';
 import { closeDatabase, db } from '../src/db/client.js';
-import { accounts, friendships, trustedDevices } from '../src/db/schema.js';
+import { accounts, friendships, systemNotices, trustedDevices } from '../src/db/schema.js';
 import { cache, liveKey, usageKey } from '../src/cache.js';
 import { endSession, startSession, tickSession } from '../src/usage.js';
 import { eq } from 'drizzle-orm';
@@ -385,6 +385,30 @@ describe('Etappe 1: Fundament, Auth, Freundschaften, Chat', () => {
 
     // Testdaten aufräumen, damit spätere Zählungen unverändert bleiben.
     expect((await call('DELETE', `/api/parent/children/${inviteChildId}`, undefined, 'parentB')).statusCode).toBe(200);
+  });
+
+  it('zeigt Betriebsmeldungen nur der passenden Zielgruppe', async () => {
+    const noticeId = 'snt_test_parents';
+    await db.insert(systemNotices).values({
+      id: noticeId,
+      kind: 'maintenance',
+      title: 'Wartung Test',
+      body: 'Kurze Wartung für Eltern.',
+      audience: 'parents',
+      startsAt: Date.now() - 60_000,
+      endsAt: Date.now() + 3_600_000,
+      createdBy: null,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    try {
+      const parentInfo = (await call('GET', '/api/info', undefined, 'parentA')).json();
+      expect(parentInfo.notice?.title).toBe('Wartung Test');
+      const childInfo = (await call('GET', '/api/info', undefined, 'childA')).json();
+      expect(childInfo.notice).toBeNull();
+    } finally {
+      await db.delete(systemNotices).where(eq(systemNotices.id, noticeId));
+    }
   });
 
   it('Erwachsenenmodus: direkte Freundschaft und Chat ohne Elternfreigabe', async () => {

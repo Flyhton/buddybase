@@ -961,3 +961,19 @@ input:focus { outline: 2px solid rgba(79,219,200,.28); border-color: var(--kp-te
   .friends-invite-wrap { width: 100%; align-items: stretch; }
   .friends-invite-hint { text-align: left; max-width: none; }
 }
+
+/* ===== Betriebsmeldung im Info-Kanal ===== */
+.system-notice { display: flex; align-items: flex-start; gap: 10px; max-width: 820px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,209,102,.35); background: rgba(255,209,102,.08); color: var(--kp-dark-text-primary); }
+.system-notice > .msr { color: var(--kp-volt-400); font-size: 22px; margin-top: 1px; }
+.system-notice-copy { min-width: 0; }
+.system-notice-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.system-notice-head strong { font-size: 14px; }
+.system-notice-head span { font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: var(--kp-volt-400); font-weight: 700; }
+.system-notice p { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: var(--kp-dark-text-secondary); }
+.system-notice.maintenance { border-color: rgba(255,209,102,.35); background: rgba(255,209,102,.08); }
+.system-notice.security { border-color: rgba(255,107,91,.4); background: rgba(255,107,91,.08); }
+.system-notice.security > .msr { color: var(--kp-coral-400); }
+.system-notice.security .system-notice-head span { color: var(--kp-coral-400); }
+.system-notice.incident { border-color: rgba(255,107,91,.55); background: rgba(255,107,91,.12); }
+.system-notice.incident > .msr { color: var(--kp-coral-400); }
+.system-notice.incident .system-notice-head span { color: var(--kp-coral-400); }

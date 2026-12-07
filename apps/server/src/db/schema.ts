@@ -66,6 +66,21 @@ export const adminAuditLog = pgTable('admin_audit_log', {
   index('idx_admin_audit_created').on(table.createdAt),
 ]);
 
+export const systemNotices = pgTable('system_notices', {
+  id: text('id').primaryKey(),
+  kind: text('kind').notNull(),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  audience: text('audience').notNull(),
+  startsAt: bigint('starts_at', { mode: 'number' }).notNull(),
+  endsAt: bigint('ends_at', { mode: 'number' }).notNull(),
+  createdBy: text('created_by').references(() => adminAccounts.id, { onDelete: 'set null' }),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+}, (table) => [
+  index('idx_system_notices_window').on(table.startsAt, table.endsAt),
+]);
+
 export const friendships = pgTable('friendships', {
   id: text('id').primaryKey(),
   requesterId: text('requester_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),

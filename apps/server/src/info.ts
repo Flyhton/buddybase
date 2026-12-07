@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { and, eq } from 'drizzle-orm';
-import type { InfoChange, InfoContent, InfoFaqItem } from '@kidsplace/shared';
+import { and, desc, eq, gte, inArray, lte } from 'drizzle-orm';
+import type { InfoChange, InfoContent, InfoFaqItem, SystemNoticeView } from '@kidsplace/shared';
 import { db } from './db/client.js';
-import { familyTodos } from './db/schema.js';
+import { familyTodos, systemNotices } from './db/schema.js';
 import { id, now } from './crypto.js';
 import type { AccountRow } from './auth.js';
 
@@ -252,6 +252,34 @@ function familyIdOf(account: AccountRow): string | null {
   return account.accountType === 'adult' ? account.id : account.parentAccountId ?? null;
 }
 
+function toNoticeView(row: typeof systemNotices.$inferSelect): SystemNoticeView {
+  return {
+    id: row.id,
+    kind: row.kind as SystemNoticeView['kind'],
+    title: row.title,
+    body: row.body,
+    audience: row.audience as SystemNoticeView['audience'],
+    startsAt: row.startsAt,
+    endsAt: row.endsAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+async function activeNotice(account: AccountRow): Promise<SystemNoticeView | null> {
+  const timestamp = now();
+  const audiences = account.accountType === 'adult' ? ['all', 'parents'] : ['all', 'children'];
+  const [row] = await db.select().from(systemNotices)
+    .where(and(
+      lte(systemNotices.startsAt, timestamp),
+      gte(systemNotices.endsAt, timestamp),
+      inArray(systemNotices.audience, audiences),
+    ))
+    .orderBy(desc(systemNotices.startsAt), desc(systemNotices.createdAt))
+    .limit(1);
+  return row ? toNoticeView(row) : null;
+}
+
 function localized(language?: string): LocalizedInfo {
   return (language === 'en' ? EN : DE);
 }
@@ -269,6 +297,7 @@ export async function getInfo(account: AccountRow, language?: string): Promise<I
     language: lang,
     faq: content.faq,
     changes: changelogChanges() ?? content.changes,
+    notice: await activeNotice(account),
     todos: {
       parent: content.todos.parent.map(withState),
       child: content.todos.child.map(withState),

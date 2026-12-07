@@ -396,6 +396,21 @@ export interface InfoChange {
   items: string[];
 }
 
+export type SystemNoticeKind = 'maintenance' | 'security' | 'incident';
+export type SystemNoticeAudience = 'all' | 'parents' | 'children';
+
+export interface SystemNoticeView {
+  id: string;
+  kind: SystemNoticeKind;
+  title: string;
+  body: string;
+  audience: SystemNoticeAudience;
+  startsAt: number;
+  endsAt: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface InfoTodo {
   id: string;
   label: string;
@@ -406,6 +421,7 @@ export interface InfoContent {
   language: 'de' | 'en';
   faq: InfoFaqItem[];
   changes: InfoChange[];
+  notice?: SystemNoticeView | null;
   todos: { parent: InfoTodo[]; child: InfoTodo[] };
 }
 
