@@ -79,7 +79,7 @@
 - **Spielzeit-Datenschutz:** Nur erkannte Spiele, Spiel-ID und aggregierte Minuten; Fenstertitel werden ausschließlich lokal zum Zuordnen bekannter Spiele verglichen und nie gespeichert oder übertragen.
 - **Keine Secrets im Repo:** `.env`, Schlüssel, Zertifikate, Build-Artefakte und Signing-Material sind ignoriert.
 
-Details: [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md), [`docs/PRE_RELEASE_AUDIT.md`](docs/PRE_RELEASE_AUDIT.md), [`apps/client/WINDOWS-CLIENT.md`](apps/client/WINDOWS-CLIENT.md).
+Interne Sicherheits-, Deployment- und Design-Dokumente werden lokal gepflegt und sind nicht Teil des öffentlichen Repos.
 
 ---
 
@@ -92,7 +92,6 @@ kidsplace-v2/
   apps/client      React + Vite + Tauri v2 Windows-Client
   packages/shared  Zod-4-Schemas, gemeinsame Typen und Spielkatalog
   deploy/          systemd-Units, Windows-Starter, Server-Konfiguration
-  docs/            Betrieb, Sicherheit, E2EE, Releases, Design-Briefing
 ```
 
 Die öffentliche Marketing-Website (`buddy-base.de`) wird in einem **separaten privaten Repository** gepflegt und ist nicht Teil dieses öffentlichen Monorepos. Sie ist nicht für das Selbsthosting nötig.
@@ -139,13 +138,9 @@ Aktuell: **`v0.7.0`** mit signiertem Installer, Auto-Update-Manifest und ca. 4,6
 
 ---
 
-## Design & Dokumentation
+## Design
 
-- Designsystem: [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md)
-- Stitch-Briefing: [`docs/STITCH_BRIEF.md`](docs/STITCH_BRIEF.md)
-- Neue Fenster: [`docs/STITCH_NEW_WINDOWS.md`](docs/STITCH_NEW_WINDOWS.md)
-- Projekthistorie: [`PROJEKT.md`](PROJEKT.md)
-- Offene Punkte: [`docs/TODO.md`](docs/TODO.md)
+Das BuddyBase-Designsystem, Stitch-Briefings, Betriebs- und Sicherheitsdokumente werden lokal gepflegt und sind nicht Teil des öffentlichen Repos. Öffentlich verfügbar sind Quellcode, README und Lizenz.
 
 ---
 

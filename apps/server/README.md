@@ -10,10 +10,12 @@ Der Server ist die einzige Instanz, die über Freundschaften, Raummitgliedschaft
 - **Familien & Freundschaften:** Zwei-Parteien-Elternkonsens, Kopplungscodes, DM-Räume, Blockieren/Entfernen.
 - **Chat:** E2EE-Envelope-Relay; der Server speichert keinen lesbaren Chat-Inhalt.
 - **Voice:** LiveKit-Token, Warteraum, Key-Claim/Release, ICE-/TURN-Konfiguration, Anruf-Signaling.
-- **Zeitlimits:** Redis-Tracking, Heartbeat, Warnung 5 Minuten vor Ende, harte Trennung bei Ablauf.
+- **Zeitlimits & Sozialzeit:** Redis-Tracking, Heartbeat, konfigurierbare Vorwarnung, harte Trennung bei Ablauf; es zählen nur Voice und aktiver Chat (pro Kind abschaltbar).
 - **Audit:** sicherheitsrelevante Ereignisse in `audit_log`.
 - **Hintergrundjobs:** Retention, Envelope-Cleanup, Auth-Cleanup und Reparatur fehlender Freundschaftsräume.
-- **Kontolöschung:** Elternkonto inklusive Kinderprofile (DSGVO Art. 17), mit Passwortbestätigung.
+- **Spielzeit:** Aggregierte Minuten pro Spiel/Tag; der Client erkennt Spiele lokal, der Server speichert nur Spiel-ID und Dauer.
+- **Admin:** Eigenes Admin-Panel mit Pflicht-2FA, Audit-Trail, Support-Aktionen und Traffic-Monitoring.
+- **Kontolöschung:** Elternkonto inklusive Kinderprofile (DSGVO Art. 17) mit Passwortbestätigung; einzelne Kinder mit Eltern-PIN.
 
 ## Stack
 
@@ -133,7 +135,7 @@ corepack pnpm --filter @kidsplace/server auth:keygen
 
 ### E-Mail
 
-`MAIL_FROM`, `MAIL_FROM_NAME`, `PUBLIC_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`. Siehe [`docs/email-1blu.md`](../../docs/email-1blu.md).
+`MAIL_FROM`, `MAIL_FROM_NAME`, `PUBLIC_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`. Die interne E-Mail-Deployment-Dokumentation wird lokal gepflegt.
 
 ## API-Überblick
 
@@ -274,7 +276,7 @@ TLS und Reverse Proxy (Apache) werden außerhalb des Servers terminiert. Der Ser
 - **Zeitlimits:** Redis-basiert, serverseitig durchgesetzt, inklusive Voice-Trennung.
 - **Secrets:** `.env`, Schlüssel und Zertifikate bleiben außerhalb des Repositories.
 
-Weitere Details: [`docs/SECURITY_AUDIT.md`](../../docs/SECURITY_AUDIT.md), [`docs/PRE_RELEASE_AUDIT.md`](../../docs/PRE_RELEASE_AUDIT.md), [`docs/DEPLOY_AUTH.md`](../../docs/DEPLOY_AUTH.md), [`docs/DEPLOY_E2EE.md`](../../docs/DEPLOY_E2EE.md).
+Interne Sicherheits-, Deployment- und Audit-Dokumente werden lokal gepflegt und sind nicht Teil des öffentlichen Repos.
 
 ## Lizenz
 

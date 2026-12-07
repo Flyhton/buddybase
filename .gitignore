@@ -11,3 +11,8 @@ latest.json
 .tauri/
 data/
 apps/client/src-tauri/gen/
+
+# Interne Projekt-/Designdokumentation bleibt lokal.
+*.md
+!README.md
+!apps/client/CHANGELOG.md

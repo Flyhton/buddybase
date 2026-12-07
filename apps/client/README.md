@@ -7,8 +7,18 @@ Open-source React + Vite client for **BuddyBase**, a child-safe chat and voice a
 - **`v0.7.0`** – signed Windows installer (`BuddyBase_0.7.0_x64-setup.exe`), signature and `latest.json` for auto-update.
 - Download: <https://buddy-base.de/download>
 - Release: <https://github.com/Flyhton/buddybase/releases/tag/v0.7.0>
-- Size: ca. 4,8 MB
-- SHA-256: `656021F8BB04D10440A7315DB071F31F85377209DBD96256BF6793D04C4254C3`
+- Size: ca. 4,6 MB
+- SHA-256: `EEF364D242B5BEF7EFB98CE328203B6597E2E0759F261D0A73D31529EF7DC8D1`
+
+## Features
+
+- Private friends, family rooms and DMs with two-parent approval.
+- E2EE text chat and E2EE voice with PTT, VAD and waiting rooms.
+- Social-time model: only voice and active chat count; friends list, profile and settings are free. Parents can disable chat time per child.
+- Game-time detection for a curated list of Windows games: the child and parents see minutes per game and day. Only game ID and minutes leave the device.
+- Time-status pill: “Zeit läuft · Voice”, “Zeit läuft · Chat” or “Zeit pausiert”.
+- Responsive modals and bottom sheets, calm empty/loading/error states and toasts.
+- Auto-update, tray, single-instance, optional autostart and global push-to-talk.
 
 ## Security model
 
@@ -56,7 +66,7 @@ The client is currently **Windows-first**. A native mobile app is not part of th
 
 ## Design
 
-Follows `DESIGN_SYSTEM.md`: BuddyBase colors (`#00B4A2`, `#FF6B5B`, `#FFD166`), kids dark mode (`data-theme="kids"`, `#12161F` canvas, `#1A202C` sidebar, `#232B3A` cards), adult mode without childish chrome, `Fredoka`/`Nunito`/`JetBrains Mono`, tactile 3D buttons, responsive sidebar under 820px, no dark patterns.
+Follows the BuddyBase design system: BuddyBase colors (`#00B4A2`, `#FF6B5B`, `#FFD166`), kids dark mode (`data-theme="kids"`, `#12161F` canvas, `#1A202C` sidebar, `#232B3A` cards), adult mode without childish chrome, `Fredoka`/`Nunito`/`JetBrains Mono`, tactile 3D buttons, responsive sidebar under 820px, no dark patterns.
 
 ## Server address
 
@@ -64,9 +74,8 @@ Default server is **`https://buddy-base.de`**. Build with `VITE_API_URL=https://
 
 ## Documentation
 
-- [`WINDOWS-CLIENT.md`](WINDOWS-CLIENT.md) – Windows client details
-- [`PUBLISHING.md`](PUBLISHING.md) – release and publishing process
-- [`CHANGELOG.md`](CHANGELOG.md) – version history
+- [`CHANGELOG.md`](CHANGELOG.md) – version history and release notes.
+- Interne Windows-/Publishing-Dokumentation wird lokal gepflegt und ist nicht Teil des öffentlichen Repos.
 
 ## License
 
