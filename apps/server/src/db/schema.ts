@@ -88,6 +88,16 @@ export const friendships = pgTable('friendships', {
   index('idx_friendships_status').on(table.status),
 ]);
 
+export const friendInvites = pgTable('friend_invites', {
+  id: text('id').primaryKey(),
+  inviterId: text('inviter_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  codeHash: text('code_hash').notNull().unique(),
+  expiresAt: bigint('expires_at', { mode: 'number' }).notNull(),
+  usedAt: bigint('used_at', { mode: 'number' }),
+  usedBy: text('used_by').references(() => accounts.id, { onDelete: 'set null' }),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+}, (table) => [index('idx_friend_invites_inviter').on(table.inviterId, table.createdAt.desc())]);
+
 export const rooms = pgTable('rooms', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),

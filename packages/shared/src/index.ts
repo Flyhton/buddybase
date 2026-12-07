@@ -437,6 +437,19 @@ export interface MessageView {
   replyTo: MessageReplyView | null;
 }
 
+export interface FriendInviteCreated {
+  code: string;
+  url: string;
+  expiresAt: number;
+}
+
+export interface FriendInvitePreview {
+  valid: boolean;
+  inviter?: Pick<PublicAccount, 'displayName' | 'username' | 'avatar'>;
+  expiresAt?: number;
+  reason?: 'not_found' | 'expired' | 'used';
+}
+
 export interface UsageStatus {
   allowed: boolean;
   usedSeconds: number;

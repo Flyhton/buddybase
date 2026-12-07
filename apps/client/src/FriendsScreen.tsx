@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { FriendshipView, RoomView } from '@kidsplace/shared';
 import { AvatarFace } from './AvatarFace';
+import { InviteSheet } from './components/InviteSheet';
 
 interface VoiceOccupant {
   identity: string;
@@ -17,6 +18,7 @@ interface FriendsScreenProps {
   onStartCall: (roomId: string) => void;
   onApprove: (friendshipId: string) => Promise<void>;
   onRequest: (username: string) => Promise<void>;
+  onRefresh: () => Promise<void>;
 }
 
 function voiceRoomFor(
@@ -41,11 +43,13 @@ export function FriendsScreen({
   onStartCall,
   onApprove,
   onRequest,
+  onRefresh,
 }: FriendsScreenProps) {
   const [query, setQuery] = useState('');
   const [invite, setInvite] = useState('');
   const [inviteBusy, setInviteBusy] = useState(false);
   const [inviteMessage, setInviteMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   const approved = useMemo(
     () => friendships.filter((friendship) => friendship.status === 'approved'),
@@ -123,7 +127,7 @@ export function FriendsScreen({
               {activeVoiceRoom && voiceAllowed && <span className="friend-tag teal">Im Voice</span>}
             </div>
             <span className="friend-sub">
-              {paused
+              @{friendship.peer.username} · {paused
                 ? 'Von den Eltern pausiert'
                 : activeVoiceRoom && voiceAllowed
                   ? `Im Sprachraum: ${roomName(activeVoiceRoom)}`
@@ -183,6 +187,9 @@ export function FriendsScreen({
           <button type="submit" disabled={inviteBusy || invite.trim().length < 2}>
             <span className="msr">person_add</span> {inviteBusy ? 'Sendet …' : 'Freund hinzufügen'}
           </button>
+          <button type="button" className="ghost" onClick={() => setInviteOpen(true)}>
+            <span className="msr">link</span> Einladen
+          </button>
         </form>
       </header>
 
@@ -217,7 +224,7 @@ export function FriendsScreen({
                   </span>
                   <div className="friend-meta">
                     <div className="friend-name-row"><strong>{friendship.peer.displayName}</strong></div>
-                    <span className="friend-sub">Möchte mit dir befreundet sein</span>
+                    <span className="friend-sub">@{friendship.peer.username} · Möchte mit dir befreundet sein</span>
                   </div>
                 </div>
                 <div className="friend-actions">
@@ -244,7 +251,7 @@ export function FriendsScreen({
                   <div className="friend-meta">
                     <div className="friend-name-row"><strong>{friendship.peer.displayName}</strong></div>
                     <span className="friend-sub">
-                      {friendship.status === 'pending_child'
+                      @{friendship.peer.username} · {friendship.status === 'pending_child'
                         ? 'Wartet auf die Bestätigung der Gegenseite'
                         : 'Wartet auf die Eltern der Gegenseite'}
                     </span>
@@ -277,6 +284,8 @@ export function FriendsScreen({
           <p>Füge oben einen Buddy-Username hinzu. Danach müssen du und die Eltern der Gegenseite bestätigen.</p>
         </div>
       )}
+
+      <InviteSheet open={inviteOpen} onClose={() => setInviteOpen(false)} onRefresh={onRefresh} />
     </div>
   );
 }

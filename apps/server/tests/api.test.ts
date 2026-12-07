@@ -346,6 +346,47 @@ describe('Etappe 1: Fundament, Auth, Freundschaften, Chat', () => {
     expect(disabled.json().code).toBe('GAME_TRACKING_DISABLED');
   });
 
+  it('erstellt Freundschafts-Einladungen und nimmt sie an', async () => {
+    const createdChild = await call('POST', '/api/parent/children', {
+      displayName: 'EinladungsKind', username: 'invitekind', pin: '4321',
+    }, 'parentB');
+    expect(createdChild.statusCode).toBe(201);
+    const inviteChildId = createdChild.json().child.id as string;
+    await trustDevice('invitekind', 'inviteKind');
+    const login = await call('POST', '/api/auth/login', {
+      kind: 'child', username: 'invitekind', pin: '4321', deviceId: deviceIdFor('inviteKind'),
+    }, 'inviteKind');
+    expect(login.statusCode).toBe(200);
+
+    const invite = await call('POST', '/api/invites', undefined, 'childA');
+    expect(invite.statusCode).toBe(201);
+    const code = invite.json().code as string;
+    expect(invite.json().url).toContain('/invite?code=');
+
+    const preview = await call('GET', `/api/invites/${encodeURIComponent(code)}`);
+    expect(preview.statusCode).toBe(200);
+    expect(preview.json().valid).toBe(true);
+    expect(preview.json().inviter.username).toBe('lina');
+
+    const accepted = await call('POST', `/api/invites/${encodeURIComponent(code)}/accept`, undefined, 'inviteKind');
+    expect(accepted.statusCode).toBe(200);
+    expect(accepted.json().status).toBe('pending_parents');
+
+    const friends = (await call('GET', '/api/friends', undefined, 'inviteKind')).json();
+    expect(friends.friendships.some((item: any) => item.status === 'pending_parents' && item.peer.username === 'lina')).toBe(true);
+
+    const reused = await call('POST', `/api/invites/${encodeURIComponent(code)}/accept`, undefined, 'inviteKind');
+    expect(reused.statusCode).toBe(409);
+    expect(reused.json().code).toBe('INVITE_USED');
+
+    const invalid = (await call('GET', '/api/invites/ZZZZZZZZZZZZ')).json();
+    expect(invalid.valid).toBe(false);
+    expect(invalid.reason).toBe('not_found');
+
+    // Testdaten aufräumen, damit spätere Zählungen unverändert bleiben.
+    expect((await call('DELETE', `/api/parent/children/${inviteChildId}`, undefined, 'parentB')).statusCode).toBe(200);
+  });
+
   it('Erwachsenenmodus: direkte Freundschaft und Chat ohne Elternfreigabe', async () => {
     const second = await call('POST', '/api/auth/register-adult', {
       email: 'adult2@example.com', password: 'passwort123', displayName: 'Erwachsener Zwei',

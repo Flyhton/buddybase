@@ -23,6 +23,7 @@ import { notifyParents, trySendMail } from './mail.js';
 import { getRules, getUsageStatus, setRules, setPaused, startSession, endSession, tickSession, markSessionActivity, getFeatureStatus } from './usage.js';
 import { grantBonus, startBonusTask, submitBonusTask } from './bonus.js';
 import { getGameUsageReport, recordGameUsage } from './game-usage.js';
+import { acceptFriendInvite, createFriendInvite, previewFriendInvite } from './invites.js';
 import { mailConfigured } from './mail.js';
 import { confirmDeviceApproval, createDeviceApproval, isTrustedDevice, listTrustedDevices, revokeTrustedDevice } from './device-approvals.js';
 import { confirmEmailVerification, consumePairingCode, createEmailVerification, createPairingCode, getOrCreatePairingCode, listChildrenForPairingCode } from './onboarding.js';
@@ -54,6 +55,7 @@ const errorCodes: Record<string, number> = {
   CHAT_WINDOW: 403, VOICE_WINDOW: 403, CHAT_FILTERED: 403, PTT_REQUIRED: 403,
   BONUS_TASK_EXPIRED: 410, BONUS_CAP: 429,
   GAME_TRACKING_DISABLED: 403, UNKNOWN_GAME: 400,
+  INVITE_NOT_FOUND: 404, INVITE_EXPIRED: 410, INVITE_USED: 409,
   APPROVAL_NOT_FOUND: 404, APPROVAL_EXPIRED: 410, DEVICE_MISMATCH: 403,
   APPROVAL_LOCKED: 429, INVALID_CODE: 401, PARENT_EMAIL_MISSING: 400,
   NO_PARENT: 400, DEVICE_NOT_FOUND: 404, BLOCKED: 403,
@@ -1194,6 +1196,57 @@ export async function buildApp(): Promise<FastifyInstance> {
   });
 
   /* ---------------------------- Freundschaften --------------------------- */
+  app.post('/api/invites', { preHandler: requireAccount }, async (request, reply) => {
+    try {
+      const account = currentAccount(request);
+      if (account.accountType !== 'child') throw new Error('CHILDREN_ONLY');
+      const rate = await consumeRateLimit('invite-create', account.id, 10, 60 * 60);
+      if (!rate.allowed) {
+        recordErrorCode('RATE_LIMITED');
+        return reply.header('Retry-After', String(Math.max(1, rate.resetIn))).code(429).send({ error: 'Zu viele Einladungen. Bitte später erneut versuchen.', code: 'RATE_LIMITED' });
+      }
+      const publicUrl = (process.env.PUBLIC_URL ?? 'https://buddy-base.de').replace(/\/+$/, '');
+      const invite = await createFriendInvite(account, publicUrl);
+      await audit(account.id, 'invite.created', `code:${invite.code}`);
+      await reply.code(201).send(invite);
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.get('/api/invites/:code', async (request, reply) => {
+    try {
+      const { code } = request.params as { code: string };
+      const rate = await consumeRateLimit('invite-preview', request.ip || 'unknown', 30, 60);
+      if (!rate.allowed) {
+        recordErrorCode('RATE_LIMITED');
+        return reply.header('Retry-After', String(Math.max(1, rate.resetIn))).code(429).send({ error: 'Zu viele Anfragen.', code: 'RATE_LIMITED' });
+      }
+      await reply.send(await previewFriendInvite(code));
+    } catch (error) { fail(reply, error); }
+  });
+
+  app.post('/api/invites/:code/accept', { preHandler: requireAccount }, async (request, reply) => {
+    try {
+      const account = currentAccount(request);
+      if (account.accountType !== 'child') throw new Error('CHILDREN_ONLY');
+      const rate = await consumeRateLimit('invite-accept', account.id, 10, 60);
+      if (!rate.allowed) {
+        recordErrorCode('RATE_LIMITED');
+        return reply.header('Retry-After', String(Math.max(1, rate.resetIn))).code(429).send({ error: 'Zu viele Versuche.', code: 'RATE_LIMITED' });
+      }
+      const { code } = request.params as { code: string };
+      const accepted = await acceptFriendInvite(code, account);
+      await audit(account.id, 'invite.accepted', `friendship:${accepted.friendshipId}`);
+      void notifyParents(accepted.inviterId, 'BuddyBase: Freundschaftseinladung angenommen', `${account.displayName} hat die Einladung angenommen. Die Freundschaft ist aktiv, sobald beide Elternhäuser freigeben.`);
+      void notifyParents(account.id, 'BuddyBase: Freundschaftseinladung angenommen', `Die Einladung von ${accepted.inviterDisplayName} wurde angenommen. Die Freundschaft ist aktiv, sobald beide Elternhäuser freigeben.`);
+      await reply.send({
+        ok: true,
+        friendshipId: accepted.friendshipId,
+        status: 'pending_parents',
+        inviter: { displayName: accepted.inviterDisplayName, username: accepted.inviterUsername },
+      });
+    } catch (error) { fail(reply, error); }
+  });
+
   app.post('/api/friends/request', { preHandler: requireAccount }, async (request, reply) => {
     try {
       const input = friendRequestSchema.parse(request.body);

@@ -1,7 +1,7 @@
 import { count, inArray, lt } from 'drizzle-orm';
 import { config } from './config.js';
 import { db } from './db/client.js';
-import { messages, gameUsage } from './db/schema.js';
+import { messages, gameUsage, friendInvites } from './db/schema.js';
 import { cleanupExpiredEnvelopes } from './envelopes.js';
 
 export type RetentionMode = 'disabled' | 'dry-run' | 'not-started' | 'deleted';
@@ -28,6 +28,8 @@ export async function runEnvelopeCleanupOnce(): Promise<number> {
   const expiredEnvelopes = await cleanupExpiredEnvelopes();
   // Spielzeit-Aggregate werden nur 30 Tage aufbewahrt.
   await db.delete(gameUsage).where(lt(gameUsage.updatedAt, Date.now() - 30 * DAY_MS));
+  // Abgelaufene Freundschafts-Einladungen nach einer Karenz löschen.
+  await db.delete(friendInvites).where(lt(friendInvites.expiresAt, Date.now() - 7 * DAY_MS));
   if (expiredEnvelopes > 0) {
     console.log(`[BuddyBase] Envelope-Cleanup: ${expiredEnvelopes} abgelaufene Envelopes gelöscht.`);
   }

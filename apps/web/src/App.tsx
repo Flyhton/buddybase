@@ -416,8 +416,8 @@ export function App() {
   const deviceTotal = Object.values(deviceCounts).reduce((sum, count) => sum + count, 0);
   const query = search.trim().toLowerCase();
   const visibleChildren = query ? children.filter((child) => child.displayName.toLowerCase().includes(query) || child.username.toLowerCase().includes(query)) : children;
-  const visiblePending = query ? pending.filter((friendship) => friendship.peer.displayName.toLowerCase().includes(query)) : pending;
-  const visibleApproved = query ? approvedFriendships.filter((friendship) => friendship.peer.displayName.toLowerCase().includes(query)) : approvedFriendships;
+  const visiblePending = query ? pending.filter((friendship) => friendship.peer.displayName.toLowerCase().includes(query) || friendship.peer.username.toLowerCase().includes(query)) : pending;
+  const visibleApproved = query ? approvedFriendships.filter((friendship) => friendship.peer.displayName.toLowerCase().includes(query) || friendship.peer.username.toLowerCase().includes(query)) : approvedFriendships;
   const managedRooms = (overview?.rooms ?? []).filter((room) => room.type !== 'dm' && !room.id.startsWith('fam_') && !room.system);
   const selectedManagedRoom = roomEditId ? managedRooms.find((room) => room.id === roomEditId) ?? null : null;
   const visibleAudit = auditEntries.filter((entry) => {
@@ -885,6 +885,7 @@ export function App() {
                           <div className="flex items-center justify-between gap-space-sm">
                             <div className="min-w-0">
                               <p className="font-label-md text-label-md text-on-surface">{friendship.peer.displayName}</p>
+                              <p className="font-mono-sm text-mono-sm text-on-surface-variant">@{friendship.peer.username}</p>
                               <div className="mt-1 flex flex-wrap gap-1.5">
                                 <span className={`rounded-full px-2 py-0.5 font-label-sm text-label-sm ${paused ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant' : 'bg-primary-container/15 text-primary'}`}>{paused ? 'Pausiert' : 'Text aktiv'}</span>
                                 <span className={`rounded-full px-2 py-0.5 font-label-sm text-label-sm ${voice ? 'bg-primary-container/15 text-primary' : 'bg-surface-container text-on-surface-variant'}`}>{voice ? 'Voice' : 'Voice aus'}</span>
@@ -934,6 +935,7 @@ export function App() {
                       <div key={friendship.id} className="p-space-sm rounded-xl bg-surface-container-low flex items-center justify-between gap-space-sm mb-2">
                         <div className="min-w-0">
                           <p className="font-label-md text-label-md text-on-surface">{friendship.peer.displayName}</p>
+                          <p className="font-mono-sm text-mono-sm text-on-surface-variant">@{friendship.peer.username}</p>
                           <p className="font-body-sm text-body-sm text-on-surface-variant">
                             {friendship.status === 'pending_child'
                               ? (friendship.childApproved ? 'Kind hat bestätigt' : 'Wartet auf Bestätigung des Kindes')

@@ -938,3 +938,17 @@ input:focus { outline: 2px solid rgba(79,219,200,.28); border-color: var(--kp-te
 
 .time-pill { box-shadow: none; min-height: 0; font-weight: 500; }
 .toast-close { box-shadow: none; }
+
+/* ===== Freundschafts-Einladungen ===== */
+.invite-block { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 12px; background: var(--kp-dark-surface); border: 1px solid var(--kp-dark-border); }
+.invite-block h3 { margin: 0; font-size: 15px; }
+.invite-label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--kp-dark-text-secondary); }
+.invite-label input { width: 100%; }
+.invite-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.invite-actions button { flex: 1 1 auto; min-height: 38px; padding: 8px 12px; font-size: 12px; }
+.invite-accept-row { display: flex; gap: 8px; }
+.invite-accept-row input { flex: 1; min-width: 0; }
+.invite-accept-row button { flex-shrink: 0; }
+.invite-preview { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px; border-radius: 12px; background: var(--kp-dark-bg); border: 1px solid var(--kp-dark-border); }
+.invite-preview > div:first-of-type { display: flex; flex-direction: column; min-width: 120px; }
+.invite-preview .invite-actions { margin-left: auto; }

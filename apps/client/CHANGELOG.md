@@ -2,6 +2,19 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.8.0 - 2026-12-07
+
+### Hinzugefügt
+- Freundschafts-Einladungen per Link, WhatsApp oder E-Mail.
+- Einladungscode im Kinder-Client prüfen, Vorschau sehen und annehmen oder ablehnen.
+- Einladungsseite auf buddy-base.de mit Code, Anleitung und Download-Hinweis.
+- Anzeigename und @Benutzername werden in Freundeslisten und Eltern-Freigaben gemeinsam angezeigt, damit gleiche Vornamen eindeutig bleiben.
+
+### Sicherheit
+- Einladungen sind 7 Tage gültig, einmalig und serverseitig gehasht.
+- Die Annahme erzeugt nur eine Freundschaftsanfrage; beide Elternhäuser müssen weiterhin freigeben.
+- „Fremde Anfragen blockieren“ wird respektiert.
+
 ## 0.7.0 - 2026-12-07
 
 ### Hinzugefügt

@@ -4,15 +4,16 @@ Open-source React + Vite client for **BuddyBase**, a child-safe chat and voice a
 
 ## Current release
 
-- **`v0.7.0`** – signed Windows installer (`BuddyBase_0.7.0_x64-setup.exe`), signature and `latest.json` for auto-update.
+- **`v0.8.0`** – signed Windows installer (`BuddyBase_0.8.0_x64-setup.exe`), signature and `latest.json` for auto-update.
 - Download: <https://buddy-base.de/download>
-- Release: <https://github.com/Flyhton/buddybase/releases/tag/v0.7.0>
+- Release: <https://github.com/Flyhton/buddybase/releases/tag/v0.8.0>
 - Size: ca. 4,6 MB
 - SHA-256: `EEF364D242B5BEF7EFB98CE328203B6597E2E0759F261D0A73D31529EF7DC8D1`
 
 ## Features
 
 - Private friends, family rooms and DMs with two-parent approval.
+- Friend invitations via link, WhatsApp or email; the invited child can preview, accept or decline, and both parent households still approve.
 - E2EE text chat and E2EE voice with PTT, VAD and waiting rooms.
 - Social-time model: only voice and active chat count; friends list, profile and settings are free. Parents can disable chat time per child.
 - Game-time detection for a curated list of Windows games: the child and parents see minutes per game and day. Only game ID and minutes leave the device.

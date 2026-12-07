@@ -17,7 +17,7 @@
 | Website | <https://buddy-base.de> |
 | Eltern-Portal | <https://buddy-base.de/dashboard/> |
 | Download | <https://buddy-base.de/download> |
-| Release `v0.7.0` | <https://github.com/Flyhton/buddybase/releases/tag/v0.7.0> |
+| Release `v0.7.0` | <https://github.com/Flyhton/buddybase/releases/tag/v0.8.0> |
 
 ---
 
@@ -28,6 +28,7 @@
 | Bereich | Status |
 |---|---|
 | **Freundschaften** | `pending_child` → Kind bestätigt → `pending_parents` → **beide Eltern** → `approved`; `rejected`; keine `child → adult`; DM erst nach `approved` |
+| **Einladungen** | Freundschafts-Link per WhatsApp/E-Mail oder Code; 7 Tage gültig, einmalig; Annahme erzeugt `pending_parents`, beide Elternhäuser geben weiterhin frei |
 | **Pro-Freundschaftsrechte** | Eltern können eine Freundschaft pausieren sowie Voice und Anrufe getrennt sperren; Text bleibt bei Voice-Sperre erlaubt |
 | **Kinderprofile** | Anlegen, Anzeigename ändern, Klassenstufe ändern, einzeln löschen (Eltern-PIN, kaskadierend, auditiert) |
 | **Chat** | E2EE für 1:1-DMs und Familien-/Gruppenräume (X3DH, Double Ratchet, Sender Keys); lesbarer Verlauf nur lokal und DPAPI-verschlüsselt; der Server speichert ausschließlich Ciphertext-Envelopes |
@@ -48,7 +49,7 @@
 ### Tests
 
 ```text
-81 Server-Tests
+82 Server-Tests
  6 Client-Tests
 ```
 

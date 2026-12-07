@@ -1945,6 +1945,7 @@ export function App() {
               await post('/friends/request', { username });
               await load();
             }}
+            onRefresh={load}
           />
         )}
         {incomingCall && (
