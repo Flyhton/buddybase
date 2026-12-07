@@ -10,7 +10,7 @@ export function TimeStatusPill({ mode, onClick }: { mode: 'voice' | 'chat' | 'id
   );
 }
 
-export function ChildTimeInfoSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ChildTimeInfoSheet({ open, onClose, chatTimeEnabled }: { open: boolean; onClose: () => void; chatTimeEnabled: boolean }) {
   return (
     <ClientSheet
       open={open}
@@ -24,7 +24,7 @@ export function ChildTimeInfoSheet({ open, onClose }: { open: boolean; onClose: 
           <h3><span className="msr ok">check_circle</span> Zählt</h3>
           <ul>
             <li>Voice – solange du verbunden bist</li>
-            <li>Chat – wenn du tippst, sendest oder scrollst</li>
+            {chatTimeEnabled && <li>Chat – wenn du tippst, sendest oder scrollst</li>}
           </ul>
         </div>
         <div className="time-group">
@@ -32,6 +32,7 @@ export function ChildTimeInfoSheet({ open, onClose }: { open: boolean; onClose: 
           <ul>
             <li>Freunde, Profil, Einstellungen</li>
             <li>App nur offen</li>
+            {!chatTimeEnabled && <li>Chat – von deinen Eltern aus</li>}
           </ul>
         </div>
         <div className="time-group">

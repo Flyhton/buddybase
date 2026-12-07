@@ -1467,7 +1467,7 @@ export function App() {
           onClose={() => setGameUsageOpen(false)}
           onRetry={() => void loadGameUsage()}
         />
-        <ChildTimeInfoSheet open={timeInfoOpen} onClose={() => setTimeInfoOpen(false)} />
+        <ChildTimeInfoSheet open={timeInfoOpen} onClose={() => setTimeInfoOpen(false)} chatTimeEnabled={usageInfo?.chatTimeEnabled !== false} />
         {settingsOpen ? (
           <div className="overlay-root" onClick={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
             <div className="audio-modal">
