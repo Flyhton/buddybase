@@ -22,10 +22,11 @@ interface Props {
   /** Beim ersten Beitritt direkt stummschalten. */
   startMuted?: boolean;
   onStartMutedApplied?: () => void;
+  onConnectedChange?: (connected: boolean) => void;
   accountId: string;
 }
 
-export function VoicePanel({ roomId, roomName, waitingCount, waitingRoomMin = 2, autoJoin, startMuted, onStartMutedApplied, accountId }: Props) {
+export function VoicePanel({ roomId, roomName, waitingCount, waitingRoomMin = 2, autoJoin, startMuted, onStartMutedApplied, onConnectedChange, accountId }: Props) {
   const [mode, setMode] = useState<VoiceMode>('open');
   const [noiseSuppression, setNoiseSuppression] = useState(true);
   const [state, setState] = useState<VoiceState>({
@@ -142,6 +143,12 @@ export function VoicePanel({ roomId, roomName, waitingCount, waitingRoomMin = 2,
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    onConnectedChange?.(state.connected);
+  }, [state.connected, onConnectedChange]);
+
+  useEffect(() => () => { onConnectedChange?.(false); }, [onConnectedChange]);
 
   useEffect(() => {
     if (autoJoin && !autoJoinDone.current && !state.connected && !busy) {

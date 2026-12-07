@@ -10,6 +10,7 @@ const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 export interface Rules {
   dailyMinutes: number;
   unlimited: boolean;
+  chatTimeEnabled: boolean;
   windows: TimeWindow[];
   chatWindows: TimeWindow[] | null;
   voiceWindows: TimeWindow[] | null;
@@ -24,7 +25,7 @@ export interface Rules {
 }
 
 const DEFAULT_RULES: Rules = {
-  dailyMinutes: 120, unlimited: false, windows: [], chatWindows: null, voiceWindows: null,
+  dailyMinutes: 120, unlimited: false, chatTimeEnabled: true, windows: [], chatWindows: null, voiceWindows: null,
   pttRequired: false, blockStrangers: false, dmVoiceOnly: false,
   warningMinutes: 5, noAutoCalls: false,
   chatFilter: 'aus', pausedUntil: null, timezone: 'Europe/Berlin',
@@ -37,6 +38,7 @@ export async function getRules(accountId: string): Promise<Rules> {
   return {
     dailyMinutes: row.dailyMinutes,
     unlimited: row.unlimited,
+    chatTimeEnabled: row.chatTimeEnabled,
     windows: row.windows,
     chatWindows: row.chatWindows ?? null,
     voiceWindows: row.voiceWindows ?? null,
@@ -56,6 +58,7 @@ export async function setRules(
   input: {
     dailyMinutes: number; windows: TimeWindow[];
     unlimited?: boolean;
+    chatTimeEnabled?: boolean;
     chatWindows?: TimeWindow[] | null; voiceWindows?: TimeWindow[] | null;
     pttRequired?: boolean; blockStrangers?: boolean; dmVoiceOnly?: boolean;
     warningMinutes?: number; noAutoCalls?: boolean;
@@ -71,6 +74,7 @@ export async function setRules(
     accountId,
     dailyMinutes: input.dailyMinutes,
     unlimited: input.unlimited ?? current.unlimited,
+    chatTimeEnabled: input.chatTimeEnabled ?? current.chatTimeEnabled,
     windows: input.windows,
     chatWindows,
     voiceWindows,
@@ -141,34 +145,50 @@ const ACTIVITY_GRACE_MS = 45_000;
 interface LiveSession {
   accountId: string;
   lastTick: number;
-  active?: boolean;
+  mode?: 'voice' | 'chat' | 'idle';
+  legacyActive?: boolean;
   activityAware?: boolean;
   lastPingAt?: number;
 }
+
+type CountMode = 'voice' | 'chat' | 'legacy' | 'idle';
 
 export async function startSession(connectionId: string, accountId: string): Promise<void> {
   await cache.set(liveKey(connectionId), JSON.stringify({ accountId, lastTick: now() }), 'EX', 300);
   await cache.sadd(`liveidx:${accountId}`, connectionId);
 }
 
-/** Aktualisiert die Aktivitätsmeldung eines Clients (Fensterfokus/Idle/Voice). */
-export async function markSessionActive(connectionId: string, active: boolean): Promise<void> {
+/** Aktualisiert die Aktivitätsmeldung eines Clients (Voice, aktiver Chat oder inaktiv). */
+export async function markSessionActivity(
+  connectionId: string,
+  activity: { mode?: 'voice' | 'chat' | 'idle'; legacyActive?: boolean },
+): Promise<void> {
   const raw = await cache.get(liveKey(connectionId));
   if (!raw) return;
   const live = JSON.parse(raw) as LiveSession;
-  await cache.set(liveKey(connectionId), JSON.stringify({
-    ...live,
-    activityAware: true,
-    active,
-    lastPingAt: now(),
-  }), 'EX', 300);
+  const next: LiveSession = { ...live, activityAware: true, lastPingAt: now() };
+  if (activity.mode !== undefined) {
+    next.mode = activity.mode;
+    delete next.legacyActive;
+  }
+  if (activity.legacyActive !== undefined) {
+    next.legacyActive = activity.legacyActive;
+    delete next.mode;
+  }
+  await cache.set(liveKey(connectionId), JSON.stringify(next), 'EX', 300);
 }
 
-function isActivelyUsed(live: LiveSession, timestamp: number): boolean {
+function resolveCountMode(live: LiveSession, inVoice: boolean, timestamp: number): CountMode {
+  // Die Voice-Verbindung erkennt der Server selbst; sie ist maßgeblich.
+  if (inVoice) return 'voice';
   // Clients ohne Aktivitätsmeldung (ältere Versionen) zählen wie bisher.
-  if (!live.activityAware) return true;
-  if (live.active !== true) return false;
-  return timestamp - (live.lastPingAt ?? 0) <= ACTIVITY_GRACE_MS;
+  if (!live.activityAware) return 'legacy';
+  if (timestamp - (live.lastPingAt ?? 0) > ACTIVITY_GRACE_MS) return 'idle';
+  if (live.mode === 'chat') return 'chat';
+  // „voice“ ohne serverseitig sichtbare Verbindung wird nicht gezählt.
+  if (live.mode === 'voice') return 'idle';
+  if (live.legacyActive === true) return 'legacy';
+  return 'idle';
 }
 
 async function allowedIncrement(
@@ -177,7 +197,10 @@ async function allowedIncrement(
   timestamp: number,
   delta: number,
   connectionId: string,
+  mode: CountMode,
 ): Promise<number> {
+  if (mode === 'idle') return 0;
+  if (mode === 'chat' && !rules.chatTimeEnabled) return 0;
   if (rules.pausedUntil !== null) return 0;
   if (rules.windows.length > 0) {
     const local = localParts(timestamp, rules.timezone);
@@ -191,15 +214,16 @@ async function allowedIncrement(
   return Math.max(0, Math.min(delta, limitSeconds - usedBefore));
 }
 
-export async function tickSession(connectionId: string): Promise<void> {
+export async function tickSession(connectionId: string, inVoice = false): Promise<void> {
   const raw = await cache.get(liveKey(connectionId));
   if (!raw) return;
   const live = JSON.parse(raw) as LiveSession;
   const timestamp = now();
   const delta = Math.min(MAX_DELTA_SECONDS, Math.max(0, Math.floor((timestamp - live.lastTick) / 1000)));
-  if (delta > 0 && isActivelyUsed(live, timestamp)) {
+  const mode = resolveCountMode(live, inVoice, timestamp);
+  if (delta > 0 && mode !== 'idle') {
     const rules = await getRules(live.accountId);
-    const increment = await allowedIncrement(live.accountId, rules, timestamp, delta, connectionId);
+    const increment = await allowedIncrement(live.accountId, rules, timestamp, delta, connectionId, mode);
     if (increment > 0) {
       await cache.incrby(usageKey(live.accountId, localDayKey(timestamp, rules.timezone)), increment);
     }
@@ -208,11 +232,11 @@ export async function tickSession(connectionId: string): Promise<void> {
   await cache.set(liveKey(connectionId), JSON.stringify({ ...live, lastTick: timestamp }), 'EX', 300);
 }
 
-export async function endSession(connectionId: string): Promise<void> {
+export async function endSession(connectionId: string, inVoice = false): Promise<void> {
   const raw = await cache.get(liveKey(connectionId));
   if (!raw) return;
   const live = JSON.parse(raw) as { accountId: string };
-  await tickSession(connectionId);
+  await tickSession(connectionId, inVoice);
   await cache.del(liveKey(connectionId));
   await cache.srem(`liveidx:${live.accountId}`, connectionId);
 }
@@ -297,6 +321,7 @@ export async function getUsageStatus(accountId: string, timestamp = now()): Prom
     bonusSeconds,
     warningSeconds: rules.warningMinutes * 60,
     unlimited,
+    chatTimeEnabled: rules.chatTimeEnabled,
     reason,
   };
 }

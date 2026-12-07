@@ -96,7 +96,7 @@ export const wsTicketRequestSchema = z.object({
 
 /** Erlaubte Client→Server-Nachrichten über den WebSocket (strikt validiert). */
 export const wsClientMessageSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('ping'), active: z.boolean().optional() }),
+  z.object({ type: z.literal('ping'), active: z.boolean().optional(), mode: z.enum(['voice', 'chat', 'idle']).optional() }),
   z.object({ type: z.literal('join'), roomId: z.string().min(1).max(80) }),
 ]);
 
@@ -137,6 +137,7 @@ export const timeWindowSchema = z.object({
 export const screenTimeSchema = z.object({
   dailyMinutes: z.number().int().min(1).max(1440),
   unlimited: z.boolean().optional(),
+  chatTimeEnabled: z.boolean().optional(),
   windows: z.array(timeWindowSchema).max(20),
   chatWindows: z.array(timeWindowSchema).max(20).nullable().optional(),
   voiceWindows: z.array(timeWindowSchema).max(20).nullable().optional(),
@@ -268,6 +269,8 @@ export interface ScreenTimeRules {
   dailyMinutes: number;
   /** Kein Tagesbudget; Zeitfenster/Pause gelten weiterhin. */
   unlimited: boolean;
+  /** Ob aktiver Textchat zur Spielzeit zählt (sonst nur Voice). */
+  chatTimeEnabled: boolean;
   windows: TimeWindow[];
   chatWindows: TimeWindow[] | null;
   voiceWindows: TimeWindow[] | null;
@@ -427,6 +430,8 @@ export interface UsageStatus {
   bonusSeconds: number;
   warningSeconds: number;
   unlimited: boolean;
+  /** Ob aktiver Textchat zur Spielzeit zählt. */
+  chatTimeEnabled: boolean;
   reason: 'ok' | 'limit' | 'window' | 'paused';
 }
 

@@ -132,6 +132,8 @@ export const screenTimeRules = pgTable('screen_time_rules', {
   dailyMinutes: bigint('daily_minutes', { mode: 'number' }).notNull().default(120),
   /** Kein Tagesbudget; Zeitfenster/Pause gelten weiterhin. */
   unlimited: boolean('unlimited').notNull().default(false),
+  /** Ob aktiver Textchat zur Spielzeit zählt (sonst nur Voice). */
+  chatTimeEnabled: boolean('chat_time_enabled').notNull().default(true),
   windows: jsonb('windows').$type<TimeWindow[]>().notNull().default([{ days: [0, 1, 2, 3, 4, 5, 6], start: '00:00', end: '23:59' }]),
   chatWindows: jsonb('chat_windows').$type<TimeWindow[] | null>(),
   voiceWindows: jsonb('voice_windows').$type<TimeWindow[] | null>(),

@@ -95,6 +95,7 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 - [x] Pro-Freundschaft Chat-/Voice-Rechte: Eltern können eine freigegebene Freundschaft pausieren sowie Voice und Anrufe getrennt sperren; Text bleibt bei Voice-Sperre erlaubt.
 - [x] Unbegrenztes Tagesbudget: Eltern können das Tageslimit pro Kind abschalten; Zeitfenster und Pause gelten weiterhin, Vorwarnung und Fortschrittsanzeige entfallen.
 - [x] **Nutzungszeit statt App-Laufzeit:** Es zählt nur fokussierte, aktive Nutzung (Eingabe innerhalb 3 Min oder Voice); Hintergrund/Tray/Pause/Fenster außerhalb zählen nicht. Limit wird hart gedeckelt, Bonuszeit bleibt voll nutzbar.
+- [x] **Soziale Zeit statt App-Zeit:** Es zählen nur aktive Voice-Verbindungen und aktiver Chat. Freunde-Liste/Profil/Einstellungen sind frei; Textchat ist pro Kind abschaltbar (dann nur Voice). Nach Verbrauch wird die App vollständig gesperrt.
 - [x] Elternseitiges Freundschafts-Widerrufen inkl. Audit
 - [x] Kind-Sitzungsübersicht (Gerät, Client-Typ, letzte Aktivität, E2EE-Schlüssel)
 - [x] Session-Kill pro Kindgerät und „alle Sitzungen beenden“

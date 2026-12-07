@@ -200,12 +200,13 @@ describe('Etappe 1: Fundament, Auth, Freundschaften, Chat', () => {
     expect(childMe.json().usage.limitSeconds).toBe(0);
   });
 
-  it('zählt nur aktive, erlaubte Nutzung und garantiert Bonuszeit', async () => {
+  it('zählt nur soziale Zeit und garantiert Bonuszeit', async () => {
     const [child] = await db.select().from(accounts).where(eq(accounts.username, 'lina'));
     const childId = child!.id;
     const rules = await call('PUT', `/api/parent/children/${childId}/screen-time`, {
       dailyMinutes: 1,
       unlimited: false,
+      chatTimeEnabled: true,
       windows: [{ days: [0, 1, 2, 3, 4, 5, 6], start: '00:00', end: '23:59' }],
       timezone: 'UTC',
     }, 'parentA');
@@ -224,12 +225,12 @@ describe('Etappe 1: Fundament, Auth, Freundschaften, Chat', () => {
     );
 
     // Inaktiv (App im Hintergrund/minimiert): zählt nicht.
-    await setLive({ lastTick: Date.now() - 30_000, activityAware: true, active: false, lastPingAt: Date.now() });
+    await setLive({ lastTick: Date.now() - 30_000, activityAware: true, mode: 'idle', lastPingAt: Date.now() });
     await tickSession(connectionId);
     expect(await cache.get(key)).toBeNull();
 
-    // Aktiv: die vergangenen 20 Sekunden werden gezählt.
-    await setLive({ lastTick: Date.now() - 20_000, activityAware: true, active: true, lastPingAt: Date.now() });
+    // Aktiver Chat: die vergangenen 20 Sekunden werden gezählt.
+    await setLive({ lastTick: Date.now() - 20_000, activityAware: true, mode: 'chat', lastPingAt: Date.now() });
     await tickSession(connectionId);
     const activeSeconds = Number(await cache.get(key));
     expect(activeSeconds).toBeGreaterThanOrEqual(19);
@@ -237,10 +238,34 @@ describe('Etappe 1: Fundament, Auth, Freundschaften, Chat', () => {
 
     // Das Tageslimit wird hart gedeckelt.
     await cache.set(key, '55');
-    await setLive({ lastTick: Date.now() - 20_000, activityAware: true, active: true, lastPingAt: Date.now() });
+    await setLive({ lastTick: Date.now() - 20_000, activityAware: true, mode: 'chat', lastPingAt: Date.now() });
     await tickSession(connectionId);
     expect(Number(await cache.get(key))).toBeLessThanOrEqual(60);
     await endSession(connectionId);
+
+    // Chat-Zeit deaktiviert: Chat zählt nicht, Voice schon.
+    await call('PUT', `/api/parent/children/${childId}/screen-time`, {
+      dailyMinutes: 1,
+      unlimited: false,
+      chatTimeEnabled: false,
+      windows: [{ days: [0, 1, 2, 3, 4, 5, 6], start: '00:00', end: '23:59' }],
+      timezone: 'UTC',
+    }, 'parentA');
+    await cache.set(key, '30');
+    const voiceConnection = `${connectionId}-voice`;
+    await startSession(voiceConnection, childId);
+    const setVoiceLive = (data: Record<string, unknown>) => cache.set(
+      liveKey(voiceConnection),
+      JSON.stringify({ accountId: childId, ...data }),
+      'EX', 300,
+    );
+    await setVoiceLive({ lastTick: Date.now() - 20_000, activityAware: true, mode: 'chat', lastPingAt: Date.now() });
+    await tickSession(voiceConnection);
+    expect(Number(await cache.get(key))).toBe(30);
+    await setVoiceLive({ lastTick: Date.now() - 20_000, activityAware: true, mode: 'idle', lastPingAt: Date.now() });
+    await tickSession(voiceConnection, true);
+    expect(Number(await cache.get(key))).toBeGreaterThan(30);
+    await endSession(voiceConnection, true);
 
     // Pause: es wird keine weitere Zeit angerechnet.
     await call('PATCH', `/api/parent/children/${childId}/pause`, { paused: true }, 'parentA');
@@ -248,9 +273,9 @@ describe('Etappe 1: Fundament, Auth, Freundschaften, Chat', () => {
     const pausedConnection = `${connectionId}-paused`;
     await startSession(pausedConnection, childId);
     await cache.set(liveKey(pausedConnection), JSON.stringify({
-      accountId: childId, lastTick: Date.now() - 30_000, activityAware: true, active: true, lastPingAt: Date.now(),
+      accountId: childId, lastTick: Date.now() - 30_000, activityAware: true, mode: 'idle', lastPingAt: Date.now(),
     }), 'EX', 300);
-    await tickSession(pausedConnection);
+    await tickSession(pausedConnection, true);
     expect(Number(await cache.get(key))).toBe(30);
     await endSession(pausedConnection);
     await call('PATCH', `/api/parent/children/${childId}/pause`, { paused: false }, 'parentA');

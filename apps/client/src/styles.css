@@ -505,6 +505,8 @@ input:focus { outline: 2px solid rgba(79,219,200,.28); border-color: var(--kp-te
 .sb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--kp-status-online); box-shadow: 0 0 8px rgba(16,185,129,.5); }
 .sb-mid { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-right { display: inline-flex; align-items: center; gap: 6px; color: var(--kp-teal-400); white-space: nowrap; }
+.sb-time { display: inline-flex; align-items: center; color: var(--kp-dark-text-muted); white-space: nowrap; }
+.sb-time.active { color: var(--kp-teal-400); font-weight: 700; }
 
 /* ===== Spec v1.4.2: Member-Sidebar (220px) ===== */
 .chat-body { display: flex; flex: 1; min-height: 0; }

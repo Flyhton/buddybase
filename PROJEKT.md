@@ -658,3 +658,15 @@ o_auto_calls).
 - **Stabilität:** Der Client-WebSocket hängt nur noch an `account.id`/`appVersion` und wird nicht mehr alle 20 s durch den Account-Poll neu aufgebaut.
 - **Abwärtskompatibilität:** Clients ohne `active`-Feld zählen weiter wie bisher; die neue Logik greift nach dem v0.4.2-Update.
 - **Tests:** 79 Server- + 2 Client-Tests grün, inkl. Inaktiv/Pause/Limit-Deckel/Bonus-Clamp.
+
+## 2026-12-07 – Soziale Zeit statt App-Zeit
+
+- **Zählregel:** Nur aktive Voice-Verbindungen und aktiver Chat verbrauchen das Tagesbudget. Freunde-Liste, Profil, Avatar und Einstellungen sind frei.
+- **Chat-Fenster:** Chat zählt nur, wenn der Chat sichtbar/fokussiert ist und in den letzten 2 Minuten gesendet, getippt, empfangen oder gescrollt wurde. Nach 2 Minuten Inaktivität pausiert der Timer.
+- **Chat-Schalter:** `screen_time_rules.chat_time_enabled` (Migration `0023`, Default `true`). Ist er aus, zählt nur Voice; Zeitfenster und Pause gelten weiterhin.
+- **Voice:** Der Server erkennt die Verbindung über seine Voice-Session; der Client kann Voice nicht durch bloßes Öffnen des Raums vortäuschen.
+- **Start/Idle:** Erst die erste echte Interaktion startet den Timer. App-Start, Fokus allein, Tray, minimiert und Sperrbildschirm zählen nicht.
+- **Limit:** Nach Verbrauch der sozialen Zeit wird die App vollständig gesperrt; Bonuszeit bleibt voll nutzbar.
+- **Client:** Statusleiste zeigt „Zeit läuft · Voice/Chat“ bzw. „Zeit pausiert“.
+- **Kompatibilität:** Ältere Clients ohne `mode`-Feld zählen weiter wie bisher, bis sie auf v0.5.0 aktualisiert sind.
+- **Tests:** 80 Server- + 2 Client-Tests grün, inkl. Chat an/aus, Voice, Idle, Limit-Deckel und Bonus-Clamp.

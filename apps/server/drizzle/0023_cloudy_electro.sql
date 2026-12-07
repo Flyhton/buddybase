@@ -1,0 +1,1 @@
+ALTER TABLE "screen_time_rules" ADD COLUMN "chat_time_enabled" boolean DEFAULT true NOT NULL;

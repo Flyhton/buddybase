@@ -1479,6 +1479,7 @@ function RuleTile({ icon, label, value, onClick, toggle = false, active = false 
 function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile; run: (action: () => Promise<unknown>) => Promise<void>; busy: boolean; parentPinHeaders: () => Promise<Record<string, string>> }) {
   const [minutes, setMinutes] = useState(child.rules.dailyMinutes);
   const [unlimited, setUnlimited] = useState(child.rules.unlimited);
+  const [chatTimeEnabled, setChatTimeEnabled] = useState(child.rules.chatTimeEnabled);
   const [windows, setWindows] = useState<TimeWindow[]>(child.rules.windows);
   const [chatWindows, setChatWindows] = useState<TimeWindow[]>(child.rules.chatWindows ?? []);
   const [voiceWindows, setVoiceWindows] = useState<TimeWindow[]>(child.rules.voiceWindows ?? []);
@@ -1558,11 +1559,12 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
   const pct = child.rules.unlimited ? 0 : Math.min(100, Math.round((child.usedSeconds / Math.max(1, limitSeconds)) * 100));
   const remaining = child.rules.unlimited ? null : Math.max(0, Math.round((limitSeconds - child.usedSeconds) / 60));
   const windowText = child.rules.windows.length > 0 ? child.rules.windows.map((w) => `${w.start}–${w.end}`).join(', ') : 'rund um die Uhr';
-  const ruleValues = { pttRequired, blockStrangers, dmVoiceOnly, noAutoCalls } as const;
-  const ruleSetters = { pttRequired: setPttRequired, blockStrangers: setBlockStrangers, dmVoiceOnly: setDmVoiceOnly, noAutoCalls: setNoAutoCalls } as const;
+  const ruleValues = { pttRequired, blockStrangers, dmVoiceOnly, noAutoCalls, chatTimeEnabled } as const;
+  const ruleSetters = { pttRequired: setPttRequired, blockStrangers: setBlockStrangers, dmVoiceOnly: setDmVoiceOnly, noAutoCalls: setNoAutoCalls, chatTimeEnabled: setChatTimeEnabled } as const;
   const rulesPayload = (overrides: Partial<Record<keyof typeof ruleValues, boolean>> = {}) => ({
     dailyMinutes: minutes,
     unlimited,
+    chatTimeEnabled,
     windows,
     chatWindows: chatOverride && chatWindows.length > 0 ? chatWindows : null,
     voiceWindows: voiceOverride && voiceWindows.length > 0 ? voiceWindows : null,
@@ -1696,6 +1698,7 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
             <RuleTile icon="person_off" label="Fremde Anfragen" value={blockStrangers ? 'Blockiert' : 'Erlaubt'} onClick={() => toggleRule('blockStrangers')} toggle active={blockStrangers} />
             <RuleTile icon="meeting_room" label="Voice" value={dmVoiceOnly ? 'Nur 1:1' : 'Räume erlaubt'} onClick={() => toggleRule('dmVoiceOnly')} toggle active={dmVoiceOnly} />
             <RuleTile icon="visibility" label="Chat-Filter" value={chatFilter === 'aus' ? 'Aus' : chatFilter === 'normal' ? 'Normal' : 'Streng'} onClick={() => openRule('rule-chat-filter')} />
+            <RuleTile icon="chat" label="Chat zählt" value={chatTimeEnabled ? 'Zur Spielzeit' : 'Nur Voice'} onClick={() => toggleRule('chatTimeEnabled')} toggle active={chatTimeEnabled} />
             <RuleTile icon="lock_clock" label="Chat/Voice-Fenster" value={chatOverride || voiceOverride ? 'Eigene' : 'Wie App'} onClick={() => openRule('rule-windows')} />
             <RuleTile icon="notifications_active" label="Vorwarnung" value={`${warningMinutes} Min. vorher`} onClick={() => openRule('rule-warning')} />
             <RuleTile icon="phone_disabled" label="Auto-Anrufe" value={noAutoCalls ? 'Aus' : 'An'} onClick={() => toggleRule('noAutoCalls')} toggle active={noAutoCalls} />

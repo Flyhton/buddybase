@@ -2,6 +2,17 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.5.0 - 2026-12-07
+
+### Geändert
+- Die Spielzeit zählt nur noch soziale Zeit: aktive Voice-Verbindung oder aktiver Chat.
+- Freunde-Liste, Profil, Avatar und Einstellungen verbrauchen keine Zeit mehr.
+- Textchat zählt standardmäßig mit und kann von Eltern pro Kind abgeschaltet werden (dann zählt nur Voice).
+- Erst die erste echte Interaktion startet den Timer; App-Start und bloßes Fokussieren zählen nicht.
+- Chat gilt nur als aktiv, wenn der Chat sichtbar/fokussiert ist und in den letzten 2 Minuten gesendet, getippt, empfangen oder gescrollt wurde.
+- Statusleiste zeigt „Zeit läuft · Voice“, „Zeit läuft · Chat“ oder „Zeit pausiert“.
+- Nach Verbrauch der sozialen Zeit wird die App wie bisher vollständig gesperrt.
+
 ## 0.4.2 - 2026-12-06
 
 ### Behoben

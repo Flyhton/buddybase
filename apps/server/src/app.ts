@@ -20,7 +20,7 @@ import { createVoiceToken, joinWaiting, leaveWaiting, listVoiceOccupancy, liveki
 import { emitVoiceWaiting } from './events.js';
 import { enforceLimits, type EnforcedSession } from './enforcement.js';
 import { notifyParents, trySendMail } from './mail.js';
-import { getRules, getUsageStatus, setRules, setPaused, startSession, endSession, tickSession, markSessionActive, getFeatureStatus } from './usage.js';
+import { getRules, getUsageStatus, setRules, setPaused, startSession, endSession, tickSession, markSessionActivity, getFeatureStatus } from './usage.js';
 import { grantBonus, startBonusTask, submitBonusTask } from './bonus.js';
 import { mailConfigured } from './mail.js';
 import { confirmDeviceApproval, createDeviceApproval, isTrustedDevice, listTrustedDevices, revokeTrustedDevice } from './device-approvals.js';
@@ -1735,7 +1735,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       await broadcastPresence(session.id, true);
 
       const heartbeat = setInterval(() => {
-        void tickSession(connectionId);
+        void tickSession(connectionId, voiceRoomOf(session.id) !== undefined);
         void cache.set(presenceKey(session.id), '1', 'EX', 90);
       }, 15_000);
 
@@ -1762,10 +1762,13 @@ export async function buildApp(): Promise<FastifyInstance> {
         });
 
         if (message.data.type === 'ping') {
-          if (message.data.active === undefined) {
-            void tickSession(connectionId);
+          const inVoice = voiceRoomOf(session.id) !== undefined;
+          if (message.data.mode !== undefined) {
+            void markSessionActivity(connectionId, { mode: message.data.mode }).then(() => tickSession(connectionId, inVoice));
+          } else if (message.data.active !== undefined) {
+            void markSessionActivity(connectionId, { legacyActive: message.data.active }).then(() => tickSession(connectionId, inVoice));
           } else {
-            void markSessionActive(connectionId, message.data.active).then(() => tickSession(connectionId));
+            void tickSession(connectionId, inVoice);
           }
           void cache.set(presenceKey(session.id), '1', 'EX', 90);
         }
@@ -1777,7 +1780,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       socket.on('close', () => {
         clearInterval(heartbeat);
         sockets.delete(connectionId);
-        void endSession(connectionId).then(async () => {
+        void endSession(connectionId, voiceRoomOf(session.id) !== undefined).then(async () => {
           const stillOnline = [...sockets.values()].some((s) => s.accountId === session.id);
           if (!stillOnline) {
             await cache.del(presenceKey(session.id));

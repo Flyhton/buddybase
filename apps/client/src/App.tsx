@@ -125,6 +125,9 @@ export function App() {
   const [voicePaneOpen, setVoicePaneOpen] = useState(false);
   const [autoJoinVoiceRoomId, setAutoJoinVoiceRoomId] = useState<string | null>(null);
   const [latency, setLatency] = useState<number | null>(null);
+  const [voiceConnected, setVoiceConnected] = useState(false);
+  const [timeMode, setTimeMode] = useState<'voice' | 'chat' | 'idle'>('idle');
+  const handleVoiceConnected = useCallback((connected: boolean) => setVoiceConnected(connected), []);
   const [pttShortcut, setPttShortcutState] = useState(getPttShortcut());
   const isTauriWindow = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
   const tauriWindow = isTauriWindow ? getCurrentWindow() : null;
@@ -134,7 +137,9 @@ export function App() {
   const [bonusResult, setBonusResult] = useState<{ correct: boolean; bonusMinutes: number; bonusSecondsToday: number } | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const activeRoomRef = useRef<string | null>(null);
-  const voiceActiveRef = useRef(false);
+  const voiceConnectedRef = useRef(false);
+  const chatRoomRef = useRef(false);
+  const settingsOpenRef = useRef(false);
   const micStreamRef = useRef<MediaStream | null>(null);
   const micAnalyserRef = useRef<AnalyserNode | null>(null);
   const micRafRef = useRef<number | null>(null);
@@ -297,10 +302,11 @@ export function App() {
           kind?: 'dm' | 'room';
           reason?: string;
         };
-        if (payload.type === 'message:new' && payload.roomId === activeRoom && payload.message) {
+        if (payload.type === 'message:new' && payload.roomId === activeRoomRef.current && payload.message) {
           setMessages((current) => current.some((item) => item.id === payload.message!.id) ? current : [...current, payload.message!]);
+          window.dispatchEvent(new Event('buddybase:chat-activity'));
         }
-        if (payload.type === 'voice:waiting' && payload.roomId === activeRoom) {
+        if (payload.type === 'voice:waiting' && payload.roomId === activeRoomRef.current) {
           setVoiceWaiting(payload.count ?? 0);
         }
         if (payload.type === 'presence:update' && payload.accountId) {
@@ -357,47 +363,69 @@ export function App() {
     activeRoomRef.current = activeRoom;
   }, [activeRoom]);
 
-  // Voice zählt auch im Hintergrund als aktive Nutzung.
+  // Nur Chat-fähige Räume zählen als Chat-Zeit; reine Voice-Räume nicht.
   useEffect(() => {
     const room = activeRoom ? rooms.find((item) => item.id === activeRoom) : undefined;
-    voiceActiveRef.current = Boolean(activeRoom) && (
-      room?.type === 'voice'
-      || activeCallRoomId === activeRoom
-      || (room?.type === 'mixed' && voicePaneOpen)
-    );
-  }, [activeRoom, activeCallRoomId, voicePaneOpen, rooms]);
+    chatRoomRef.current = Boolean(room) && room?.type !== 'voice';
+  }, [activeRoom, rooms]);
 
-  // Meldet alle 15 s, ob das Kind die App gerade wirklich benutzt. Server-seitig
-  // wird nur diese Zeit auf das Tagesbudget angerechnet (nicht Tray/Idle).
+  useEffect(() => {
+    settingsOpenRef.current = settingsOpen;
+  }, [settingsOpen]);
+
+  useEffect(() => {
+    voiceConnectedRef.current = voiceConnected;
+    if (voiceConnected) setTimeMode('voice');
+  }, [voiceConnected]);
+
+  // Meldet alle 15 s den sozialen Modus: Voice, aktiver Chat oder inaktiv.
+  // Der Server zählt nur diese Zeit auf das Tagesbudget.
   useEffect(() => {
     if (!account) return;
-    const IDLE_MS = 3 * 60_000;
-    let lastInputAt = Date.now();
-    const markInput = () => { lastInputAt = Date.now(); };
-    const sendActive = () => {
+    const CHAT_IDLE_MS = 2 * 60_000;
+    let lastChatInputAt = 0;
+    let hasInteracted = false;
+    const markInput = () => {
+      hasInteracted = true;
+      if (chatRoomRef.current) lastChatInputAt = Date.now();
+    };
+    const markChatActivity = () => {
+      hasInteracted = true;
+      if (chatRoomRef.current) lastChatInputAt = Date.now();
+    };
+    const sendMode = (forceIdle = false) => {
       const ws = socketRef.current;
       if (ws?.readyState !== WebSocket.OPEN) return;
       const focused = document.visibilityState === 'visible' && document.hasFocus();
-      const active = voiceActiveRef.current || (focused && Date.now() - lastInputAt < IDLE_MS);
-      try { ws.send(JSON.stringify({ type: 'ping', active })); } catch { /* Verbindung gerade geschlossen */ }
+      let mode: 'voice' | 'chat' | 'idle' = 'idle';
+      if (!forceIdle && voiceConnectedRef.current) {
+        mode = 'voice';
+      } else if (!forceIdle && focused && !settingsOpenRef.current && chatRoomRef.current && Date.now() - lastChatInputAt < CHAT_IDLE_MS) {
+        mode = 'chat';
+      }
+      setTimeMode(mode);
+      try { ws.send(JSON.stringify({ type: 'ping', mode })); } catch { /* Verbindung gerade geschlossen */ }
     };
-    const onFocus = () => { lastInputAt = Date.now(); sendActive(); };
-    const onBlur = () => sendActive();
-    const onVisibility = () => sendActive();
-    window.addEventListener('pointermove', markInput, { passive: true });
+    const onFocus = () => {
+      if (hasInteracted && chatRoomRef.current) lastChatInputAt = Date.now();
+      sendMode();
+    };
+    const onBlur = () => sendMode(true);
+    const onVisibility = () => sendMode(document.visibilityState !== 'visible');
     window.addEventListener('pointerdown', markInput, { passive: true });
     window.addEventListener('keydown', markInput);
     window.addEventListener('wheel', markInput, { passive: true });
+    window.addEventListener('buddybase:chat-activity', markChatActivity);
     window.addEventListener('focus', onFocus);
     window.addEventListener('blur', onBlur);
     document.addEventListener('visibilitychange', onVisibility);
-    const timer = window.setInterval(sendActive, 15_000);
+    const timer = window.setInterval(() => sendMode(), 15_000);
     return () => {
       window.clearInterval(timer);
-      window.removeEventListener('pointermove', markInput);
       window.removeEventListener('pointerdown', markInput);
       window.removeEventListener('keydown', markInput);
       window.removeEventListener('wheel', markInput);
+      window.removeEventListener('buddybase:chat-activity', markChatActivity);
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onVisibility);
@@ -1659,7 +1687,7 @@ export function App() {
               <button type="button" className="ghost hero-action" onClick={() => void startCall(activeRoom)}><span className="msr">call</span> Raum anrufen</button>
             </header>
             <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
-              <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)!.name} waitingCount={voiceWaiting} waitingRoomMin={rooms.find((room) => room.id === activeRoom)?.waitingRoomMin ?? 2} autoJoin={autoJoinVoiceRoomId === activeRoom} startMuted={autoJoinVoiceRoomId === activeRoom ? muteOnJoin : false} onStartMutedApplied={() => setMuteOnJoin(false)} accountId={account?.id ?? ''} />
+              <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)!.name} waitingCount={voiceWaiting} waitingRoomMin={rooms.find((room) => room.id === activeRoom)?.waitingRoomMin ?? 2} autoJoin={autoJoinVoiceRoomId === activeRoom} startMuted={autoJoinVoiceRoomId === activeRoom ? muteOnJoin : false} onStartMutedApplied={() => setMuteOnJoin(false)} onConnectedChange={handleVoiceConnected} accountId={account?.id ?? ''} />
             </Suspense>
           </>
         ) : activeRoomObj?.system ? (
@@ -1706,7 +1734,7 @@ export function App() {
             )}
             {(activeCallRoomId === activeRoom || (activeRoomObj?.type === 'mixed' && voicePaneOpen)) && (
               <Suspense fallback={<div className="muted">Voice wird geladen …</div>}>
-                <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)?.name ?? 'Anruf'} waitingCount={voiceWaiting} waitingRoomMin={rooms.find((room) => room.id === activeRoom)?.waitingRoomMin ?? 2} autoJoin={activeCallRoomId === activeRoom} startMuted={muteOnJoin} onStartMutedApplied={() => setMuteOnJoin(false)} accountId={account?.id ?? ''} />
+                <VoicePanel roomId={activeRoom} roomName={rooms.find((room) => room.id === activeRoom)?.name ?? 'Anruf'} waitingCount={voiceWaiting} waitingRoomMin={rooms.find((room) => room.id === activeRoom)?.waitingRoomMin ?? 2} autoJoin={activeCallRoomId === activeRoom} startMuted={muteOnJoin} onStartMutedApplied={() => setMuteOnJoin(false)} onConnectedChange={handleVoiceConnected} accountId={account?.id ?? ''} />
               </Suspense>
             )}
             <div className="chat-body">
@@ -1882,6 +1910,7 @@ export function App() {
       </div>
       <footer className="statusbar" data-tauri-drag-region>
         <span className="sb-left"><i className="sb-dot" /> <strong>{new URL(serverUrl).host}</strong> SSL{latency !== null ? ` • ${latency}ms` : ' • verbinde…'} • {e2eeOn ? 'E2EE Aktiv' : 'Transportverschlüsselt'}</span>
+        <span className={`sb-time ${timeMode === 'idle' ? '' : 'active'}`}>{timeMode === 'voice' ? 'Zeit läuft · Voice' : timeMode === 'chat' && usageInfo?.chatTimeEnabled !== false ? 'Zeit läuft · Chat' : 'Zeit pausiert'}</span>
         <span className="sb-mid">Kindersicherer Modus · Kein Adult-Modus</span>
         <span className="sb-right">Push-to-Talk: [ {pttShortcut} ]</span>
       </footer>
