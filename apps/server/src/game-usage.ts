@@ -49,6 +49,9 @@ export async function getGameUsageReport(accountId: string, days = 7): Promise<G
     .where(and(eq(gameUsage.accountId, accountId), gte(gameUsage.day, from)));
 
   const byDay = new Map<string, Map<string, GameUsageEntry>>();
+  for (let index = Math.max(0, days - 1); index >= 0; index--) {
+    byDay.set(localDayKey(timestamp - index * 86_400_000, rules.timezone), new Map());
+  }
   for (const row of rows) {
     const games = byDay.get(row.day) ?? new Map<string, GameUsageEntry>();
     const entry = games.get(row.gameId);

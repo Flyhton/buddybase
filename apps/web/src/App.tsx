@@ -8,6 +8,10 @@ import { AvatarSelect } from './AvatarSelect';
 import { AvatarFace } from './AvatarFace';
 import { OnboardingFlow } from './OnboardingFlow';
 import { BuddyBaseLogo, BuddyBaseIcon } from './branding/BuddyBaseLogo';
+import { GameTimeDetailModal } from './components/GameTimeDetailModal';
+import { RenameChildModal } from './components/RenameChildModal';
+import { DeleteChildModal } from './components/DeleteChildModal';
+import { SocialTimeInfoModal } from './components/SocialTimeInfoModal';
 
 interface Overview {
   parent: PublicAccount;
@@ -818,7 +822,7 @@ export function App() {
             {/* ===== Kids Profiles Split Grid ===== */}
             <section className={`${view === 'overview' || view === 'zeit' || view === 'geraete' ? 'grid' : 'hidden'} grid-cols-1 gap-space-lg mb-space-lg lg:grid-cols-2`} id="zeit">
               {visibleChildren.map((child) => (
-                <ChildCard key={child.id} child={child} run={run} busy={busy} parentPinHeaders={parentPinHeaders} />
+                <ChildCard key={child.id} child={child} run={run} busy={busy} parentPinHeaders={parentPinHeaders} pinRequired={parentPinEnabled} onChanged={load} />
               ))}
               {children.length === 0 && (
                 <div className="bg-surface-container-lowest rounded-xl p-space-lg shadow-bb-card-lg flex flex-col gap-2">
@@ -1480,12 +1484,19 @@ function RuleTile({ icon, label, value, onClick, toggle = false, active = false 
   );
 }
 
-function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile; run: (action: () => Promise<unknown>) => Promise<void>; busy: boolean; parentPinHeaders: () => Promise<Record<string, string>> }) {
+function ChildCard({ child, run, busy, parentPinHeaders, pinRequired, onChanged }: { child: ChildProfile; run: (action: () => Promise<unknown>) => Promise<void>; busy: boolean; parentPinHeaders: () => Promise<Record<string, string>>; pinRequired: boolean; onChanged: () => Promise<void> }) {
   const [minutes, setMinutes] = useState(child.rules.dailyMinutes);
   const [unlimited, setUnlimited] = useState(child.rules.unlimited);
   const [chatTimeEnabled, setChatTimeEnabled] = useState(child.rules.chatTimeEnabled);
   const [gameTrackingEnabled, setGameTrackingEnabled] = useState(child.rules.gameTrackingEnabled);
   const [gameReport, setGameReport] = useState<GameUsageReport | null>(null);
+  const [gameLoading, setGameLoading] = useState(true);
+  const [gameError, setGameError] = useState<string | null>(null);
+  const [gameUpdatedAt, setGameUpdatedAt] = useState<number | null>(null);
+  const [gameDetailOpen, setGameDetailOpen] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [socialInfoOpen, setSocialInfoOpen] = useState(false);
   const [windows, setWindows] = useState<TimeWindow[]>(child.rules.windows);
   const [chatWindows, setChatWindows] = useState<TimeWindow[]>(child.rules.chatWindows ?? []);
   const [voiceWindows, setVoiceWindows] = useState<TimeWindow[]>(child.rules.voiceWindows ?? []);
@@ -1533,10 +1544,15 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
   }, [child.id]);
 
   const loadGameUsage = useCallback(async () => {
+    setGameLoading(true);
+    setGameError(null);
     try {
       setGameReport(await api<GameUsageReport>(`/parent/children/${child.id}/game-usage`));
-    } catch {
-      setGameReport(null);
+      setGameUpdatedAt(Date.now());
+    } catch (err) {
+      setGameError(err instanceof Error ? err.message : 'Spielzeit konnte nicht geladen werden.');
+    } finally {
+      setGameLoading(false);
     }
   }, [child.id]);
 
@@ -1613,6 +1629,15 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
     setRuleFocus(id);
     setOpen(true);
   };
+  const saveChatTime = async (next: boolean) => {
+    await put(`/parent/children/${child.id}/screen-time`, rulesPayload({ chatTimeEnabled: next }));
+    setChatTimeEnabled(next);
+  };
+  const toggleGameTracking = async () => {
+    const next = !gameTrackingEnabled;
+    await put(`/parent/children/${child.id}/screen-time`, rulesPayload({ gameTrackingEnabled: next }));
+    setGameTrackingEnabled(next);
+  };
 
   const windowEditor = (list: TimeWindow[], setList: (value: TimeWindow[]) => void) => (
     <div className="flex flex-col gap-2">
@@ -1659,15 +1684,7 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
                   type="button"
                   title="Anzeigename ändern"
                   className="w-7 h-7 rounded-lg bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-all inline-flex items-center justify-center"
-                  onClick={() => {
-                    const next = window.prompt('Neuer Anzeigename', child.displayName)?.trim();
-                    if (!next || next === child.displayName) return;
-                    if (next.length < 2 || next.length > 40) {
-                      window.alert('Der Name muss zwischen 2 und 40 Zeichen lang sein.');
-                      return;
-                    }
-                    void run(() => patch(`/parent/children/${child.id}/profile`, { displayName: next }));
-                  }}
+                  onClick={() => setRenameOpen(true)}
                 >
                   <span className="material-symbols-outlined text-[16px]">edit</span>
                 </button>
@@ -1710,7 +1727,12 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
         {/* Time Budget Meter */}
         <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm mb-space-md border border-surface-container-highest/50">
           <div className="flex items-center justify-between mb-space-xs">
-            <span className="font-label-md text-label-md text-on-surface">Tägliches Zeitbudget</span>
+            <div className="flex items-center gap-1.5">
+              <span className="font-label-md text-label-md text-on-surface">Tägliches Zeitbudget</span>
+              <button type="button" title="Was zählt zur Spielzeit?" aria-label="Was zählt zur Spielzeit?" className="w-6 h-6 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors inline-flex items-center justify-center" onClick={() => setSocialInfoOpen(true)}>
+                <span className="material-symbols-outlined text-[16px]">info</span>
+              </button>
+            </div>
             <span className={`font-mono-md text-mono-md font-bold ${pct >= 100 ? 'text-tertiary' : 'text-primary'}`}>{child.rules.unlimited ? 'Unbegrenzt' : `${Math.round(child.usedSeconds / 60)}m / ${child.rules.dailyMinutes}m${child.bonusSecondsToday > 0 ? ` + ${Math.round(child.bonusSecondsToday / 60)}m Bonus` : ''}`}</span>
           </div>
           <div className="w-full h-3 rounded-full bg-surface-container overflow-hidden p-0.5">
@@ -1743,6 +1765,16 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
           ) : (
             <p className="font-body-sm text-body-sm text-on-surface-variant">Heute noch keine Spielzeit erkannt.</p>
           )}
+          <div className="flex justify-end mt-2">
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 font-label-sm text-label-sm text-primary hover:underline"
+              onClick={() => { setGameDetailOpen(true); void loadGameUsage(); }}
+            >
+              Details
+              <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+            </button>
+          </div>
         </div>
 
         {/* Security Rules Chips */}
@@ -1959,13 +1991,7 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
                 type="button"
                 disabled={busy}
                 className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-error-container/40 text-on-error-container font-label-md text-label-md hover:bg-error-container transition-all disabled:opacity-50"
-                onClick={() => {
-                  if (!window.confirm(`Kind "${child.displayName}" endgültig löschen? Alle Freundschaften, Räume, Nachrichten, Regeln und Geräte werden entfernt. Diese Aktion kann nicht rückgängig gemacht werden.`)) return;
-                  void run(async () => {
-                    const headers = await parentPinHeaders();
-                    await api(`/parent/children/${child.id}`, { method: 'DELETE', headers });
-                  });
-                }}
+                onClick={() => setDeleteOpen(true)}
               >
                 <span className="material-symbols-outlined text-[18px]">delete_forever</span>
                 Kind endgültig löschen
@@ -1994,6 +2020,39 @@ function ChildCard({ child, run, busy, parentPinHeaders }: { child: ChildProfile
           <span>{paused ? 'Fortsetzen' : `${child.displayName} pausieren`}</span>
         </button>
       </div>
+
+      <GameTimeDetailModal
+        open={gameDetailOpen}
+        child={child}
+        report={gameReport}
+        loading={gameLoading}
+        error={gameError}
+        updatedAt={gameUpdatedAt}
+        busy={busy}
+        onClose={() => setGameDetailOpen(false)}
+        onRetry={() => void loadGameUsage()}
+        onToggleTracking={toggleGameTracking}
+      />
+      <RenameChildModal
+        open={renameOpen}
+        child={child}
+        onClose={() => setRenameOpen(false)}
+        onSaved={() => { void onChanged(); }}
+      />
+      <DeleteChildModal
+        open={deleteOpen}
+        child={child}
+        pinRequired={pinRequired}
+        onClose={() => setDeleteOpen(false)}
+        onDeleted={() => { void onChanged(); }}
+      />
+      <SocialTimeInfoModal
+        open={socialInfoOpen}
+        onClose={() => setSocialInfoOpen(false)}
+        chatTimeEnabled={chatTimeEnabled}
+        onToggleChat={saveChatTime}
+        busy={busy}
+      />
     </div>
   );
 }

@@ -688,3 +688,11 @@ o_auto_calls).
 - **UI:** Eltern-Dashboard zeigt „Spielzeit heute“ und Wochensumme; Kinder-Client hat eine „Spielzeit“-Ansicht mit Minuten pro Spiel.
 - **Datenschutz:** Keine Fenstertitel, Screenshots, Tastatureingaben oder Spielinhalte; 30-Tage-Retention im Cleanup. Pro Kind abschaltbar.
 - **Tests:** 81 Server- + 6 Client-Tests grün (u. a. Erkennung, Deaktivierung, Elternzugriff, Fremdzugriff).
+
+## 2026-12-07 – Stitch-Fenster & Toasts
+
+- **Eltern-Dashboard:** `GameTimeDetailModal` (KPIs, 7-Tage-Chart, Spieleliste, Datenschutz, Zustände), `RenameChildModal`, `DeleteChildModal` (Type-to-confirm + Eltern-PIN), `SocialTimeInfoModal` (Zählt/Zählt nicht/Gesperrt + Chat-Toggle).
+- **Kinder-Client:** `ChildGameTimeModal`, `TimeStatusPill` + `ChildTimeInfoSheet`, `SocialTimeBlockedScreen`.
+- **Komponenten:** `Modal`/`ClientSheet` mit Fokusfalle, `Esc`, Body-Scroll-Lock und Bottom-Sheet unter 640 px; `ToastProvider` mit Erfolg/Fehler; `KpiBlock`, `GameRow`, `SegmentedControl`, `BarChart7d`, `Skeleton`, `EmptyState`, `ErrorState`.
+- **Zustände:** Laden, leer, deaktiviert, Fehler mit Retry und Erfolg sind für alle neuen Fenster abgedeckt.
+- **Tests:** 81 Server- + 6 Client-Tests grün; Web-/Client-Build erfolgreich.

@@ -4,9 +4,9 @@ Open-source React + Vite client for **BuddyBase**, a child-safe chat and voice a
 
 ## Current release
 
-- **`v0.6.0`** – signed Windows installer (`BuddyBase_0.6.0_x64-setup.exe`), signature and `latest.json` for auto-update.
+- **`v0.7.0`** – signed Windows installer (`BuddyBase_0.7.0_x64-setup.exe`), signature and `latest.json` for auto-update.
 - Download: <https://buddy-base.de/download>
-- Release: <https://github.com/Flyhton/buddybase/releases/tag/v0.6.0>
+- Release: <https://github.com/Flyhton/buddybase/releases/tag/v0.7.0>
 - Size: ca. 4,8 MB
 - SHA-256: `656021F8BB04D10440A7315DB071F31F85377209DBD96256BF6793D04C4254C3`
 

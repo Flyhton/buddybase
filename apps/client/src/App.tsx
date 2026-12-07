@@ -31,6 +31,10 @@ import { InfoPanel } from './InfoPanel';
 import { BuddyBaseLogo, BuddyBaseIcon } from './branding/BuddyBaseLogo';
 import { SetupShell, StepModeSelect, StepCodePairing, StepProfilePin, StepHardwarePtt, StepParentAccount, StepEmailVerify, StepChildProfile, StepRulesFinish, playSuccessChime, playTestGong, prettyShortcut, type SetupStep, type ParentAccountDraft, type ChildProfileDraft, type OnboardingRulesDraft } from './SetupFlow';
 import { readMicVolume, readSpeakerVolume } from './audio-settings';
+import { ChildGameTimeModal } from './components/ChildGameTimeModal';
+import { ChildTimeInfoSheet, TimeStatusPill } from './components/TimeStatus';
+import { SocialTimeBlockedScreen } from './components/SocialTimeBlockedScreen';
+import { useToast } from './components/Toast';
 const VoicePanel = lazy(() => import('./VoicePanel').then((module) => ({ default: module.VoicePanel })));
 
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉', '🔥', '😎', '🙏', '👏', '😢', '😡', '💯'];
@@ -56,6 +60,7 @@ async function openExternalUrl(url: string): Promise<void> {
 }
 
 export function App() {
+  const { showToast } = useToast();
   const [account, setAccount] = useState<PublicAccount | null>(null);
   const [e2eeOn, setE2eeOn] = useState(false);
   const [e2eeWarning, setE2eeWarning] = useState(false);
@@ -138,6 +143,9 @@ export function App() {
   const [bonusResult, setBonusResult] = useState<{ correct: boolean; bonusMinutes: number; bonusSecondsToday: number } | null>(null);
   const [gameUsageOpen, setGameUsageOpen] = useState(false);
   const [gameUsage, setGameUsage] = useState<GameUsageReport | null>(null);
+  const [gameUsageLoading, setGameUsageLoading] = useState(false);
+  const [gameUsageError, setGameUsageError] = useState<string | null>(null);
+  const [timeInfoOpen, setTimeInfoOpen] = useState(false);
   const socketRef = useRef<WebSocket | null>(null);
   const activeRoomRef = useRef<string | null>(null);
   const voiceConnectedRef = useRef(false);
@@ -192,10 +200,14 @@ export function App() {
   }, []);
 
   const loadGameUsage = useCallback(async () => {
+    setGameUsageLoading(true);
+    setGameUsageError(null);
     try {
       setGameUsage(await api<GameUsageReport>('/me/game-usage'));
-    } catch {
-      setGameUsage(null);
+    } catch (err) {
+      setGameUsageError(err instanceof Error ? err.message : 'Spielzeit konnte nicht geladen werden.');
+    } finally {
+      setGameUsageLoading(false);
     }
   }, []);
 
@@ -1109,24 +1121,17 @@ export function App() {
   }
 
   if (usageBlocked) {
-    const isPaused = usageBlocked.reason === 'paused';
     return (
-      <div className="blocked-screen"><div className="drag-strip" data-tauri-drag-region />
-        <div className="login-card">
-          <div className="blocked-emoji">{isPaused ? '⏸' : usageBlocked.reason === 'window' ? '🌙' : '💤'}</div>
-          <span className="blocked-kicker"><span className="msr">{isPaused ? 'pause_circle' : 'nights_stay'}</span> {isPaused ? 'Ruhemodus' : 'Fairer Timer • Bildschirmpause'}</span>
-          <h1>{isPaused ? 'Deine Base macht Ruhemodus' : usageBlocked.reason === 'window' ? 'Deine Base macht Pause' : 'Super gespielt für heute!'}</h1>
-          <p className="muted">
-            {isPaused
-              ? 'Deine Eltern haben eine Pause gesetzt. Chat und Voice sind gerade geschlossen — sprich mit ihnen, wann es weitergeht.'
-              : usageBlocked.reason === 'window'
-                ? 'Außerhalb der erlaubten Zeitfenster ist BuddyBase geschlossen. Morgen geht es weiter!'
-                : 'Dein tägliches Zeitbudget ist erreicht. Der Voice-Chat wurde automatisch beendet — damit deine Ohren Pause machen und der Akku im echten Leben wieder voll wird.'}
-          </p>
-          <button onClick={() => void load()}>Neu prüfen</button>
-          <button onClick={() => void post('/auth/logout').then(() => { setAccount(null); setUsageBlocked(null); })}>Zur Anmeldung</button>
-        </div>
-      </div>
+      <SocialTimeBlockedScreen
+        reason={usageBlocked.reason === 'ok' ? 'limit' : usageBlocked.reason}
+        onRetry={() => void load()}
+        onLogout={() => void post('/auth/logout').then(() => { setAccount(null); setUsageBlocked(null); })}
+        onAskParents={() => showToast({
+          kind: 'success',
+          title: 'Sag deinen Eltern Bescheid',
+          message: 'Sie können dir im Eltern-Dashboard Bonuszeit geben.',
+        })}
+      />
     );
   }
 
@@ -1454,39 +1459,15 @@ export function App() {
             </div>
           </div>
         )}
-        {gameUsageOpen && (
-          <div className="overlay-root" onClick={(event) => { if (event.target === event.currentTarget) setGameUsageOpen(false); }}>
-            <div className="audio-modal">
-              <div className="modal-head">
-                <div>
-                  <h2>🎮 Spielzeit</h2>
-                  <p className="muted">Nur erkannte Spiele. Fenstertitel und Spielinhalte werden nicht gespeichert oder übertragen.</p>
-                </div>
-                <button type="button" className="ghost" onClick={() => setGameUsageOpen(false)}>Schließen</button>
-              </div>
-              <div className="modal-body">
-                {!gameUsage ? (
-                  <p className="muted">Lade Spielzeit…</p>
-                ) : !gameUsage.enabled ? (
-                  <p className="muted">Die Spiel-Erkennung ist aus. Ein Elternteil kann sie im Dashboard aktivieren.</p>
-                ) : gameUsage.games.length === 0 ? (
-                  <p className="muted">Heute wurde noch keine Spielzeit erkannt.</p>
-                ) : (
-                  <div className="stack">
-                    <p className="muted">Heute insgesamt <strong>{Math.round(gameUsage.todaySeconds / 60)} Min</strong></p>
-                    {gameUsage.games.map((game) => (
-                      <div key={game.gameId} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                        <span>{game.displayName}</span>
-                        <strong>{Math.round(game.seconds / 60)} Min</strong>
-                      </div>
-                    ))}
-                    {gameUsage.weekSeconds > 0 && <p className="muted">Diese Woche: {Math.round(gameUsage.weekSeconds / 60)} Min</p>}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+        <ChildGameTimeModal
+          open={gameUsageOpen}
+          usage={gameUsage}
+          loading={gameUsageLoading}
+          error={gameUsageError}
+          onClose={() => setGameUsageOpen(false)}
+          onRetry={() => void loadGameUsage()}
+        />
+        <ChildTimeInfoSheet open={timeInfoOpen} onClose={() => setTimeInfoOpen(false)} />
         {settingsOpen ? (
           <div className="overlay-root" onClick={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
             <div className="audio-modal">
@@ -2016,7 +1997,10 @@ export function App() {
       </div>
       <footer className="statusbar" data-tauri-drag-region>
         <span className="sb-left"><i className="sb-dot" /> <strong>{new URL(serverUrl).host}</strong> SSL{latency !== null ? ` • ${latency}ms` : ' • verbinde…'} • {e2eeOn ? 'E2EE Aktiv' : 'Transportverschlüsselt'}</span>
-        <span className={`sb-time ${timeMode === 'idle' ? '' : 'active'}`}>{timeMode === 'voice' ? 'Zeit läuft · Voice' : timeMode === 'chat' && usageInfo?.chatTimeEnabled !== false ? 'Zeit läuft · Chat' : 'Zeit pausiert'}</span>
+        <TimeStatusPill
+          mode={timeMode === 'chat' && usageInfo?.chatTimeEnabled === false ? 'idle' : timeMode}
+          onClick={() => setTimeInfoOpen(true)}
+        />
         <span className="sb-mid">Kindersicherer Modus · Kein Adult-Modus</span>
         <span className="sb-right">Push-to-Talk: [ {pttShortcut} ]</span>
       </footer>

@@ -2,6 +2,19 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.7.0 - 2026-12-07
+
+### Hinzugefügt
+- Neue Eltern-Fenster: Spielzeit-Details mit 7-Tage-Verlauf, Anzeigename ändern, Kind löschen und „Was zählt zur Spielzeit?“.
+- Neue Kinder-Fenster: Spielzeit mit Tages- und Wochensumme, Zeitstatus-Pille mit Info-Sheet und ruhiger Sozialzeit-Sperrbildschirm.
+- Toast-Benachrichtigungen für Erfolg und Fehler im Eltern-Dashboard und im Kinder-Client.
+- Responsive Bottom-Sheets für schmale Fenster inklusive Drag-Handle, Fokusfalle und `Esc`.
+
+### Geändert
+- Spielzeit-Details zeigen nur erkannte Spiele, keine Fenstertitel oder Spielinhalte.
+- Löschen erfordert eine bewusste Namensbestätigung und optional die Eltern-PIN.
+- Status „Zeit läuft · Voice/Chat“ ist jetzt eine klickbare Pille.
+
 ## 0.6.0 - 2026-12-07
 
 ### Hinzugefügt

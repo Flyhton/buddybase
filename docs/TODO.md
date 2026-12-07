@@ -98,6 +98,7 @@ Diese Stitch-Elemente dürfen erst als Funktion erscheinen, wenn Backend/Produkt
 - [x] **Soziale Zeit statt App-Zeit:** Es zählen nur aktive Voice-Verbindungen und aktiver Chat. Freunde-Liste/Profil/Einstellungen sind frei; Textchat ist pro Kind abschaltbar (dann nur Voice). Nach Verbrauch wird die App vollständig gesperrt.
 - [x] **Kind umbenennen und einzeln löschen:** Eltern können den Anzeigenamen in der Kind-Karte ändern und ein Kind mit Eltern-PIN endgültig löschen; Räume, Freundschaften, Nachrichten, Regeln, Geräte und Sessions werden kaskadierend entfernt und auditiert.
 - [x] **Lokale Spiel-Erkennung:** Windows-Client erkennt bekannte Spiele am Vordergrundfenster, zeigt Kind und Eltern die Minuten pro Spiel und Tag; nur Spiel-ID + Dauer werden übertragen, keine Fenstertitel. Pro Kind abschaltbar, 30 Tage Aufbewahrung.
+- [x] **Stitch-Fenster & Toasts:** Spielzeit-Details, Anzeigename ändern, Kind löschen, Sozialzeit-Info, Kinder-Spielzeitfenster, Zeitstatus-Pille und Sozialzeit-Sperrbildschirm als responsive Modals/Bottom-Sheets inkl. Lade-/Leer-/Fehler-/Deaktiviert-Zuständen und Toasts.
 - [x] Elternseitiges Freundschafts-Widerrufen inkl. Audit
 - [x] Kind-Sitzungsübersicht (Gerät, Client-Typ, letzte Aktivität, E2EE-Schlüssel)
 - [x] Session-Kill pro Kindgerät und „alle Sitzungen beenden“
