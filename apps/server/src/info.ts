@@ -1,3 +1,6 @@
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { and, eq } from 'drizzle-orm';
 import type { InfoChange, InfoContent, InfoFaqItem } from '@kidsplace/shared';
 import { db } from './db/client.js';
@@ -181,6 +184,70 @@ const EN: LocalizedInfo = {
   },
 };
 
+function changelogCandidates(): string[] {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  return [
+    path.resolve(here, '../../client/CHANGELOG.md'),
+    path.resolve(here, '../../../client/CHANGELOG.md'),
+    path.resolve(process.cwd(), 'apps/client/CHANGELOG.md'),
+    path.resolve(process.cwd(), '../client/CHANGELOG.md'),
+  ];
+}
+
+function cleanChangelogItem(value: string): string {
+  return value
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\*\*/g, '')
+    .replace(/`/g, '')
+    .trim();
+}
+
+export function parseChangelog(raw: string): InfoChange[] {
+  const changes: InfoChange[] = [];
+  let current: InfoChange | null = null;
+  for (const line of raw.split(/\r?\n/)) {
+    const heading = /^##\s+([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)\s+-\s+(\d{4})-(\d{2})-(\d{2})\s*$/.exec(line);
+    if (heading) {
+      if (current && current.items.length > 0) changes.push(current);
+      current = {
+        version: heading[1]!,
+        date: `${heading[4]}.${heading[3]}.${heading[2]}`,
+        items: [],
+      };
+      continue;
+    }
+    if (!current) continue;
+    if (/^###\s+/.test(line)) continue;
+    const item = /^-\s+(.+)$/.exec(line);
+    if (item) {
+      const cleaned = cleanChangelogItem(item[1]!);
+      if (cleaned) current.items.push(cleaned);
+    }
+  }
+  if (current && current.items.length > 0) changes.push(current);
+  return changes;
+}
+
+let changelogCache: { mtimeMs: number; changes: InfoChange[] } | null = null;
+
+function changelogChanges(): InfoChange[] | null {
+  for (const candidate of changelogCandidates()) {
+    if (!existsSync(candidate)) continue;
+    try {
+      const stat = statSync(candidate);
+      if (changelogCache && changelogCache.mtimeMs === stat.mtimeMs) {
+        return changelogCache.changes.length > 0 ? changelogCache.changes : null;
+      }
+      const parsed = parseChangelog(readFileSync(candidate, 'utf8')).slice(0, 6);
+      changelogCache = { mtimeMs: stat.mtimeMs, changes: parsed };
+      return parsed.length > 0 ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 function familyIdOf(account: AccountRow): string | null {
   return account.accountType === 'adult' ? account.id : account.parentAccountId ?? null;
 }
@@ -201,7 +268,7 @@ export async function getInfo(account: AccountRow, language?: string): Promise<I
   return {
     language: lang,
     faq: content.faq,
-    changes: content.changes,
+    changes: changelogChanges() ?? content.changes,
     todos: {
       parent: content.todos.parent.map(withState),
       child: content.todos.child.map(withState),
