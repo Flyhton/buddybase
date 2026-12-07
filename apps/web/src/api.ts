@@ -7,7 +7,12 @@ export async function api<T = any>(path: string, options: RequestInit = {}): Pro
     headers: options.body ? { 'Content-Type': 'application/json', ...(options.headers ?? {}) } : options.headers,
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? `Fehler ${response.status}`);
+  if (!response.ok) {
+    const error = new Error(data.error ?? `Fehler ${response.status}`) as Error & { status?: number; code?: string };
+    error.status = response.status;
+    error.code = data.code;
+    throw error;
+  }
   return data as T;
 }
 

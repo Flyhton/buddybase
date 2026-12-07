@@ -143,6 +143,47 @@ function EmptyState({ icon, title, text }: { icon: string; title: string; text: 
   );
 }
 
+function DashboardSkeleton() {
+  return (
+    <div className="min-h-screen bg-surface">
+      <div className="h-16 border-b border-outline-variant bg-surface-container-lowest px-4 sm:px-6 flex items-center justify-between">
+        <div className="h-6 w-40 rounded-lg bg-surface-container animate-pulse" />
+        <div className="h-9 w-9 rounded-full bg-surface-container animate-pulse" />
+      </div>
+      <div className="flex">
+        <div className="hidden lg:block w-64 min-h-[calc(100vh-4rem)] border-r border-outline-variant bg-surface-container-lowest p-4 space-y-3">
+          {[0, 1, 2, 3, 4, 5].map((index) => <div key={index} className="h-10 rounded-xl bg-surface-container animate-pulse" />)}
+        </div>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-4">
+          <div className="h-8 w-64 rounded-lg bg-surface-container animate-pulse" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            {[0, 1, 2, 3].map((index) => <div key={index} className="h-28 rounded-2xl bg-surface-container-lowest border border-outline-variant animate-pulse" />)}
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {[0, 1].map((index) => <div key={index} className="h-64 rounded-2xl bg-surface-container-lowest border border-outline-variant animate-pulse" />)}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function OfflineScreen({ message, busy, onRetry }: { message: string; busy: boolean; onRetry: () => void }) {
+  return (
+    <div className="min-h-screen bg-surface flex items-center justify-center p-6">
+      <div className="w-full max-w-md rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 text-center shadow-bb-card-lg">
+        <span className="material-symbols-outlined text-[44px] text-tertiary">wifi_off</span>
+        <h1 className="mt-3 font-headline-sm text-headline-sm text-on-surface">Keine Verbindung</h1>
+        <p className="mt-2 font-body-md text-body-md text-on-surface-variant">{message || 'Das Eltern-Dashboard konnte keine Verbindung zum Server aufbauen. Bitte prüfen Sie die Verbindung.'}</p>
+        <button type="button" disabled={busy} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary-container px-5 py-2.5 font-label-md text-label-md text-on-primary shadow-[0_3px_0_#006b5f] hover:bg-primary active:translate-y-[2px] active:shadow-none transition-all disabled:opacity-50" onClick={onRetry}>
+          <span className="material-symbols-outlined text-[18px]">refresh</span>
+          {busy ? 'Lädt …' : 'Erneut versuchen'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   const [account, setAccount] = useState<PublicAccount | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -186,18 +227,38 @@ export function App() {
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [connectionError, setConnectionError] = useState('');
+  const [authInvalid, setAuthInvalid] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<number | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) setRefreshing(true);
     try {
       const me = await api<{ account: PublicAccount }>('/auth/me');
       setAccount(me.account);
+      setAuthInvalid(false);
       const data = await api<Overview>('/parent/overview');
       setOverview(data);
       setFamilyPaused(data.children.length > 0 && data.children.every((child) => child.rules.pausedUntil !== null));
+      setConnectionError('');
+      setLastUpdated(Date.now());
       setError('');
-    } catch {
-      setAccount(null);
-      setOverview(null);
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      const message = err instanceof Error ? err.message : '';
+      if (status === 401 || message.includes('Nicht angemeldet') || message.includes('Anmeldung')) {
+        setAccount(null);
+        setOverview(null);
+        setAuthInvalid(true);
+        setConnectionError('');
+      } else {
+        setConnectionError('Verbindung unterbrochen. Der letzte bekannte Stand bleibt sichtbar.');
+      }
+    } finally {
+      setInitialLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -223,9 +284,15 @@ export function App() {
 
   useEffect(() => {
     if (!account) return;
-    const timer = window.setInterval(() => { void load(); }, 30_000);
+    const timer = window.setInterval(() => { void load({ silent: true }); }, 30_000);
     return () => window.clearInterval(timer);
   }, [account, load]);
+
+  useEffect(() => {
+    if (!connectionError) return;
+    const timer = window.setInterval(() => { void load({ silent: true }); }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [connectionError, load]);
 
   const childIds = overview?.children.map((child) => child.id).join(',') ?? '';
   useEffect(() => {
@@ -371,6 +438,14 @@ export function App() {
     );
   }
 
+  if (initialLoading) {
+    return <DashboardSkeleton />;
+  }
+
+  if (!account && !authInvalid) {
+    return <OfflineScreen message={connectionError} busy={refreshing} onRetry={() => void load()} />;
+  }
+
   if (!account) {
     return (
       <AuthScreen
@@ -514,6 +589,12 @@ export function App() {
     );
   }
 
+  if (account && !overview) {
+    return connectionError
+      ? <OfflineScreen message={connectionError} busy={refreshing} onRetry={() => void load()} />
+      : <DashboardSkeleton />;
+  }
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-surface">
       {navOpen && <div className="fixed inset-0 z-40 bg-inverse-surface/40 lg:hidden" onClick={() => setNavOpen(false)} />}
@@ -618,7 +699,7 @@ export function App() {
               <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary">
                 <span className="material-symbols-outlined text-[18px]">person</span>
               </div>
-              <button className="w-8 h-8 rounded-lg flex items-center justify-center text-outline hover:bg-surface-container-low hover:text-secondary transition-all" title="Abmelden" type="button" onClick={() => void run(() => post('/auth/logout')).then(() => setAccount(null))}>
+              <button className="w-8 h-8 rounded-lg flex items-center justify-center text-outline hover:bg-surface-container-low hover:text-secondary transition-all" title="Abmelden" type="button" onClick={() => void run(() => post('/auth/logout')).then(() => { setAccount(null); setAuthInvalid(true); setConnectionError(''); })}>
                 <span className="material-symbols-outlined text-[18px]">logout</span>
               </button>
             </div>
@@ -628,6 +709,23 @@ export function App() {
         <main className="min-h-screen w-full bg-surface px-4 pb-28 pt-16 sm:px-space-lg lg:pb-0">
           <div className="flex flex-col w-full pb-space-xl">
             {error && <div className="mt-space-md p-3 rounded-xl bg-error-container text-on-error-container font-label-sm text-label-sm">{error}</div>}
+            {connectionError && (
+              <div role="status" className="mt-space-md flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-tertiary-fixed/60 px-3 py-2.5 text-on-tertiary-fixed">
+                <span className="inline-flex items-center gap-2 font-label-sm text-label-sm">
+                  <span className="material-symbols-outlined text-[18px]">wifi_off</span>
+                  {connectionError}{lastUpdated ? ` · letzter Stand ${new Date(lastUpdated).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : ''}
+                </span>
+                <button
+                  type="button"
+                  disabled={refreshing}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+                  onClick={() => void load()}
+                >
+                  <span className="material-symbols-outlined text-[16px]">refresh</span>
+                  {refreshing ? 'Lädt …' : 'Erneut versuchen'}
+                </button>
+              </div>
+            )}
 
             {view !== 'overview' && (
               <div className="mb-space-md mt-space-lg">
@@ -1405,7 +1503,7 @@ export function App() {
                       <span className="material-symbols-outlined text-primary text-[20px]">assignment_turned_in</span>
                       <span className="font-label-md text-label-md text-on-surface">Konto</span>
                     </div>
-                    <button className="font-label-md text-label-md text-secondary hover:text-on-secondary-fixed-variant flex items-center gap-1" type="button" onClick={() => void run(() => post('/auth/logout')).then(() => setAccount(null))}>
+                    <button className="font-label-md text-label-md text-secondary hover:text-on-secondary-fixed-variant flex items-center gap-1" type="button" onClick={() => void run(() => post('/auth/logout')).then(() => { setAccount(null); setAuthInvalid(true); setConnectionError(''); })}>
                       Abmelden <span className="material-symbols-outlined text-[16px]">logout</span>
                     </button>
                   </div>
@@ -1431,6 +1529,8 @@ export function App() {
                               const headers = await parentPinHeaders();
                               await api('/parent/account', { method: 'DELETE', headers, body: JSON.stringify({ password: deletePassword }) });
                               setAccount(null);
+                              setAuthInvalid(true);
+                              setConnectionError('');
                               setOverview(null);
                             });
                           }}>Endgültig löschen</button>
