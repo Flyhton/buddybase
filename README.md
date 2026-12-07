@@ -17,7 +17,7 @@
 | Website | <https://buddy-base.de> |
 | Eltern-Portal | <https://buddy-base.de/dashboard/> |
 | Download | <https://buddy-base.de/download> |
-| Release `v0.7.0` | <https://github.com/Flyhton/buddybase/releases/tag/v0.8.0> |
+| Release `v0.7.0` | <https://github.com/Flyhton/buddybase/releases/tag/v0.8.1> |
 
 ---
 

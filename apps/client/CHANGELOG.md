@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
+## 0.8.1 - 2026-12-07
+
+### Geändert
+- Freundesliste klarer getrennt: Das Suchfeld durchsucht nur bestehende Buddies.
+- Das Hinzufügen-Feld erwartet den exakten @Benutzernamen.
+- Hinweis ergänzt: Namen sind nicht eindeutig – bei mehreren gleichen Vornamen hilft der @Benutzername oder ein Einladungslink.
+- Leerer Zustand verweist jetzt auf @Benutzername oder Einladung.
+
 ## 0.8.0 - 2026-12-07
 
 ### Hinzugefügt

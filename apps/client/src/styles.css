@@ -952,3 +952,12 @@ input:focus { outline: 2px solid rgba(79,219,200,.28); border-color: var(--kp-te
 .invite-preview { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px; border-radius: 12px; background: var(--kp-dark-bg); border: 1px solid var(--kp-dark-border); }
 .invite-preview > div:first-of-type { display: flex; flex-direction: column; min-width: 120px; }
 .invite-preview .invite-actions { margin-left: auto; }
+
+/* Klarere Trennung: bestehende Freunde durchsuchen vs. neue Buddies hinzufügen */
+.friends-invite-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.friends-invite-hint { margin: 0; max-width: 360px; text-align: right; font-size: 11px; line-height: 1.45; color: var(--kp-dark-text-muted); }
+.friends-invite-hint strong { color: var(--kp-dark-text-secondary); }
+@media (max-width: 720px) {
+  .friends-invite-wrap { width: 100%; align-items: stretch; }
+  .friends-invite-hint { text-align: left; max-width: none; }
+}

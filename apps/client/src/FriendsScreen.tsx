@@ -171,26 +171,31 @@ export function FriendsScreen({
           </div>
           <p className="muted"><span className="msr">lock</span> Nur von Eltern freigegebene Freunde</p>
         </div>
-        <form
-          className="friends-invite"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submitInvite();
-          }}
-        >
-          <input
-            value={invite}
-            onChange={(event) => setInvite(event.target.value)}
-            placeholder="Buddy-Username"
-            aria-label="Buddy-Username"
-          />
-          <button type="submit" disabled={inviteBusy || invite.trim().length < 2}>
-            <span className="msr">person_add</span> {inviteBusy ? 'Sendet …' : 'Freund hinzufügen'}
-          </button>
-          <button type="button" className="ghost" onClick={() => setInviteOpen(true)}>
-            <span className="msr">link</span> Einladen
-          </button>
-        </form>
+        <div className="friends-invite-wrap">
+          <form
+            className="friends-invite"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitInvite();
+            }}
+          >
+            <input
+              value={invite}
+              onChange={(event) => setInvite(event.target.value)}
+              placeholder="@Benutzername"
+              aria-label="Buddy-Benutzername"
+            />
+            <button type="submit" disabled={inviteBusy || invite.trim().length < 2}>
+              <span className="msr">person_add</span> {inviteBusy ? 'Sendet …' : 'Freund hinzufügen'}
+            </button>
+            <button type="button" className="ghost" onClick={() => setInviteOpen(true)}>
+              <span className="msr">link</span> Einladen
+            </button>
+          </form>
+          <p className="friends-invite-hint">
+            Namen sind nicht eindeutig – frag nach dem <strong>@Benutzernamen</strong> oder nutze <strong>Einladen</strong>.
+          </p>
+        </div>
       </header>
 
       <div className="friends-toolbar">
@@ -199,8 +204,8 @@ export function FriendsScreen({
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buddy suchen …"
-            aria-label="Buddy suchen"
+            placeholder="In meinen Buddies suchen …"
+            aria-label="In meinen Buddies suchen"
           />
         </label>
         <span className="muted">{visible.length} Treffer</span>
@@ -281,7 +286,7 @@ export function FriendsScreen({
         <div className="friends-empty big">
           <span className="msr">group</span>
           <strong>Noch keine Buddies</strong>
-          <p>Füge oben einen Buddy-Username hinzu. Danach müssen du und die Eltern der Gegenseite bestätigen.</p>
+          <p>Füge oben einen <strong>@Benutzernamen</strong> hinzu oder verschicke eine Einladung. Danach müssen du und die Eltern der Gegenseite bestätigen.</p>
         </div>
       )}
 
