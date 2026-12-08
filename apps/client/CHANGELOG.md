@@ -4,10 +4,12 @@ Alle wichtigen Änderungen an BuddyBase Client werden hier dokumentiert.
 
 ## Unreleased
 
+_Noch keine Änderungen._
+
+## 0.9.0 - 2026-12-08
+
 ### Hinzugefügt
 - Betriebsmeldungen im Info-Kanal: read-only Banner für Wartung, Sicherheit und Störung, gefiltert nach Zielgruppe (Alle/Eltern/Kinder), mit automatischem Ausblenden nach Ablauf.
-
-_Weitere Änderungen noch offen._
 
 ## 0.8.2 - 2026-12-07
 
