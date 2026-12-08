@@ -16,3 +16,7 @@ apps/client/src-tauri/gen/
 *.md
 !README.md
 !apps/client/CHANGELOG.md
+
+# Interaktive Abnahme-Seite und Generator bleiben lokal.
+docs/windows-acceptance.html
+docs/build-acceptance-html.mjs
