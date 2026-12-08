@@ -17,7 +17,7 @@
 | Website | <https://buddy-base.de> |
 | Eltern-Portal | <https://buddy-base.de/dashboard/> |
 | Download | <https://buddy-base.de/download> |
-| Release `v0.8.2` | <https://github.com/Flyhton/buddybase/releases/tag/v0.8.2> |
+| Release `v0.9.0` | <https://github.com/Flyhton/buddybase/releases/tag/v0.9.0> |
 
 ---
 
@@ -41,10 +41,10 @@
 | **Geräte & Auth** | Ed25519-Geräteidentität, DPAPI-Keystore, signierte Access-Tokens, rotierende Refresh-Tokens, Device-Challenge, Reuse-Detection, Sitzungsliste mit Widerruf |
 | **Räume** | Text-, Voice- und Mixed-Räume, Warteraum-Regeln, Raum-Pause, ausgeblendetes Archiv mit Wiederherstellen, mobile Raum-Administration |
 | **Server-Admin** | Eigenes `/admin` mit Pflicht-2FA, Passwortwechsel, optionaler IP-Allowlist, Support-Aktionen, Audit-Trail, Traffic-Monitoring inkl. CPU/Disk, Live-Voice und Envelope-Queue |
-| **Betriebsmeldungen** | Admin-verwaltete Einweg-Hinweise für Wartung, Sicherheit und Störung; Zielgruppe Alle/Eltern/Kinder, Pflicht-Ablauf, Admin-2FA und Audit; read-only Banner im Info-Kanal (Client-Banner ab dem nächsten Release) |
+| **Betriebsmeldungen** | Admin-verwaltete Einweg-Hinweise für Wartung, Sicherheit und Störung; Zielgruppe Alle/Eltern/Kinder, Pflicht-Ablauf, Admin-2FA und Audit; read-only Banner im Info-Kanal |
 | **Server** | Fastify 5, PostgreSQL 17, Redis 7, Drizzle, LiveKit; systemd-Betrieb; Auth-/Envelope-Cleanup; Session-Retention |
 | **Website** | Sechs öffentliche Seiten (Start, Für Kids, Für Eltern, Download, Anleitung, Impressum), mobil optimiert, lokale Fonts/Bilder; wird in einem separaten privaten Repository gepflegt |
-| **Windows-Client** | Tauri v2 + React; signierter NSIS-Installer `v0.8.2`; Auto-Update über `latest.json`; Tray, Single-Instance, Close-to-Tray, optionaler Autostart, globales Push-to-Talk, Spielzeit-Fenster und Zeitstatus |
+| **Windows-Client** | Tauri v2 + React; signierter NSIS-Installer `v0.9.0`; Auto-Update über `latest.json`; Tray, Single-Instance, Close-to-Tray, optionaler Autostart, globales Push-to-Talk, Spielzeit-Fenster und Zeitstatus |
 | **Open Source** | Server, Eltern-Dashboard, Client und `packages/shared` unter MIT (`LICENSE`); die Marketing-Website wird separat und privat gepflegt; keine Secrets im Repository |
 
 ### Tests
@@ -136,7 +136,7 @@ Voraussetzungen: Rust stable, Visual Studio C++ Build Tools und WebView2.
 
 Der Release-Workflow [`.github/workflows/release-windows.yml`](.github/workflows/release-windows.yml) baut bei Tags `v*.*.*` einen signierten NSIS-Installer, erzeugt `.exe.sig` und `latest.json` und veröffentlicht das Release.
 
-Aktuell: **`v0.8.2`** mit signiertem Installer, Auto-Update-Manifest und ca. 4,6 MB.
+Aktuell: **`v0.9.0`** mit signiertem Installer, Auto-Update-Manifest und ca. 4,6 MB.
 
 ---
 

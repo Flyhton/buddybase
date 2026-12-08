@@ -20,3 +20,5 @@ apps/client/src-tauri/gen/
 # Interaktive Abnahme-Seite und Generator bleiben lokal.
 docs/windows-acceptance.html
 docs/build-acceptance-html.mjs
+docs/collect-windows-info.ps1
+docs/buddybase-system.json
